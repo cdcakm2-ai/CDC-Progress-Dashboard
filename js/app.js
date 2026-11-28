@@ -176,7 +176,7 @@ class PssApp {
     }
     try { this.initAnalyticsTab(); } catch (e) { console.error("initAnalyticsTab error:", e); }
     if (isAdmin) { try { this.renderStatusTab(); } catch (e) { console.error("renderStatusTab error:", e); } }
-    try { this.init3DTilt(); } catch (e) { console.error("init3DTilt error:", e); }
+    try { this.animateKpiCounters(); } catch (e) {} try { this.init3DTilt(); } catch (e) { console.error("init3DTilt error:", e); }
     try { this.initAutoDriveSyncWatcher(); } catch (e) { console.error("initAutoDriveSyncWatcher error:", e); }
     try { this.initGoogleOAuthIntegration(); } catch (e) { console.error("initGoogleOAuthIntegration error:", e); }
 
@@ -4385,6 +4385,30 @@ downloadReportPDF() {
   }
 
   // --- 3D Tilt Effect on Glass Cards ---
+
+  animateKpiCounters() {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    ["kpiTotalActivities", "kpiActiveDays", "kpiTotalPhotos"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const raw = String(el.textContent || "").replace(/,/g, "").trim();
+      const target = parseInt(raw, 10);
+      if (!Number.isFinite(target) || target <= 0) return;
+      const useComma = el.textContent.includes(",");
+      const start = performance.now();
+      const dur = 950;
+      const step = (now) => {
+        const t = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = Math.round(target * eased);
+        el.textContent = useComma ? val.toLocaleString() : String(val);
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
   init3DTilt() {
     if (typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches) return;
 

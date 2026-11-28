@@ -95,6 +95,8 @@ class PssCharts {
       return;
     }
     try {
+      const reduceMotion = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (typeof Chart !== "undefined") { Chart.defaults.animation = reduceMotion ? false : { duration: 1050, easing: "easeOutQuart" }; }
       this.renderAll();
     } catch (e) {
       console.warn("Chart rendering warning:", e);
