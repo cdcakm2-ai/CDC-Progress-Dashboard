@@ -1214,7 +1214,7 @@ class PssApp {
     const has = (ks) => ks.some(k => txt.includes(k));
     if (has(["දන්සැල්", "දන්සල", "භක්ති ගීත", "පොසොන්", "වෙසක්", "ඇසළ", "පෝය", "බෝධිපූජා", "පින්කම්", "ධර්ම දේශනා", "ධර්ම සාකච්ඡා", "විහාර", "පන්සල්", "දහම්පාසල", "සාහිත්‍ය", "අවුරුදු උත්සව", "සර්ව ආගමික", "ආශීර්වාද", "සීල", "බක්මහ", "කලා උළෙල", "කලා ප්‍රදර්ශන"])) return { id: cats[0].id, nameSi: cats[0].nameSi };
     if (has(["ඩෙංගු", "ඩෙන්ගු", "මදුරු", "ධූමායන"])) return { id: cats[1].id, nameSi: cats[1].nameSi };
-    const m2 = has(["ශ්‍රමදාන", "ශ්‍රම දාන", "පිරිසිදු", "කසළ", "කසල", "රුක් රෝපණ", "පැළ සිටුවීම", "පරිසර", "වායු දූෂණය"]);
+    const m2 = has(["ශ්‍රමදාන", "ශ්‍රම දාන", "පිරිසිදු", "කසළ", "කසල", "රුක් රෝපණ", "පැළ සිටුවීම", "පරිසර", "තණකොළ", "එළිකිරීම", "වායු දූෂණය"]);
     const m3 = !has(["දැනුවත්"]) && has(["වෛද්‍ය", "සායන", "ආයුර්වේද", "යෝග", "ඇරබික්", "ව්‍යායාම", "ඇස් කන්නාඩි", "බෝ නොවන රෝග", "සුවසෙත", "සෞඛ්‍ය", "දන්ත", "රුධිර"]);
     const m4 = has(["පාසල්", "පාසල", "පෙරපාසල්", "ළමා", "ලමා", "දරුවන්", "ශිෂ්‍යත්ව", "දෙමළ භාෂා", "සම්මන්ත්‍රණ", "පුස්තකාල", "අධ්‍යාපන", "ක්‍රීඩා", "වොලිබෝල්", "ක්‍රිකට්", "තරගාවලි"]);
     const m5 = has(["ගෙවතු", "කෘෂි", "වගා", "ගොවි", "පොල්", "තේ වගා", "තේ පැල", "තේ පැළ", "තේ දළු", "තේ කර්මාන්ත", "කුඩා තේ", "බුලත්", "ගම්මිරිස්", "කුරුඳු", "කරාබු", "බිම්මල්", "මී මැසි", "පැල බෙදා", "කටරොළු", "අපනයන පොකුරු"]);
@@ -3215,8 +3215,8 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       ? `<div class="report-act-photo-strip" style="display:grid;grid-template-columns:repeat(${Math.min(3, uniqueUrls.length)}, 1fr);gap:8px;margin-top:8px;">${uniqueUrls.map((u, pi) => {
           const mId = u.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || u.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
           const fb = mId ? `https://drive.google.com/thumbnail?id=${mId[1]}&sz=w1000` : "";
-          const onErr = fb ? ` onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fb}';}"` : "";
-          return `<div style="border:1px solid #CBD5E1;border-radius:6px;overflow:hidden;background:#F8FAFC;aspect-ratio:4/3;"><img src="${u}" referrerpolicy="no-referrer"${onErr} loading="eager" decoding="sync" alt="${a.titleSi || ""} - ${pi + 1}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>`;
+          const onErr = fb ? ` onerror="if(!this.dataset.fb){this.dataset.fb='1';setTimeout(()=>{this.src='${fb}';},400+Math.floor(Math.random()*1200));}else if(this.dataset.fb==='1'){this.dataset.fb='2';if(this.parentElement)this.parentElement.style.display='none';}"` : "";
+          return `<div style="border:1px solid #CBD5E1;border-radius:6px;overflow:hidden;background:#F8FAFC;aspect-ratio:4/3;"><img src="${u}" referrerpolicy="no-referrer"${onErr} loading="lazy" alt="${a.titleSi || ""} - ${pi + 1}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>`;
         }).join("")}</div>`
       : `<div style="font-size:0.78rem;color:#64748B;margin-top:6px;font-style:italic;">මෙම වැඩසටහන සඳහා ඡායාරූප අමුණා නොමැත.</div>`;
 
@@ -3447,7 +3447,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         </div>
       </div>
 
-      <style>#printableReportDocument, #printableReportDocument *:not(.glass-badge) { color: #0F172A !important; } #printableReportDocument h1, #printableReportDocument h2, #printableReportDocument h3, #printableReportDocument h4, #printableReportDocument th { color: #1E3A8A !important; } #printableReportDocument td, #printableReportDocument th { border-color: #94A3B8 !important; font-weight: 600; } #printableReportDocument table { background: #FFFFFF !important; }</style>
+      <style>#printableReportDocument { background: #FFFFFF !important; color: #0F172A !important; } #printableReportDocument *:not(.glass-badge) { color: #0F172A !important; } #printableReportDocument h1, #printableReportDocument h2, #printableReportDocument h3, #printableReportDocument h4 { color: #1E3A8A !important; } #printableReportDocument thead th, #printableReportDocument table thead th { background-color: #1E3A8A !important; color: #FFFFFF !important; border-color: #1E3A8A !important; font-weight: 700 !important; } #printableReportDocument tbody td { background-color: #FFFFFF !important; color: #0F172A !important; border-color: #94A3B8 !important; font-weight: 600; } #printableReportDocument table { background: #FFFFFF !important; }</style>
       <!-- Core Report Body -->
       <div class="report-doc-body">
         ${bodyHtml}
@@ -3459,7 +3459,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       <div class="report-signatures">
         <div>
           <div>..................................................................</div>
-          <div style="font-weight: 700; margin-top: 4px; color: #0F172A;">සංවර්ධන අංශ ප්‍රධානී</div>
+          <div style="font-weight: 700; margin-top: 4px; color: #0F172A;">නියෝජ්‍ය අධ්‍යක්ෂ (ක්‍රම සම්පාදන)</div>
           <div style="font-size: 0.8rem; color: #64748B;">ප්‍රජා සංවර්ධන සභා සම්බන්ධීකරණ අංශය</div>
           <div style="font-size: 0.8rem; color: #64748B;">අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</div>
         </div>
@@ -3652,7 +3652,7 @@ downloadReportPDF() {
     .report-meta-item-val { font-size: 11.5px; color: #0F172A; font-weight: 700; }
     table, .report-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px 0; font-size: 10.5px; }
     th, td { border: 1px solid #CBD5E1; padding: 5px 7px; text-align: left; color: #0F172A; }
-    th { background: #EFF6FF; font-weight: 700; }
+    thead th, th { background: #1E3A8A !important; color: #FFFFFF !important; font-weight: 700; border-color: #1E3A8A !important; } tbody td { background: #FFFFFF !important; color: #0F172A !important; }
     thead { display: table-header-group; }
     tr { break-inside: avoid; page-break-inside: avoid; }
     .report-program-block { break-inside: avoid; page-break-inside: avoid; }
@@ -3682,16 +3682,28 @@ downloadReportPDF() {
   };
 
   const imgs = Array.from(fDoc.querySelectorAll("img"));
+  imgs.forEach(im => { im.loading = "eager"; });
   if (imgs.length === 0) {
     setTimeout(triggerPrint, 350);
   } else {
-    const waitImgs = imgs.map(img => new Promise(res => {
-      if (img.complete) return res();
-      img.addEventListener("load", res, { once: true });
-      img.addEventListener("error", res, { once: true });
-    }));
-    Promise.race([Promise.all(waitImgs), new Promise(res => setTimeout(res, 8500))]).then(() => {
-      setTimeout(triggerPrint, 250);
+    const loadBatch = async () => {
+      const batchSize = 18;
+      for (let i = 0; i < imgs.length; i += batchSize) {
+        const chunk = imgs.slice(i, i + batchSize);
+        await Promise.race([
+          Promise.all(chunk.map(im => new Promise(res => {
+            if (im.complete && im.naturalWidth > 0) return res();
+            const done = () => res();
+            im.addEventListener("load", done, { once: true });
+            im.addEventListener("error", done, { once: true });
+            if (!im.complete) { const s = im.getAttribute("src"); if (s) im.src = s; }
+          }))),
+          new Promise(res => setTimeout(res, 2200))
+        ]);
+      }
+    };
+    Promise.race([loadBatch(), new Promise(res => setTimeout(res, 15000))]).then(() => {
+      setTimeout(triggerPrint, 300);
     });
   }
 }
@@ -4227,7 +4239,7 @@ downloadReportPDF() {
         <div class="signatures">
           <div>
             <div>..................................................................</div>
-            <div style="font-weight: 700; margin-top: 4px;">සංවර්ධන අංශ ප්‍රධානී</div>
+            <div style="font-weight: 700; margin-top: 4px;">නියෝජ්‍ය අධ්‍යක්ෂ (ක්‍රම සම්පාදන)</div>
             <div>අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</div>
           </div>
           <div style="text-align: right;">
@@ -4347,7 +4359,7 @@ downloadReportPDF() {
         <div class="signatures">
           <div>
             <div>..................................................................</div>
-            <div style="font-weight: 700; margin-top: 4px;">සංවර්ධන අංශ ප්‍රධානී</div>
+            <div style="font-weight: 700; margin-top: 4px;">නියෝජ්‍ය අධ්‍යක්ෂ (ක්‍රම සම්පාදන)</div>
             <div>අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</div>
           </div>
           <div style="text-align: right;">
