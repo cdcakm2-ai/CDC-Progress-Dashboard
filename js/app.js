@@ -1212,14 +1212,14 @@ class PssApp {
     const txt = [a.titleSi, a.title, a.descriptionSi, a.description, a.actionsSi, a.purposeSi]
       .filter(Boolean).join(" ").toLowerCase();
     const has = (ks) => ks.some(k => txt.includes(k));
-    if (has(["දන්සැල්", "දන්සල", "භක්ති ගීත", "පොසොන්", "වෙසක්", "ඇසළ", "පෝය", "බෝධිපූජා", "පින්කම්", "ධර්ම", "විහාර", "පන්සල්", "දහම්පාසල", "සාහිත්‍ය", "අවුරුදු උත්සව", "සර්ව ආගමික", "ආශීර්වාද", "සීල", "බක්මහ", "කලා"])) return { id: cats[0].id, nameSi: cats[0].nameSi };
+    if (has(["දන්සැල්", "දන්සල", "භක්ති ගීත", "පොසොන්", "වෙසක්", "ඇසළ", "පෝය", "බෝධිපූජා", "පින්කම්", "ධර්ම දේශනා", "ධර්ම සාකච්ඡා", "විහාර", "පන්සල්", "දහම්පාසල", "සාහිත්‍ය", "අවුරුදු උත්සව", "සර්ව ආගමික", "ආශීර්වාද", "සීල", "බක්මහ", "කලා උළෙල", "කලා ප්‍රදර්ශන"])) return { id: cats[0].id, nameSi: cats[0].nameSi };
     if (has(["ඩෙංගු", "ඩෙන්ගු", "මදුරු", "ධූමායන"])) return { id: cats[1].id, nameSi: cats[1].nameSi };
     const m2 = has(["ශ්‍රමදාන", "ශ්‍රම දාන", "පිරිසිදු", "කසළ", "කසල", "රුක් රෝපණ", "පැළ සිටුවීම", "පරිසර", "වායු දූෂණය"]);
     const m3 = !has(["දැනුවත්"]) && has(["වෛද්‍ය", "සායන", "ආයුර්වේද", "යෝග", "ඇරබික්", "ව්‍යායාම", "ඇස් කන්නාඩි", "බෝ නොවන රෝග", "සුවසෙත", "සෞඛ්‍ය", "දන්ත", "රුධිර"]);
     const m4 = has(["පාසල්", "පාසල", "පෙරපාසල්", "ළමා", "ලමා", "දරුවන්", "ශිෂ්‍යත්ව", "දෙමළ භාෂා", "සම්මන්ත්‍රණ", "පුස්තකාල", "අධ්‍යාපන", "ක්‍රීඩා", "වොලිබෝල්", "ක්‍රිකට්", "තරගාවලි"]);
     const m5 = has(["ගෙවතු", "කෘෂි", "වගා", "ගොවි", "පොල්", "තේ වගා", "තේ පැල", "තේ පැළ", "තේ දළු", "තේ කර්මාන්ත", "කුඩා තේ", "බුලත්", "ගම්මිරිස්", "කුරුඳු", "කරාබු", "බිම්මල්", "මී මැසි", "පැල බෙදා", "කටරොළු", "අපනයන පොකුරු"]);
     const m6 = has(["ස්වයං රැකියා", "පුහුණු", "ඉටිපන්දම්", "ඉදල්", "සබන්", "මහන මැෂින්", "මැස්මකින්", "මැහුම්", "බෑග්", "ආස්මි", "බයිට්", "අලෙවිපොළ", "සතිපොළ", "ව්‍යාපාර", "කර්මාන්ත", "රූපලාවණ්‍ය", "කොණ්ඩා", "ගෘහ ආර්ථික", "eco dry", "ජීවනෝපාය"]);
-    const m7 = !has(["පිරිසිදු"]) && (has(["කාපට්", "කොන්ක්‍රීට්", "කොන්ක්‍රිට්", "ගල්බැම්ම", "පාලම", "බෝක්කු", "පළල් කිරීම", "මාර්ග සංවර්ධන", "ඉදිකිරීම", "පිළිසකර", "මුල්ගල", "නිවාස සෑදීම", "නිවසක් සාදා", "ජල සැපයුම", "ජල අවශ්‍යතා", "විදුලි", "කාණු පද්ධති"]) || has(["පිලිසකර", "මර්ගය සන්වර්දනය", "ඇල මාර්ගය"]));
+    const m7 = !has(["පිරිසිදු"]) && (has(["කාපට්", "කොන්ක්‍රීට්", "කොන්ක්‍රිට්", "ගල්බැම්ම", "පාලම", "බෝක්කු", "පළල් කිරීම", "මාර්ග සංවර්ධන", "ඉදිකිරීම", "පිළිසකර", "මුල්ගල", "නිවාස සෑදීම", "නිවසක් සාදා", "ජල සැපයුම", "ජල අවශ්‍යතා", "විදුලි", "සෝලාර්", "සොල්ලා", "ලයිට්", "වීදි පහන්", "කාණු පද්ධති"]) || has(["පිලිසකර", "මර්ගය සන්වර්දනය", "ඇල මාර්ගය"]));
     const m8 = has(["සුළි කුණාටු", "ආධාර", "අවතැන්", "වැඩිහිටි", "සුභසාධන", "පරිත්‍යාග", "ප්‍රදානය", "ආබාධිත", "වියළි ආහාර", "අධි අවදානම්", "සමෘද්ධි", "දිවා ආහාර"]);
     const m9 = has(["දැනුවත් කිරීම", "මත්ද්‍රව්‍ය", "අපචාර", "ආරක්ෂාව", "උපදේශන", "වායු දූෂණය", "බෝ නොවන රෝග", "ගෘහ ආර්ථික"]);
     if (m5) return { id: cats[5].id, nameSi: cats[5].nameSi };
@@ -1911,7 +1911,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
   }
 
   // --- Activity Card Builder with Direct Photo Gallery on the Page ---
-  resolveDriveImageUrl(p) { if (!p) return ""; let raw = ""; let fid = ""; if (typeof p === "string") { raw = p.trim(); } else if (typeof p === "object") { raw = String(p.thumbnailUrl || p.fullUrl || p.url || p.thumbnail || p.full || p.driveUrl || p.src || p.webContentLink || p.link || "").trim(); if (p.driveFileId && typeof p.driveFileId === "string" && !/^ACT-/i.test(p.driveFileId.trim())) { fid = p.driveFileId.trim(); } } if (!fid && raw) { const m = raw.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || raw.match(/[?&]id=([a-zA-Z0-9_-]{20,})/); if (m && m[1]) fid = m[1]; else if (/^[a-zA-Z0-9_-]{25,}$/.test(raw) && !/^ACT-/i.test(raw) && !raw.includes("/") && !raw.includes(".")) fid = raw; } if (!fid && typeof p === "object" && p.id && typeof p.id === "string" && /^[a-zA-Z0-9_-]{25,}$/.test(p.id.trim()) && !/^ACT-/i.test(p.id.trim())) { fid = p.id.trim(); } if (fid) return `https://lh3.googleusercontent.com/d/${fid}=w1200-h800`; return raw; }
+  resolveDriveImageUrl(p) { if (!p) return ""; let raw = ""; let fid = ""; if (typeof p === "string") { raw = p.trim(); } else if (typeof p === "object") { raw = String(p.thumbnailUrl || p.fullUrl || p.url || p.thumbnail || p.full || p.driveUrl || p.src || p.webContentLink || p.link || "").trim(); if (p.driveFileId && typeof p.driveFileId === "string" && !/^ACT-/i.test(p.driveFileId.trim())) { fid = p.driveFileId.trim(); } } if (!fid && raw) { const m = raw.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || raw.match(/[?&]id=([a-zA-Z0-9_-]{20,})/); if (m && m[1]) fid = m[1]; else if (/^[a-zA-Z0-9_-]{25,}$/.test(raw) && !/^ACT-/i.test(raw) && !raw.includes("/") && !raw.includes(".")) fid = raw; } if (!fid && typeof p === "object" && p.id && typeof p.id === "string" && /^[a-zA-Z0-9_-]{25,}$/.test(p.id.trim()) && !/^ACT-/i.test(p.id.trim())) { fid = p.id.trim(); } if (fid) return `https://lh3.googleusercontent.com/d/${fid}=w800-h600`; return raw; }
    buildPhotoCollageHTML(photosOrAct, title = "") { const rawPhotos = Array.isArray(photosOrAct) ? photosOrAct : (photosOrAct && typeof photosOrAct === "object" ? (photosOrAct.photoObjects || photosOrAct.photos || photosOrAct.images || photosOrAct.photoUrls || []) : []); const photos = rawPhotos.map(p => this.resolveDriveImageUrl(p)).filter(Boolean);
     if (!Array.isArray(photos) || photos.length === 0) return "";
     const total = photos.length;
@@ -3216,7 +3216,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
           const mId = u.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || u.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
           const fb = mId ? `https://drive.google.com/thumbnail?id=${mId[1]}&sz=w1000` : "";
           const onErr = fb ? ` onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fb}';}"` : "";
-          return `<div style="border:1px solid #CBD5E1;border-radius:6px;overflow:hidden;background:#F8FAFC;aspect-ratio:4/3;"><img src="${u}" referrerpolicy="no-referrer"${onErr} alt="${a.titleSi || ""} - ${pi + 1}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>`;
+          return `<div style="border:1px solid #CBD5E1;border-radius:6px;overflow:hidden;background:#F8FAFC;aspect-ratio:4/3;"><img src="${u}" referrerpolicy="no-referrer"${onErr} loading="eager" decoding="sync" alt="${a.titleSi || ""} - ${pi + 1}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>`;
         }).join("")}</div>`
       : `<div style="font-size:0.78rem;color:#64748B;margin-top:6px;font-style:italic;">මෙම වැඩසටහන සඳහා ඡායාරූප අමුණා නොමැත.</div>`;
 
@@ -3226,7 +3226,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
           <div style="font-size:0.95rem;font-weight:800;color:#0F172A;">${idx + 1}. ${a.titleSi || a.title || "ප්‍රජා සංවර්ධන වැඩසටහන"}</div>
           <span style="font-size:0.74rem;font-weight:700;background:#EFF6FF;color:#1D4ED8;padding:2px 8px;border-radius:999px;border:1px solid #BFDBFE;">ඡායාරූප ${uniqueUrls.length}</span>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.78rem;color:#334155;font-weight:600;margin-bottom:6px;">
+        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.82rem;color:#0F172A !important;font-weight:700;margin-bottom:8px;background:#F1F5F9;padding:5px 9px;border-radius:6px;border-left:3px solid #1E3A8A;">
           <span><strong>වසම:</strong> ${a.gnNameSi || a.gnDivision || "-"}</span>
           <span>•</span>
           <span><strong>දිනය:</strong> ${a.date || "-"}</span>
@@ -3447,6 +3447,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         </div>
       </div>
 
+      <style>#printableReportDocument, #printableReportDocument *:not(.glass-badge) { color: #0F172A !important; } #printableReportDocument h1, #printableReportDocument h2, #printableReportDocument h3, #printableReportDocument h4, #printableReportDocument th { color: #1E3A8A !important; } #printableReportDocument td, #printableReportDocument th { border-color: #94A3B8 !important; font-weight: 600; } #printableReportDocument table { background: #FFFFFF !important; }</style>
       <!-- Core Report Body -->
       <div class="report-doc-body">
         ${bodyHtml}
@@ -3630,7 +3631,7 @@ downloadReportPDF() {
 
   const iframe = document.createElement("iframe");
   iframe.id = "pssCleanPrintFrame";
-  iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+  iframe.style.cssText = "position:fixed;left:-9999px;top:0;width:794px;height:1px;opacity:0;pointer-events:none;border:0;";
   document.body.appendChild(iframe);
 
   const docHtml = `<!DOCTYPE html>
@@ -3689,7 +3690,7 @@ downloadReportPDF() {
       img.addEventListener("load", res, { once: true });
       img.addEventListener("error", res, { once: true });
     }));
-    Promise.race([Promise.all(waitImgs), new Promise(res => setTimeout(res, 4000))]).then(() => {
+    Promise.race([Promise.all(waitImgs), new Promise(res => setTimeout(res, 8500))]).then(() => {
       setTimeout(triggerPrint, 250);
     });
   }
