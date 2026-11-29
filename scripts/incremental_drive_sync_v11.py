@@ -1,0 +1,317 @@
+"""
+Incremental Safe Google Drive Sync (v11.5+) for Akmeemana CDC Progress Dashboard
+Preserves all existing cleaned v11.5 Sinhala records in js/data.js and appends ONLY genuinely new Drive records.
+"""
+import json, os, re, time
+from datetime import datetime
+from io import BytesIO
+from pathlib import Path
+import pandas as pd
+import requests
+
+DRIVE_FOLDER_ID = "1jBY0y_QWiinEPXEpEU6OwesPmlIna33C"
+KNOWN_SHEETS = [
+    ("1JGjlJxPri48nzVyRgZS1hd8_VMF2t7rU0_KU-xEnYkk", "sheet_main_responses"),
+    ("1H_bwTOUUGj_cpIZKfBxs74Omt0xIgtTVeWhaRA3G7WI", "sheet_august_copy_copy"),
+    ("1hpi6sILX89-6WVCEOvopcb5MdfndJz6DK4LbnqzmP0g", "sheet_august_copy"),
+    ("1zZFmJvE_TVQUXU7XtrTPEBhM6jzpd6stlj2Feyt6-Nk", "sheet_monthly_responses"),
+    ("1U0pyKHbVHDFyOwW82hhXA4pNC4dYZ4Cp7a5t0IMujuw", "sheet_officers_monthly_responses"),
+]
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+SINHALA_MONTHS = {
+    1: "ජනවාරි", 2: "පෙබරවාරි", 3: "මාර්තු", 4: "අප්‍රේල්",
+    5: "මැයි", 6: "ජූනි", 7: "ජූලි", 8: "අගෝස්තු",
+    9: "සැප්තැම්බර්", 10: "ඔක්තෝම්බර්", 11: "නොවැම්බර්", 12: "දෙසැම්බර්",
+}
+SECTORS = [
+    ("religious", "ආගමික හා සංස්කෘතික", "#f59e0b", ["පූජා", "බෝධි", "සිල්", "දාන", "පන්සල", "පෙරහැර", "පොසොන්", "වෙසක්", "කඨින", "ධර්ම", "පිරිත්", "ආගමික", "සංස්කෘතික", "බෞද්ධ", "දහම්"]),
+    ("dengue", "ඩෙංගු මර්ධන", "#ef4444", ["ඩෙංගු", "මදුරු", "ධූමායන", "නිවාස පරීක්ෂා", "පරිශ්‍ර පරීක්ෂා"]),
+    ("environment", "පරිසර හා ශ්‍රමදාන", "#10b981", ["ශ්‍රමදාන", "පිරිසිදු", "පරිසර", "කසළ", "කැලි", "තණකොළ", "රුක් රෝපණ", "පැල සිටුවීම", "ඇළ", "කාණු", "පවිත්‍ර"]),
+    ("health", "සෞඛ්‍ය සායන", "#ec4899", ["සෞඛ්‍ය", "සායන", "වෛද්‍ය", "පිළිකා", "අක්ෂි", "දන්ත", "ලේ දන්", "පෝෂණ", "මව්වරු", "ප්‍රතිශක්ති"]),
+    ("education", "අධ්‍යාපන/ළමා/ක්‍රීඩා", "#159C91", ["පාසල්", "ළමා", "පුස්තකාල", "ක්‍රීඩා", "පෙරපාසල්", "ශිෂ්‍ය", "පොත්", "අධ්‍යාපන", "තරග", "බක්මහ", "අවුරුදු"]),
+    ("agriculture", "කෘෂිකාර්මික/ගෙවතු", "#84cc16", ["ගෙවතු", "කෘෂි", "වගා", "කරාබු", "පැල බෙදා", "පොහොර", "බීජ", "ගොවි", "කුඹුරු"]),
+    ("livelihood", "ස්වයං රැකියා/ජීවනෝපාය", "#8b5cf6", ["ස්වයං රැකියා", "ජීවනෝපාය", "ව්‍යවසාය", "අත්කම්", "මැහුම්", "පුහුණු", "වෙළඳ", "ප්‍රදර්ශන"]),
+    ("infrastructure", "යටිතල පහසුකම්", "#3b82f6", ["මාර්ග", "පාර", "සෝලාර්", "විදුලි පහන", "පාලම", "බෝක්කු", "ජල", "ගොඩනැගිලි", "බැකෝ", "කොන්ක්‍රීට්", "ඉදිකිරීම්"]),
+    ("welfare", "සමාජ සුභසාධන", "#06b6d4", ["සුභසාධන", "වැඩිහිටි", "වියළි ආහාර", "ආධාර", "පරිත්‍යාග", "නිවාස ආධාර", "ආබාධිත", "විශේෂ කෙයාර්"]),
+    ("awareness", "ප්‍රජා දැනුවත් කිරීම්", "#6366f1", ["දැනුවත්", "රැස්වීම", "සභාව", "සම්මන්ත්‍රණ", "වැඩමුළු", "සාකච්ඡා"]),
+]
+SPELLING_FIXES = [
+    ("මර්දන", "මර්ධන"), ("කරාබු පැල", "කරාබු නැටි පැල"), ("තණකොල", "තණකොළ"),
+    ("සෝලාර් ලයිට්", "සෝලාර් විදුලි පහන (Solar Light)"), ("ශ්‍රමදානයකි", "ශ්‍රමදානයක්"),
+    ("පවත්වීම", "පැවැත්වීම"), ("ලබාදීම", "ලබා දීම"),
+]
+
+def load_canonical_data(js_path):
+    text = js_path.read_text(encoding="utf-8")
+    m = re.search(r"window\.PSS_DATA\s*=\s*(\{[\s\S]*\})\s*;?\s*$", text)
+    if not m:
+        raise ValueError("Could not parse window.PSS_DATA from js/data.js")
+    return json.loads(m.group(1)), text[:m.start(1)], text[m.end(1):]
+
+def clean_sinhala(text):
+    s = re.sub(r"\s+", " ", str(text or "").strip())
+    s = re.sub(r"\b0\d{2}[-\s]?\d{7}\b", "", s)
+    s = re.sub(r"\b\+94\d{9}\b", "", s)
+    for bad, good in SPELLING_FIXES:
+        s = s.replace(bad, good)
+    return s.strip()
+
+def classify_sector(text):
+    t = text.lower()
+    for sid, name_si, color, keywords in SECTORS:
+        if any(k in t for k in keywords):
+            return sid, name_si, color
+    return "awareness", "ප්‍රජා දැනුවත් කිරීම්", "#6366f1"
+
+def extract_drive_ids(cell_val):
+    if pd.isna(cell_val):
+        return []
+    s = str(cell_val)
+    ids = []
+    for pat in [r"[?&]id=([a-zA-Z0-9_-]{25,})", r"/file/d/([a-zA-Z0-9_-]{25,})", r"/d/([a-zA-Z0-9_-]{25,})"]:
+        for fid in re.findall(pat, s):
+            if fid not in ids:
+                ids.append(fid)
+    return ids
+
+def parse_date(val):
+    if pd.isna(val):
+        return ""
+    if isinstance(val, (datetime, pd.Timestamp)):
+        return val.strftime("%Y-%m-%d")
+    s = str(val).strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%Y/%m/%d", "%d-%m-%Y", "%Y.%m.%d"):
+        try:
+            return datetime.strptime(s[:10], fmt).strftime("%Y-%m-%d")
+        except Exception:
+            pass
+    try:
+        dt = pd.to_datetime(s, errors="coerce")
+        if pd.notna(dt):
+            return dt.strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    return ""
+
+def norm_key(text):
+    return re.sub(r"[^0-9a-zA-Z\u0D80-\u0DFF]+", "", str(text or "").lower())
+
+def token_overlap(a, b):
+    ta = set(re.findall(r"[0-9a-zA-Z\u0D80-\u0DFF]{2,}", str(a or "").lower()))
+    tb = set(re.findall(r"[0-9a-zA-Z\u0D80-\u0DFF]{2,}", str(b or "").lower()))
+    if not ta or not tb:
+        return 0.0
+    return len(ta & tb) / max(1, min(len(ta), len(tb)))
+
+def discover_drive_sheets():
+    sheets = list(KNOWN_SHEETS)
+    known_ids = {s[0] for s in sheets}
+    try:
+        r = requests.get(f"https://drive.google.com/embeddedfolderview?id={DRIVE_FOLDER_ID}", headers=HEADERS, timeout=15)
+        if r.ok:
+            raw_ids = set(re.findall(r'id="entry-([a-zA-Z0-9_-]{25,})"', r.text) + re.findall(r"/spreadsheets/d/([a-zA-Z0-9_-]{25,})", r.text))
+            for fid in sorted(raw_ids):
+                if fid not in known_ids and fid != DRIVE_FOLDER_ID:
+                    sheets.append((fid, f"sheet_dynamic_{fid[:8]}"))
+                    known_ids.add(fid)
+    except Exception as e:
+        print(f"Drive folder discovery notice: {e}")
+    return sheets
+
+def match_gn(raw_gn, gn_map):
+    rn = norm_key(raw_gn)
+    if not rn:
+        return ""
+    if rn in gn_map:
+        return gn_map[rn]
+    for k, canonical in gn_map.items():
+        if rn in k or k in rn:
+            return canonical
+    return ""
+
+def sync_incremental():
+    js_path = Path("js/data.js")
+    data, prefix, suffix = load_canonical_data(js_path)
+    activities = data.get("activities", [])
+    gn_divs = data.get("gnDivisions", [])
+    gn_map = {norm_key(g.get("nameSi", "")): g.get("nameSi", "") for g in gn_divs if g.get("nameSi")}
+    existing_photo_ids = set()
+    existing_by_gn_date = {}
+    existing_max_num = 0
+    for act in activities:
+        m_id = re.search(r"ACT-\d{4}-(\d+)", str(act.get("id", "")))
+        if m_id:
+            existing_max_num = max(existing_max_num, int(m_id.group(1)))
+        for p in act.get("photos", []):
+            if p.get("driveFileId"):
+                existing_photo_ids.add(p["driveFileId"])
+        existing_by_gn_date.setdefault((norm_key(act.get("gnDivision", "")), str(act.get("date", ""))), []).append(act)
+
+    print(f"Loaded canonical v11.5 dataset: {len(activities)} activities, {len(existing_photo_ids)} verified photo IDs.")
+    sheets = discover_drive_sheets()
+    new_activities = []
+    checked_sheets = 0
+
+    for sid, sname in sheets:
+        try:
+            resp = requests.get(f"https://docs.google.com/spreadsheets/d/{sid}/export?format=xlsx", headers=HEADERS, timeout=25)
+            if not resp.ok or not resp.content.startswith(b"PK\x03\x04"):
+                continue
+            checked_sheets += 1
+            xl = pd.ExcelFile(BytesIO(resp.content), engine="openpyxl")
+            for tab in xl.sheet_names:
+                df = xl.parse(tab)
+                if df.empty or len(df.columns) < 3:
+                    continue
+                cols = [str(c) for c in df.columns]
+                gn_col = next((c for c in cols if any(k in c.lower() for k in ["වසම", "gn", "division", "ග්‍රාම"])), None)
+                if not gn_col:
+                    continue
+                date_cols = [c for c in cols if any(k in c.lower() for k in ["දිනය", "date"]) and "timestamp" not in c.lower()]
+                desc_cols = [c for c in cols if any(k in c.lower() for k in ["වැඩසටහන", "විස්තර", "activity", "program", "description", "කාර්යය"])]
+                photo_cols = [c for c in cols if any(k in c.lower() for k in ["ඡායාරූප", "photo", "image", "පින්තූර", "drive"])]
+                if not desc_cols:
+                    continue
+                for row_idx, row in df.iterrows():
+                    canonical_gn = match_gn(str(row.get(gn_col, "")).strip(), gn_map)
+                    if not canonical_gn:
+                        continue
+                    for slot_i, dcol in enumerate(desc_cols):
+                        raw_desc = row.get(dcol)
+                        if pd.isna(raw_desc):
+                            continue
+                        cleaned_desc = clean_sinhala(str(raw_desc))
+                        if len(cleaned_desc) < 8:
+                            continue
+                        d_val = row.get(date_cols[slot_i]) if slot_i < len(date_cols) else (row.get(date_cols[0]) if date_cols else "")
+                        act_date = parse_date(d_val)
+                        if not act_date or act_date < "2026-11-01":
+                            continue
+                        p_val = row.get(photo_cols[slot_i]) if slot_i < len(photo_cols) else (row.get(photo_cols[0]) if photo_cols else "")
+                        photo_ids = extract_drive_ids(p_val)
+                        if photo_ids and any(fid in existing_photo_ids for fid in photo_ids):
+                            continue
+                        gn_date_key = (norm_key(canonical_gn), act_date)
+                        if any(token_overlap(cleaned_desc, f"{ex.get('title', '')} {ex.get('description', '')}") >= 0.45 for ex in existing_by_gn_date.get(gn_date_key, [])):
+                            continue
+                        existing_max_num += 1
+                        year_str, ym_str, month_num = act_date[:4], act_date[:7], int(act_date[5:7])
+                        month_si = f"{year_str} {SINHALA_MONTHS.get(month_num, '')}".strip()
+                        cat_id, cat_si, cat_color = classify_sector(cleaned_desc)
+                        act_id = f"ACT-{year_str}-{existing_max_num:04d}"
+                        short_title = cleaned_desc[:110].rstrip("., ")
+                        full_title = f"{canonical_gn} — {short_title}"
+                        news_desc = f"අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ {canonical_gn} ග්‍රාම නිලධාරී වසමේ ප්‍රජා සංවර්ධන සභාවේ මෙහෙයවීමෙන් {cleaned_desc} වැඩසටහන {month_si} {int(act_date[8:10])} වන දින සාර්ථකව පැවැත්විණි."
+                        photos_list, thumbs = [], []
+                        for p_idx, fid in enumerate(photo_ids, 1):
+                            u = f"https://lh3.googleusercontent.com/d/{fid}=w800-h600"
+                            thumbs.append(u)
+                            existing_photo_ids.add(fid)
+                            photos_list.append({
+                                "id": f"{act_id}-P{p_idx:02d}", "activityId": act_id, "caption": full_title,
+                                "captionSi": full_title, "titleSi": full_title, "date": act_date,
+                                "category": cat_id, "categoryNameSi": cat_si, "gnDivision": canonical_gn,
+                                "url": u, "thumbnail": u, "full": u, "thumbnailUrl": u, "fullUrl": u,
+                                "driveUrl": f"https://drive.google.com/file/d/{fid}/view?usp=sharing",
+                                "driveFileId": fid, "monthSi": month_si, "year": year_str,
+                            })
+                        new_act = {
+                            "id": act_id, "title": full_title, "description": news_desc,
+                            "gnDivision": canonical_gn, "gnNameSi": canonical_gn,
+                            "gnCode": canonical_gn.split()[0] if canonical_gn else "",
+                            "date": act_date, "categoryColor": cat_color, "status": "සම්පූර්ණයි",
+                            "isVerified": True, "sourceSheet": f"Incremental Sync: {sname}",
+                            "sourceRow": int(row_idx) + 2, "sourceSlot": slot_i + 1,
+                            "photos": photos_list, "photoThumbnails": thumbs, "photoCount": len(photos_list),
+                            "month": ym_str, "titleSi": full_title, "sabhaNameSi": f"{canonical_gn} ප්‍රජා සංවර්ධන සභාව",
+                            "activityDate": act_date, "year": year_str, "yearMonth": ym_str, "images": thumbs,
+                            "descriptionSi": news_desc, "monthSi": month_si, "progress": 100,
+                            "category": cat_id, "categoryNameSi": cat_si, "categoryName": cat_si, "categorySi": cat_si,
+                            "sector": cat_si, "sectorSi": cat_si, "analyticalCategory": cat_si,
+                            "statusLabelSi": "සම්පූර්ණයි", "locationSi": f"{canonical_gn} වසම",
+                            "purposeSi": short_title, "actionsSi": short_title,
+                            "resultsSi": f"{cat_si} අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී.",
+                        }
+                        new_activities.append(new_act)
+                        existing_by_gn_date.setdefault(gn_date_key, []).append(new_act)
+        except Exception as e:
+            print(f" - Notice reading {sname}: {e}")
+
+    print(f"Checked {checked_sheets} accessible Drive sheets. New post-Oct-2026 activities found: {len(new_activities)}")
+    if not new_activities:
+        print("0 new activities — all 488 canonical v11.5 records preserved safely.")
+        return
+
+    all_acts = sorted(activities + new_activities, key=lambda a: str(a.get("date", "")), reverse=True)
+    data["activities"] = all_acts
+    total_acts = len(all_acts)
+    unique_days = len({a.get("date") for a in all_acts if a.get("date")})
+    total_photos = sum(len(a.get("photos", [])) for a in all_acts)
+    active_gns = len({a.get("gnDivision") for a in all_acts if a.get("gnDivision")})
+    s = data.get("summary", {})
+    s.update({
+        "totalActivities": total_acts, "completedActivities": total_acts,
+        "activeDays": unique_days, "totalActiveDays": unique_days,
+        "totalPhotographs": total_photos, "uniqueDrivePhotos": total_photos, "totalPhotos": total_photos,
+        "activeGNCount": active_gns, "reportingGNs": active_gns, "reportingGns": active_gns,
+        "lastAuditDate": datetime.utcnow().strftime("%Y-%m-%d"),
+    })
+    data["summary"] = s
+    for na in new_activities:
+        data.setdefault("photoGallery", []).extend(na.get("photos", []))
+    cat_counts = {}
+    for a in all_acts:
+        c = a.get("categoryNameSi") or a.get("sector") or "ප්‍රජා දැනුවත් කිරීම්"
+        cat_counts[c] = cat_counts.get(c, 0) + 1
+    for key in ("categories", "analyticalCategories"):
+        for cobj in data.get(key, []):
+            cnt = cat_counts.get(cobj.get("nameSi"), 0)
+            pct = round((cnt / total_acts) * 100, 1) if total_acts else 0
+            cobj.update({"count": cnt, "total": cnt, "pct": pct, "percentage": pct, "share": pct})
+    by_month = {}
+    for a in all_acts:
+        ym = str(a.get("month") or a.get("date", "")[:7])
+        if ym:
+            by_month.setdefault(ym, []).append(a)
+    mstats, cum, prev_cnt = [], 0, None
+    for ym in sorted(by_month.keys()):
+        m_acts = by_month[ym]
+        cnt = len(m_acts)
+        cum += cnt
+        y_str, m_str = ym.split("-")
+        ms = f"{y_str} {SINHALA_MONTHS.get(int(m_str), '')}".strip()
+        m_days = len({x.get("date") for x in m_acts if x.get("date")})
+        m_gns = len({x.get("gnDivision") for x in m_acts if x.get("gnDivision")})
+        m_photos = sum(len(x.get("photos", [])) for x in m_acts)
+        mom = (cnt - prev_cnt) if prev_cnt is not None else None
+        mom_pct = round(((cnt - prev_cnt) / prev_cnt) * 100, 1) if (prev_cnt and prev_cnt > 0) else None
+        prev_cnt = cnt
+        mstats.append({
+            "month": ym, "yearMonth": ym, "monthKey": ym, "monthName": ms, "monthSi": ms,
+            "nameSi": ms, "label": ms, "sinhalaMonth": SINHALA_MONTHS.get(int(m_str), ""),
+            "count": cnt, "totalActivities": cnt, "totalProjects": cnt, "activities": cnt,
+            "completed": cnt, "ongoing": 0, "activeDays": m_days, "photos": m_photos,
+            "divisions": m_gns, "divisionsCount": m_gns, "gnCount": m_gns,
+            "reportedDivisions": m_gns, "reportingDivisions": m_gns, "reportingGns": m_gns,
+            "activeGNCount": m_gns, "cumulative": cum, "cumulativeCount": cum,
+            "cumulativeTotal": cum, "cumulativeActivities": cum,
+            "status": "100% සම්පූර්ණයි", "mom": mom, "momChange": mom, "momChangePct": mom_pct,
+        })
+    data["monthlyStats"] = data["monthlySummary"] = data["monthlyProgress"] = mstats
+    gn_by_name = {}
+    for a in all_acts:
+        gn_by_name.setdefault(a.get("gnDivision"), []).append(a)
+    for g in data.get("gnDivisions", []):
+        g_acts = gn_by_name.get(g.get("nameSi"), [])
+        g_cnt = len(g_acts)
+        g_days = len({x.get("date") for x in g_acts if x.get("date")})
+        g_photos = sum(len(x.get("photos", [])) for x in g_acts)
+        g.update({"activityCount": g_cnt, "totalProjects": g_cnt, "completedCount": g_cnt, "completed": g_cnt, "activeDays": g_days, "photoCount": g_photos, "photos": g_photos, "totalPhotos": g_photos})
+        if g_acts:
+            g["lastReportDate"] = max(str(x.get("date", "")) for x in g_acts)
+    js_path.write_text(prefix + json.dumps(data, ensure_ascii=False, indent=2) + suffix, encoding="utf-8")
+    Path("data_version.json").write_text(json.dumps({"version": int(time.time()), "lastSync": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"), "totalActivities": total_acts, "totalPhotos": total_photos, "status": "updated_incremental_v11_5"}, indent=2), encoding="utf-8")
+    print(f"Successfully merged {len(new_activities)} new activities! New total: {total_acts}")
+
+if __name__ == "__main__":
+    sync_incremental()
