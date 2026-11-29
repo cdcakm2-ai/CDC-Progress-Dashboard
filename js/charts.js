@@ -30,21 +30,10 @@ class PssCharts {
     this.anCompareChart = null;
     this.anDeepdiveFinChart = null;
 
-    this.defaultFont = "'Noto Sans Sinhala', 'Plus Jakarta Sans', sans-serif";
+    this.defaultFont = "'Noto Sans Sinhala', 'Inter', sans-serif";
 
     // Curated Premium Light Palette
-    this.palette = [
-      "#3979D6", // Primary Blue
-      "#159C91", // Teal
-      "#36A47A", // Emerald
-      "#8B68CC", // Violet
-      "#E69B51", // Soft Orange
-      "#E16F83", // Coral
-      "#243B64", // Deep Navy
-      "#0891B2", // Cyan
-      "#F59E0B", // Amber
-      "#6366F1"  // Indigo
-    ];
+    this.palette = ["#20A477","#4C8DDB","#A78BFA","#49C5D6","#D94B4B","#38B2AC","#6B8CAE","#818CF8","#52B788","#E07A7A"];
   }
 
   // Canvas Gradient Helpers
@@ -74,9 +63,9 @@ class PssCharts {
 
   getTooltipConfig() {
     return {
-      backgroundColor: "rgba(15, 23, 42, 0.94)",
-      titleColor: "#FFFFFF",
-      bodyColor: "#CBD5E1",
+      backgroundColor: "rgba(16, 24, 32, 0.95)",
+      titleColor: "#F8FAFC",
+      bodyColor: "#E8EDF3",
       borderColor: "rgba(255, 255, 255, 0.15)",
       borderWidth: 1,
       padding: 12,
@@ -189,7 +178,7 @@ class PssCharts {
           legend: {
             position: "top",
             labels: {
-              color: "#CBD5E1",
+              color: "#E8EDF3",
               font: { family: this.defaultFont, size: 12, weight: "600" },
               usePointStyle: true,
               boxWidth: 8,
@@ -201,12 +190,12 @@ class PssCharts {
         scales: {
           x: {
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8", font: { family: this.defaultFont, size: 11 } }
+            ticks: { color: "#AAB7C4", font: { family: this.defaultFont, size: 11 } }
           },
           y: {
             title: { display: true, text: "වැඩසටහන් ගණන", color: "#60A5FA", font: { family: this.defaultFont, size: 11, weight: "600" } },
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8" }
+            ticks: { color: "#AAB7C4" }
           },
           y1: {
             type: "linear",
@@ -245,8 +234,8 @@ class PssCharts {
         datasets: [{
           data: dataValues,
           backgroundColor: colors,
-          borderColor: "#FFFFFF",
-          borderWidth: 2.5,
+          borderColor: "#101820",
+          borderWidth: 2,
           hoverOffset: 12
         }]
       },
@@ -258,7 +247,7 @@ class PssCharts {
           legend: {
             position: "bottom",
             labels: {
-              color: "#CBD5E1",
+              color: "#E8EDF3",
               font: { family: this.defaultFont, size: 10.5 },
               usePointStyle: true,
               padding: 10
@@ -323,12 +312,12 @@ class PssCharts {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
           y: {
             grid: { display: false },
             ticks: { color: "#FFFFFF", font: { family: this.defaultFont, size: 11.5, weight: "500" } }
@@ -424,16 +413,16 @@ class PssCharts {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8", font: { family: this.defaultFont, size: 10.5 } } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4", font: { family: this.defaultFont, size: 10.5 } } },
           y: {
             title: { display: true, text: "මාසික වැඩසටහන්", color: "#818CF8", font: { family: this.defaultFont, size: 11, weight: "600" } },
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8" }
+            ticks: { color: "#AAB7C4" }
           },
           y1: {
             position: "right",
@@ -519,16 +508,16 @@ class PssCharts {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
           y: {
             title: { display: true, text: "වැඩසටහන් සංඛ්‍යාව", color: "#2DD4BF", font: { family: this.defaultFont, size: 11, weight: "600" } },
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8" }
+            ticks: { color: "#AAB7C4" }
           },
           y1: {
             position: "right",
@@ -587,12 +576,12 @@ class PssCharts {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
           y: {
             grid: { display: false },
             ticks: { color: "#FFFFFF", font: { family: this.defaultFont, size: 11.5, weight: "500" } }
@@ -621,7 +610,7 @@ class PssCharts {
           datasets: [{
             data: cats.map(c => c.count),
             backgroundColor: cats.map((c, i) => c.color || this.palette[i % this.palette.length]),
-            borderColor: "#FFFFFF",
+            borderColor: "#101820",
             borderWidth: 2.5,
             hoverOffset: 10
           }]
@@ -633,7 +622,7 @@ class PssCharts {
           plugins: {
             legend: {
               position: "bottom",
-              labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 9.5 }, usePointStyle: true, padding: 8 }
+              labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 9.5 }, usePointStyle: true, padding: 8 }
             },
             tooltip: {
               ...this.getTooltipConfig(),
@@ -676,10 +665,10 @@ class PssCharts {
             tooltip: this.getTooltipConfig()
           },
           scales: {
-            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } },
+            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
             y: {
               grid: { display: false },
-              ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 10.5 } }
+              ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 10.5 } }
             }
           }
         }
@@ -745,8 +734,8 @@ class PssCharts {
             }
           },
           scales: {
-            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" } } },
-            y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } }
+            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" } } },
+            y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } }
           }
         }
       });
@@ -778,7 +767,7 @@ class PssCharts {
           plugins: {
             legend: {
               position: "bottom",
-              labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11, weight: "600" }, usePointStyle: true, padding: 12 }
+              labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11, weight: "600" }, usePointStyle: true, padding: 12 }
             },
             tooltip: this.getTooltipConfig()
           }
@@ -850,8 +839,8 @@ class PssCharts {
           }
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" } } },
-          y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8", stepSize: 5 } }
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" } } },
+          y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4", stepSize: 5 } }
         }
       }
     });
@@ -914,13 +903,13 @@ class PssCharts {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 12, weight: "bold" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 12, weight: "bold" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11 } } },
-          y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } }
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11 } } },
+          y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } }
         }
       }
     });
@@ -971,14 +960,14 @@ class PssCharts {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: "top", labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true } },
+          legend: { position: "top", labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true } },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 10.5 } } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 10.5 } } },
           y: {
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8" }
+            ticks: { color: "#AAB7C4" }
           }
         }
       }
