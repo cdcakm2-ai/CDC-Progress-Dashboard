@@ -35,14 +35,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install pandas openpyxl requests
 
-      - name: Run safe incremental v11.5+ Google Drive sync
+      - name: Run any-date safe incremental v11.5+ Google Drive sync
         run: |
           cat << 'PYEOF' > scripts/incremental_drive_sync_v11.py
           """
-          Incremental Safe Google Drive Sync (v11.5+) for Akmeemana CDC Progress Dashboard
-          Preserves all existing cleaned v11.5 Sinhala records in js/data.js and appends ONLY genuinely new Drive records.
+          Any-Date Safe Incremental Google Drive Sync (v11.6) for Akmeemana CDC Progress Dashboard
+          - Supports new rows from ANY date (>= 2025-11-01), whether added to an existing sheet,
+            a replaced sheet copy (old + new rows), a duplicate copy, or a brand-new sheet.
+          - Strictly preserves all existing cleaned v11.5 Sinhala records in js/data.js.
+          - Uses a persistent fingerprint registry (scripts/sync_seen_fingerprints.json) +
+            Drive photo ID + GN/date/text deduplication so old rows are NEVER re-imported.
           """
-          import json, os, re, time
+          import hashlib, json, re, time
           from datetime import datetime
           from io import BytesIO
           from pathlib import Path
@@ -58,6 +62,8 @@ jobs:
               ("1U0pyKHbVHDFyOwW82hhXA4pNC4dYZ4Cp7a5t0IMujuw", "sheet_officers_monthly_responses"),
           ]
           HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+          FINGERPRINT_PATH = Path("scripts/sync_seen_fingerprints.json")
+
           SINHALA_MONTHS = {
               1: "ජනවාරි", 2: "පෙබරවාරි", 3: "මාර්තු", 4: "අප්‍රේල්",
               5: "මැයි", 6: "ජූනි", 7: "ජූලි", 8: "අගෝස්තු",
@@ -136,6 +142,10 @@ jobs:
           def norm_key(text):
               return re.sub(r"[^0-9a-zA-Z\u0D80-\u0DFF]+", "", str(text or "").lower())
 
+          def row_fingerprint(gn, act_date, raw_desc):
+              raw = f"{norm_key(gn)}|{act_date}|{norm_key(raw_desc)[:120]}"
+              return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
           def token_overlap(a, b):
               ta = set(re.findall(r"[0-9a-zA-Z\u0D80-\u0DFF]{2,}", str(a or "").lower()))
               tb = set(re.findall(r"[0-9a-zA-Z\u0D80-\u0DFF]{2,}", str(b or "").lower()))
@@ -175,7 +185,16 @@ jobs:
               activities = data.get("activities", [])
               gn_divs = data.get("gnDivisions", [])
               gn_map = {norm_key(g.get("nameSi", "")): g.get("nameSi", "") for g in gn_divs if g.get("nameSi")}
-              existing_photo_ids = set()
+
+              bootstrap_mode = not FINGERPRINT_PATH.exists()
+              if bootstrap_mode:
+                  seen_fps = set()
+                  seen_photo_ids = set()
+              else:
+                  reg = json.loads(FINGERPRINT_PATH.read_text(encoding="utf-8"))
+                  seen_fps = set(reg.get("fingerprints", []))
+                  seen_photo_ids = set(reg.get("photoIds", []))
+
               existing_by_gn_date = {}
               existing_max_num = 0
               for act in activities:
@@ -184,13 +203,14 @@ jobs:
                       existing_max_num = max(existing_max_num, int(m_id.group(1)))
                   for p in act.get("photos", []):
                       if p.get("driveFileId"):
-                          existing_photo_ids.add(p["driveFileId"])
+                          seen_photo_ids.add(p["driveFileId"])
                   existing_by_gn_date.setdefault((norm_key(act.get("gnDivision", "")), str(act.get("date", ""))), []).append(act)
 
-              print(f"Loaded canonical v11.5 dataset: {len(activities)} activities, {len(existing_photo_ids)} verified photo IDs.")
+              print(f"Loaded canonical v11.5 dataset: {len(activities)} activities, {len(seen_photo_ids)} known photo IDs, bootstrap={bootstrap_mode}.")
               sheets = discover_drive_sheets()
               new_activities = []
               checked_sheets = 0
+              rows_scanned = 0
 
               for sid, sname in sheets:
                   try:
@@ -225,15 +245,32 @@ jobs:
                                       continue
                                   d_val = row.get(date_cols[slot_i]) if slot_i < len(date_cols) else (row.get(date_cols[0]) if date_cols else "")
                                   act_date = parse_date(d_val)
-                                  if not act_date or act_date < "2026-11-01":
+                                  if not act_date or act_date < "2025-11-01":
                                       continue
+                                  rows_scanned += 1
                                   p_val = row.get(photo_cols[slot_i]) if slot_i < len(photo_cols) else (row.get(photo_cols[0]) if photo_cols else "")
                                   photo_ids = extract_drive_ids(p_val)
-                                  if photo_ids and any(fid in existing_photo_ids for fid in photo_ids):
+                                  fp = row_fingerprint(canonical_gn, act_date, cleaned_desc)
+
+                                  if bootstrap_mode:
+                                      seen_fps.add(fp)
+                                      seen_photo_ids.update(photo_ids)
+                                      continue
+
+                                  # Deduplication: fingerprint OR photo ID OR GN+date text overlap
+                                  if fp in seen_fps:
+                                      continue
+                                  if photo_ids and any(fid in seen_photo_ids for fid in photo_ids):
+                                      seen_fps.add(fp)
                                       continue
                                   gn_date_key = (norm_key(canonical_gn), act_date)
-                                  if any(token_overlap(cleaned_desc, f"{ex.get('title', '')} {ex.get('description', '')}") >= 0.45 for ex in existing_by_gn_date.get(gn_date_key, [])):
+                                  if any(token_overlap(cleaned_desc, f"{ex.get('title', '')} {ex.get('description', '')}") >= 0.42 for ex in existing_by_gn_date.get(gn_date_key, [])):
+                                      seen_fps.add(fp)
+                                      seen_photo_ids.update(photo_ids)
                                       continue
+
+                                  # Genuinely NEW activity from ANY date!
+                                  seen_fps.add(fp)
                                   existing_max_num += 1
                                   year_str, ym_str, month_num = act_date[:4], act_date[:7], int(act_date[5:7])
                                   month_si = f"{year_str} {SINHALA_MONTHS.get(month_num, '')}".strip()
@@ -246,7 +283,7 @@ jobs:
                                   for p_idx, fid in enumerate(photo_ids, 1):
                                       u = f"https://lh3.googleusercontent.com/d/{fid}=w800-h600"
                                       thumbs.append(u)
-                                      existing_photo_ids.add(fid)
+                                      seen_photo_ids.add(fid)
                                       photos_list.append({
                                           "id": f"{act_id}-P{p_idx:02d}", "activityId": act_id, "caption": full_title,
                                           "captionSi": full_title, "titleSi": full_title, "date": act_date,
@@ -277,9 +314,23 @@ jobs:
                   except Exception as e:
                       print(f" - Notice reading {sname}: {e}")
 
-              print(f"Checked {checked_sheets} accessible Drive sheets. New post-Oct-2026 activities found: {len(new_activities)}")
+              # Always persist updated fingerprint registry
+              FINGERPRINT_PATH.write_text(
+                  json.dumps({
+                      "updatedAt": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"),
+                      "fingerprints": sorted(seen_fps),
+                      "photoIds": sorted(seen_photo_ids),
+                  }, indent=2),
+                  encoding="utf-8",
+              )
+
+              if bootstrap_mode:
+                  print(f"Bootstrapped baseline registry from {checked_sheets} Drive sheets ({rows_scanned} rows -> {len(seen_fps)} unique fingerprints, {len(seen_photo_ids)} photo IDs). All 488 v11.5 records preserved.")
+                  return
+
+              print(f"Checked {checked_sheets} Drive sheets ({rows_scanned} rows). Genuinely new activities found (any date): {len(new_activities)}")
               if not new_activities:
-                  print("0 new activities — all 488 canonical v11.5 records preserved safely.")
+                  print("0 new activities — all existing canonical records preserved safely.")
                   return
 
               all_acts = sorted(activities + new_activities, key=lambda a: str(a.get("date", "")), reverse=True)
@@ -350,7 +401,7 @@ jobs:
                   if g_acts:
                       g["lastReportDate"] = max(str(x.get("date", "")) for x in g_acts)
               js_path.write_text(prefix + json.dumps(data, ensure_ascii=False, indent=2) + suffix, encoding="utf-8")
-              Path("data_version.json").write_text(json.dumps({"version": int(time.time()), "lastSync": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"), "totalActivities": total_acts, "totalPhotos": total_photos, "status": "updated_incremental_v11_5"}, indent=2), encoding="utf-8")
+              Path("data_version.json").write_text(json.dumps({"version": int(time.time()), "lastSync": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"), "totalActivities": total_acts, "totalPhotos": total_photos, "status": "updated_incremental_v11_6"}, indent=2), encoding="utf-8")
               print(f"Successfully merged {len(new_activities)} new activities! New total: {total_acts}")
 
           if __name__ == "__main__":
@@ -362,7 +413,7 @@ jobs:
       - name: Check for data changes
         id: git-check
         run: |
-          if [ -n "$(git status --porcelain js/data.js data_version.json scripts/incremental_drive_sync_v11.py)" ]; then
+          if [ -n "$(git status --porcelain js/data.js data_version.json scripts/incremental_drive_sync_v11.py scripts/sync_seen_fingerprints.json)" ]; then
             echo "has_changes=true" >> $GITHUB_OUTPUT
           else
             echo "has_changes=false" >> $GITHUB_OUTPUT
@@ -373,6 +424,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add js/data.js data_version.json scripts/incremental_drive_sync_v11.py
-          git commit -m "chore(sync): incremental v11.5+ Google Drive sync [skip ci]"
+          git add js/data.js data_version.json scripts/incremental_drive_sync_v11.py scripts/sync_seen_fingerprints.json
+          git commit -m "chore(sync): any-date incremental v11.6 Google Drive sync [skip ci]"
           git push origin main
