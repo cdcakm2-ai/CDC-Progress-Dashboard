@@ -1397,7 +1397,25 @@
               <button id="btnDownloadReportPDF" class="btn-gold" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700;" title="A4 නිල වාර්තාව PDF ගොනුවක් ලෙස බාගත කරන්න">
                 <i class="bi bi-file-earmark-pdf-fill"></i> PDF බාගත කරන්න
               </button>
-
+              <!-- 1b. PPTX Theme Selector -->
+              <select id="reportPptxThemeSelect" class="glass-select" style="padding: 0.5rem 0.85rem; font-size: 0.8rem; border-radius: 10px; max-width: 240px;" title="PowerPoint තේමා වර්ණය තෝරන්න">
+                  <option value="auto" selected>🎨 PPTX තේමාව: වසම අනුව වෙනස් (Auto)</option>
+                <option value="emerald">💚 මරකත කොළ හා රන් (Emerald)</option>
+                <option value="sapphire">💙 රාජකීය නිල් හා රන් (Sapphire)</option>
+                <option value="burgundy">❤️ බර්ගන්ඩි හා රන් (Burgundy)</option>
+                <option value="teal">🩵 ටීල් හා රන් (Deep Teal)</option>
+                <option value="forest">🌲 වන හරිත හා ලෝකඩ (Forest)</option>
+                <option value="indigo">💜 ඉන්ඩිගෝ හා රිදී (Indigo)</option>
+              </select>
+              <!-- 1c. PowerPoint (.PPTX) Download Button -->
+              <button id="btnDownloadReportPPTX" class="btn-glass" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700; color: #FDBA74; border-color: rgba(249, 115, 22, 0.55); background: rgba(234, 88, 12, 0.18);" title="Download PowerPoint Presentation (.pptx)" aria-label="Download PowerPoint Presentation">
+                  <i class="bi bi-file-earmark-slides-fill"></i> PowerPoint (.PPTX) <span id="reportPptxCountBadge" style="opacity:0.9;"></span>
+              </button>
+              <!-- 1d. Word (.DOC) Download Button -->
+              <button id="btnDownloadReportWord" class="btn-glass" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700; color: #93C5FD; border-color: rgba(59, 130, 246, 0.55); background: rgba(37, 99, 235, 0.18);" title="Download Word Document (.doc)" aria-label="Download Word Document">
+                  <i class="bi bi-file-earmark-word-fill"></i> Word (.DOC)
+              </button>
+              
               <!-- 2. Excel (XLSX) Download Button -->
               <button id="btnDownloadReportExcel" class="btn-glass" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700; color: #6EE7B7; border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.1);" title="සවිස්තර දත්ත Excel (.xlsx) ගොනුවක් ලෙස බාගත කරන්න">
                 <i class="bi bi-file-earmark-excel-fill"></i> Excel (XLSX)
