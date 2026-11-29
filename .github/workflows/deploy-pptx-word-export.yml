@@ -17,7 +17,10 @@ jobs:
       - name: Download official Sri Lanka State Emblem PNG locally for zero-CORS PPTX embedding
         run: |
           mkdir -p assets
-          curl -fsSL -A "Mozilla/5.0" "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Emblem_of_Sri_Lanka.svg/240px-Emblem_of_Sri_Lanka.svg.png" -o assets/sri-lanka-emblem.png
+          curl -fsSL -A "CDCDashboard/1.0 (https://github.com/cdcakm2-ai/CDC-Progress-Dashboard)" "https://upload.wikimedia.org/wikipedia/commons/5/5f/Emblem_of_Sri_Lanka.svg" -o assets/sri-lanka-emblem.svg
+          sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
+          rsvg-convert -w 260 assets/sri-lanka-emblem.svg -o assets/sri-lanka-emblem.png
+          rm -f assets/sri-lanka-emblem.svg
           ls -lh assets/sri-lanka-emblem.png
       - name: Upgrade js/pptx-export.js v4 with real Sri Lanka Emblem and smart zero-placeholder photo collage
         run: |
