@@ -976,3 +976,315 @@ class PssCharts {
 }
 
 window.pssCharts = new PssCharts();
+
+/* ==========================================================================
+   3D EXTRUDED + CONTINUOUS LIVE ANIMATED CHARTS ENGINE (v1.0)
+   Presentation-only Chart.js v4 Plugin — Zero changes to data or calculations
+   ========================================================================== */
+(function () {
+  if (typeof Chart === "undefined") return;
+
+  const reduceMotion = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const activeLiveCharts = new Set();
+  let rafId = null;
+  let lastFrame = 0;
+
+  function liveTick(now) {
+    rafId = requestAnimationFrame(liveTick);
+    if (document.hidden || reduceMotion()) return;
+    if (now - lastFrame < 34) return;
+    lastFrame = now;
+    activeLiveCharts.forEach((chart) => {
+      if (!chart || !chart.ctx || !chart.canvas || !chart.canvas.isConnected) {
+        activeLiveCharts.delete(chart);
+        return;
+      }
+      const rect = chart.canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0 || rect.bottom < 0 || rect.top > window.innerHeight) {
+        return;
+      }
+      try {
+        chart._pssLiveTime = now * 0.001;
+        chart.draw();
+      } catch (e) {}
+    });
+  }
+
+  function ensureLoop() {
+    if (!rafId && !reduceMotion()) {
+      rafId = requestAnimationFrame(liveTick);
+    }
+  }
+
+  const pss3dLivePlugin = {
+    id: "pss3dLivePlugin",
+
+    afterInit(chart) {
+      chart._pssLiveTime = performance.now() * 0.001;
+      activeLiveCharts.add(chart);
+      ensureLoop();
+    },
+
+    beforeDestroy(chart) {
+      activeLiveCharts.delete(chart);
+    },
+
+    beforeDatasetsDraw(chart) {
+      const ctx = chart.ctx;
+      const chartType = chart.config.type;
+      const isHorizontal = chart.options && chart.options.indexAxis === "y";
+
+      chart.data.datasets.forEach((ds, dsIndex) => {
+        const meta = chart.getDatasetMeta(dsIndex);
+        if (!meta || meta.hidden) return;
+        const type = ds.type || chartType;
+
+        if (type === "bar") {
+          const depthX = isHorizontal ? 6 : 7;
+          const depthY = isHorizontal ? 6 : 5;
+          ctx.save();
+          meta.data.forEach((bar) => {
+            if (!bar || typeof bar.getProps !== "function") return;
+            const { x, y, base, width, height } = bar.getProps(["x", "y", "base", "width", "height"], false);
+            if (!isFinite(x) || !isFinite(y) || !isFinite(base)) return;
+
+            if (!isHorizontal) {
+              const halfW = (width || 16) / 2;
+              const topY = Math.min(y, base);
+              const botY = Math.max(y, base);
+              const h = botY - topY;
+              if (h < 2) return;
+
+              ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+              ctx.fillRect(x - halfW + depthX + 2, topY + 3, width, h);
+
+              ctx.beginPath();
+              ctx.moveTo(x + halfW, topY);
+              ctx.lineTo(x + halfW + depthX, topY - depthY);
+              ctx.lineTo(x + halfW + depthX, botY - depthY);
+              ctx.lineTo(x + halfW, botY);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(8, 16, 28, 0.58)";
+              ctx.fill();
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.moveTo(x - halfW, topY);
+              ctx.lineTo(x - halfW + depthX, topY - depthY);
+              ctx.lineTo(x + halfW + depthX, topY - depthY);
+              ctx.lineTo(x + halfW, topY);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(255, 255, 255, 0.26)";
+              ctx.fill();
+            } else {
+              const halfH = (height || 14) / 2;
+              const leftX = Math.min(x, base);
+              const rightX = Math.max(x, base);
+              const w = rightX - leftX;
+              if (w < 2) return;
+
+              ctx.beginPath();
+              ctx.moveTo(leftX, y + halfH);
+              ctx.lineTo(leftX + depthX, y + halfH + depthY);
+              ctx.lineTo(rightX + depthX, y + halfH + depthY);
+              ctx.lineTo(rightX, y + halfH);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(6, 12, 22, 0.56)";
+              ctx.fill();
+
+              ctx.beginPath();
+              ctx.moveTo(rightX, y - halfH);
+              ctx.lineTo(rightX + depthX, y - halfH + depthY);
+              ctx.lineTo(rightX + depthX, y + halfH + depthY);
+              ctx.lineTo(rightX, y + halfH);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+              ctx.fill();
+            }
+          });
+          ctx.restore();
+        }
+
+        if (type === "doughnut" || type === "pie") {
+          ctx.save();
+          const layers = 9;
+          for (let d = layers; d >= 1; d--) {
+            meta.data.forEach((arc) => {
+              if (!arc || typeof arc.getProps !== "function") return;
+              const { x, y, startAngle, endAngle, innerRadius, outerRadius } = arc.getProps(
+                ["x", "y", "startAngle", "endAngle", "innerRadius", "outerRadius"],
+                false
+              );
+              if (!isFinite(outerRadius) || outerRadius <= 0 || endAngle <= startAngle) return;
+              ctx.beginPath();
+              ctx.arc(x, y + d * 1.35, outerRadius, startAngle, endAngle);
+              if (innerRadius > 0) {
+                ctx.arc(x, y + d * 1.35, innerRadius, endAngle, startAngle, true);
+              } else {
+                ctx.lineTo(x, y + d * 1.35);
+              }
+              ctx.closePath();
+              ctx.fillStyle = d === layers ? "rgba(0, 0, 0, 0.36)" : "rgba(10, 18, 28, 0.42)";
+              ctx.fill();
+            });
+          }
+          ctx.restore();
+        }
+      });
+    },
+
+    afterDatasetsDraw(chart) {
+      const ctx = chart.ctx;
+      const t = chart._pssLiveTime || performance.now() * 0.001;
+      const chartType = chart.config.type;
+      const isHorizontal = chart.options && chart.options.indexAxis === "y";
+
+      chart.data.datasets.forEach((ds, dsIndex) => {
+        const meta = chart.getDatasetMeta(dsIndex);
+        if (!meta || meta.hidden) return;
+        const type = ds.type || chartType;
+
+        if (type === "bar") {
+          ctx.save();
+          const count = meta.data.length || 1;
+          const spotlightIdx = Math.floor((t * 0.55) % count);
+          meta.data.forEach((bar, i) => {
+            if (!bar || typeof bar.getProps !== "function") return;
+            const { x, y, base, width, height } = bar.getProps(["x", "y", "base", "width", "height"], false);
+            if (!isFinite(x) || !isFinite(y) || !isFinite(base)) return;
+
+            if (!isHorizontal) {
+              const halfW = (width || 16) / 2;
+              const topY = Math.min(y, base);
+              const botY = Math.max(y, base);
+              const h = botY - topY;
+              if (h < 4) return;
+
+              const phase = (t * 0.75 - i * 0.14) % 1;
+              const p = phase < 0 ? phase + 1 : phase;
+              const bandY = botY - p * h;
+              const grad = ctx.createLinearGradient(0, bandY - 22, 0, bandY + 22);
+              grad.addColorStop(0, "rgba(255, 255, 255, 0)");
+              grad.addColorStop(0.5, "rgba(255, 255, 255, 0.22)");
+              grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(x - halfW, topY, width, h);
+              ctx.clip();
+              ctx.fillStyle = grad;
+              ctx.fillRect(x - halfW, bandY - 22, width, 44);
+              ctx.restore();
+
+              if (i === spotlightIdx) {
+                const glowAlpha = 0.45 + 0.35 * Math.sin(t * 4);
+                ctx.fillStyle = `rgba(73, 197, 214, ${glowAlpha.toFixed(2)})`;
+                ctx.fillRect(x - halfW, topY, width, 3);
+              }
+            } else {
+              const halfH = (height || 14) / 2;
+              const leftX = Math.min(x, base);
+              const rightX = Math.max(x, base);
+              const w = rightX - leftX;
+              if (w < 6) return;
+
+              const phase = (t * 0.65 - i * 0.12) % 1;
+              const p = phase < 0 ? phase + 1 : phase;
+              const bandX = leftX + p * w;
+              const grad = ctx.createLinearGradient(bandX - 24, 0, bandX + 24, 0);
+              grad.addColorStop(0, "rgba(255, 255, 255, 0)");
+              grad.addColorStop(0.5, "rgba(255, 255, 255, 0.22)");
+              grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(leftX, y - halfH, w, height);
+              ctx.clip();
+              ctx.fillStyle = grad;
+              ctx.fillRect(bandX - 24, y - halfH, 48, height);
+              ctx.restore();
+            }
+          });
+          ctx.restore();
+        }
+
+        if (type === "line" && meta.data.length >= 2) {
+          const pts = meta.data.filter((pt) => pt && isFinite(pt.x) && isFinite(pt.y));
+          if (pts.length >= 2) {
+            ctx.save();
+            const progress = (t * 0.22) % 1;
+            const totalSegs = pts.length - 1;
+            const exact = progress * totalSegs;
+            const idx = Math.min(Math.floor(exact), totalSegs - 1);
+            const localT = exact - idx;
+            const px = pts[idx].x + (pts[idx + 1].x - pts[idx].x) * localT;
+            const py = pts[idx].y + (pts[idx + 1].y - pts[idx].y) * localT;
+
+            const cometGrad = ctx.createRadialGradient(px, py, 1, px, py, 12);
+            cometGrad.addColorStop(0, "rgba(248, 250, 252, 0.98)");
+            cometGrad.addColorStop(0.45, "rgba(73, 197, 214, 0.72)");
+            cometGrad.addColorStop(1, "rgba(73, 197, 214, 0)");
+            ctx.fillStyle = cometGrad;
+            ctx.beginPath();
+            ctx.arc(px, py, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            const lastPt = pts[pts.length - 1];
+            const ringPhase = (t * 0.85) % 1;
+            const ringR = 5 + ringPhase * 14;
+            const ringAlpha = (1 - ringPhase) * 0.65;
+            ctx.strokeStyle = `rgba(32, 164, 119, ${ringAlpha.toFixed(2)})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(lastPt.x, lastPt.y, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        if ((type === "doughnut" || type === "pie") && meta.data.length > 0) {
+          const firstArc = meta.data[0];
+          if (firstArc && typeof firstArc.getProps === "function") {
+            const { x, y, innerRadius, outerRadius } = firstArc.getProps(
+              ["x", "y", "innerRadius", "outerRadius"],
+              false
+            );
+            if (isFinite(outerRadius) && outerRadius > 10) {
+              ctx.save();
+              const sweepStart = (t * 0.65) % (Math.PI * 2);
+              const sweepLen = 0.75;
+              const midR = innerRadius > 0 ? (innerRadius + outerRadius) * 0.5 : outerRadius * 0.72;
+              const bandW = innerRadius > 0 ? Math.max(4, (outerRadius - innerRadius) * 0.28) : 10;
+
+              ctx.beginPath();
+              ctx.arc(x, y, midR, sweepStart, sweepStart + sweepLen);
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+              ctx.lineWidth = bandW;
+              ctx.lineCap = "round";
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(x, y, outerRadius - 1.5, -Math.PI * 0.82, -Math.PI * 0.18);
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+              ctx.lineWidth = 2;
+              ctx.lineCap = "round";
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+        }
+      });
+    }
+  };
+
+  Chart.register(pss3dLivePlugin);
+})();

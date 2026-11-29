@@ -144,3 +144,6 @@ h1, h2, h3, h4, h5, h6, .section-title, .module-title, .page-title, .hero-title,
 @media (max-width: 768px) { .stats-grid-4 { grid-template-columns: repeat(2, 1fr) !important; gap: 0.85rem !important; } .stat-card-3d.glass-card-3d { padding: 1rem !important; } .stat-number { font-size: 1.75rem !important; } .btn, .btn-glass, .btn-gold, .btn-primary, .nav-tab-btn { min-height: 42px; } .pss-official-footer { flex-direction: column; text-align: center; padding: 0.9rem; } }
 @media (max-width: 460px) { .stats-grid-4 { grid-template-columns: 1fr !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+
+/* pss-3d-chart-depth */
+.chart-card canvas, .chart-container canvas { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.36)); }
