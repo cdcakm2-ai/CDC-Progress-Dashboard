@@ -254,7 +254,6 @@ class PssExportEngine {
     const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
     const FONT = "Noto Sans Sinhala";
     const failedImages = [];
-    const cardShadow = { type: "outer", blur: 6, offset: 2, angle: 45, color: "000000", opacity: 0.14 };
 
     try {
       const icons = await this.getBuiltInIcons();
@@ -271,11 +270,11 @@ class PssExportEngine {
       const cover = pptx.addSlide();
       cover.background = { color: coverTheme.bg };
       cover.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.2, fill: { color: coverTheme.gold }, line: { type: "none" } });
-      cover.addShape(pptx.ShapeType.roundRect, { x: 0.7, y: 0.65, w: 11.933, h: 2.3, rectRadius: 0.22, fill: { color: coverTheme.primary }, line: { color: coverTheme.gold, width: 2.5 }, shadow: cardShadow });
+      cover.addShape(pptx.ShapeType.roundRect, { x: 0.7, y: 0.65, w: 11.933, h: 2.3, rectRadius: 0.22, fill: { color: coverTheme.primary }, line: { color: coverTheme.gold, width: 2.5 } });
       if (icons.emblem) cover.addImage({ data: icons.emblem, x: 1.0, y: 1.15, w: 1.25, h: 1.25 });
       cover.addText("අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය", { x: 2.2, y: 0.92, w: 9.8, h: 0.7, align: "center", fontFace: FONT, fontSize: 29, bold: true, color: "FFFFFF" });
       cover.addText("ප්‍රජා සංවර්ධන සභා මගින් සිදු කරන ලද වැඩසටහන්", { x: 2.2, y: 1.65, w: 9.8, h: 0.62, align: "center", fontFace: FONT, fontSize: 22, bold: true, color: coverTheme.goldLight });
-      cover.addShape(pptx.ShapeType.roundRect, { x: 3.1, y: 2.75, w: 7.133, h: 0.6, rectRadius: 0.3, fill: { color: coverTheme.accent }, line: { color: coverTheme.gold, width: 1.8 }, shadow: cardShadow });
+      cover.addShape(pptx.ShapeType.roundRect, { x: 3.1, y: 2.75, w: 7.133, h: 0.6, rectRadius: 0.3, fill: { color: coverTheme.accent }, line: { color: coverTheme.gold, width: 1.8 } });
       const scopeLabel = selectedGn === "all" ? "සියලුම ග්‍රාම නිලධාරී වසම් ප්‍රගති වාර්තාව" : `${selectedGn} — වසම් ප්‍රගති වාර්තාව`;
       cover.addText(scopeLabel, { x: 3.2, y: 2.81, w: 6.933, h: 0.48, align: "center", fontFace: FONT, fontSize: 15.5, bold: true, color: "FFFFFF" });
 
@@ -290,7 +289,7 @@ class PssExportEngine {
       ];
       kpis.forEach((k, i) => {
         const kx = 0.7 + i * 3.04;
-        cover.addShape(pptx.ShapeType.roundRect, { x: kx, y: 3.88, w: 2.82, h: 1.92, rectRadius: 0.16, fill: { color: coverTheme.cardBg }, line: { color: coverTheme.gold, width: 1.8 }, shadow: cardShadow });
+        cover.addShape(pptx.ShapeType.roundRect, { x: kx, y: 3.88, w: 2.82, h: 1.92, rectRadius: 0.16, fill: { color: coverTheme.cardBg }, line: { color: coverTheme.gold, width: 1.8 } });
         cover.addShape(pptx.ShapeType.roundRect, { x: kx + 0.14, y: 4.02, w: 2.54, h: 0.44, rectRadius: 0.2, fill: { color: coverTheme.primary }, line: { type: "none" } });
         cover.addText(k.lbl, { x: kx + 0.16, y: 4.06, w: 2.5, h: 0.36, align: "center", fontFace: FONT, fontSize: 11.5, bold: true, color: "FFFFFF" });
         if (k.ico) cover.addImage({ data: k.ico, x: kx + 0.22, y: 4.72, w: 0.62, h: 0.62 });
@@ -311,13 +310,13 @@ class PssExportEngine {
 
         // Subtle decorative top gold strip + elevated primary header with emblem
         slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.1, fill: { color: t.gold }, line: { type: "none" } });
-        slide.addShape(pptx.ShapeType.roundRect, { x: 0.32, y: 0.16, w: 12.693, h: 1.08, rectRadius: 0.2, fill: { color: t.primary }, line: { color: t.gold, width: 2 }, shadow: cardShadow });
+        slide.addShape(pptx.ShapeType.roundRect, { x: 0.32, y: 0.16, w: 12.693, h: 1.08, rectRadius: 0.2, fill: { color: t.primary }, line: { color: t.gold, width: 2 } });
         if (icons.emblem) slide.addImage({ data: icons.emblem, x: 0.52, y: 0.24, w: 0.9, h: 0.9 });
         slide.addText("අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය", { x: 1.45, y: 0.21, w: 10.45, h: 0.42, align: "center", fontFace: FONT, fontSize: 19.5, bold: true, color: "FFFFFF" });
         slide.addText("ප්‍රජා සංවර්ධන සභා", { x: 1.45, y: 0.62, w: 10.45, h: 0.4, align: "center", fontFace: FONT, fontSize: 17.5, bold: true, color: t.goldLight });
 
         // Burgundy sub-ribbon pill: "මගින් සිදු කරන ලද වැඩසටහන්"
-        slide.addShape(pptx.ShapeType.roundRect, { x: 3.6, y: 1.12, w: 6.133, h: 0.4, rectRadius: 0.22, fill: { color: t.accent }, line: { color: t.gold, width: 1.4 }, shadow: cardShadow });
+        slide.addShape(pptx.ShapeType.roundRect, { x: 3.6, y: 1.12, w: 6.133, h: 0.4, rectRadius: 0.22, fill: { color: t.accent }, line: { color: t.gold, width: 1.4 } });
         slide.addText("මගින් සිදු කරන ලද වැඩසටහන්", { x: 3.7, y: 1.15, w: 5.933, h: 0.34, align: "center", fontFace: FONT, fontSize: 13.5, bold: true, color: "FFFFFF" });
 
         // Info Panels Row with crisp vector icons
@@ -334,7 +333,7 @@ class PssExportEngine {
         const cardW = (totalW - gapI * (infoPanels.length - 1)) / infoPanels.length;
         infoPanels.forEach((p, pi) => {
           const px = 0.32 + pi * (cardW + gapI);
-          slide.addShape(pptx.ShapeType.roundRect, { x: px, y: 1.62, w: cardW, h: 0.94, rectRadius: 0.15, fill: { color: t.cardBg }, line: { color: t.gold, width: 1.6 }, shadow: cardShadow });
+          slide.addShape(pptx.ShapeType.roundRect, { x: px, y: 1.62, w: cardW, h: 0.94, rectRadius: 0.15, fill: { color: t.cardBg }, line: { color: t.gold, width: 1.6 } });
           if (p.ico) slide.addImage({ data: p.ico, x: px + 0.14, y: 1.82, w: 0.56, h: 0.56 });
           const tx = px + 0.80;
           const tw = cardW - 0.92;
@@ -344,7 +343,7 @@ class PssExportEngine {
         });
 
         // Main Content — Left Panel (Compact 39% width = 4.95 in)
-        slide.addShape(pptx.ShapeType.roundRect, { x: 0.32, y: 2.68, w: 4.95, h: 4.04, rectRadius: 0.16, fill: { color: t.cardBg }, line: { color: t.gold, width: 1.8 }, shadow: cardShadow });
+        slide.addShape(pptx.ShapeType.roundRect, { x: 0.32, y: 2.68, w: 4.95, h: 4.04, rectRadius: 0.16, fill: { color: t.cardBg }, line: { color: t.gold, width: 1.8 } });
         slide.addShape(pptx.ShapeType.roundRect, { x: 0.42, y: 2.77, w: 4.75, h: 0.42, rectRadius: 0.18, fill: { color: t.primary }, line: { color: t.gold, width: 1 } });
         if (icons.doc) slide.addImage({ data: icons.doc, x: 0.55, y: 2.83, w: 0.30, h: 0.30 });
         slide.addText("වැඩසටහනේ විස්තරය", { x: 0.92, y: 2.80, w: 4.1, h: 0.36, align: "left", fontFace: FONT, fontSize: 12.5, bold: true, color: "FFFFFF" });
@@ -357,7 +356,7 @@ class PssExportEngine {
         slide.addText(descText, { x: 0.48, y: 4.14, w: 4.63, h: 2.44, fontFace: FONT, fontSize: descFontSize, color: t.text, valign: "top", lineSpacingMultiple: 1.2, fit: "shrink" });
 
         // Main Content — Right Panel (Expanded 61% width = 7.56 in for larger, zero-stretch photos!)
-        slide.addShape(pptx.ShapeType.roundRect, { x: 5.45, y: 2.68, w: 7.563, h: 4.04, rectRadius: 0.16, fill: { color: t.cardBg }, line: { color: t.gold, width: 1.8 }, shadow: cardShadow });
+        slide.addShape(pptx.ShapeType.roundRect, { x: 5.45, y: 2.68, w: 7.563, h: 4.04, rectRadius: 0.16, fill: { color: t.cardBg }, line: { color: t.gold, width: 1.8 } });
         slide.addShape(pptx.ShapeType.roundRect, { x: 5.55, y: 2.77, w: 7.363, h: 0.42, rectRadius: 0.18, fill: { color: t.primary }, line: { color: t.gold, width: 1 } });
         if (icons.camera) slide.addImage({ data: icons.camera, x: 5.70, y: 2.83, w: 0.30, h: 0.30 });
         const rawPhotos = Array.isArray(a.photos) ? a.photos.slice(0, 6) : [];
