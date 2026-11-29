@@ -1,22 +1,24 @@
 /**
- * CDC Akmeemana — Editable PowerPoint (.PPTX) & Word (.DOC) Export Engine v4
- * - Real Official Sri Lanka State Emblem (assets/sri-lanka-emblem.png)
- * - Smart Aspect-Aware Photo Collage (ZERO empty placeholder boxes, ZERO stretching)
- * - Preserves original photos intact; gentle center-crop ONLY for extreme aspect ratios
+ * CDC Akmeemana — Editable PowerPoint (.PPTX) & Word (.DOC) Export Engine v5
+ * - Floating 3D Glass Live Progress Modal with %, Slide Counter & Estimated Time Remaining (ETA)
+ * - Canvas-rendered soft gradient, glass-sheen, drop-shadow & botanical leaf watermark layer (100% Mobile PowerPoint safe)
+ * - Official Sri Lanka State Emblem + Vector Clip-Art + Smart Zero-Placeholder Photo Collage
+ * - All text, headers, panels, and photos remain 100% individually editable native PowerPoint elements
  */
 class PssExportEngine {
   constructor() {
     this.themes = {
-      emerald: { nameSi: "මරකත කොළ හා රන්", primary: "0B5D2E", primaryDark: "063B1D", accent: "8B0E24", gold: "D4AF37", goldLight: "F5D67A", bg: "FDFBF4", cardBg: "FFFFFF", cardTint: "F4FBF6", text: "111827", muted: "374151" },
-      sapphire: { nameSi: "රාජකීය නිල් හා රන්", primary: "0F3D7A", primaryDark: "09244A", accent: "8B1E3F", gold: "D4AF37", goldLight: "FDE68A", bg: "F8FAFC", cardBg: "FFFFFF", cardTint: "EFF6FF", text: "0F172A", muted: "334155" },
-      burgundy: { nameSi: "බර්ගන්ඩි හා රන්", primary: "7A102B", primaryDark: "4C081A", accent: "0B5D2E", gold: "D4AF37", goldLight: "F5D67A", bg: "FDFBF7", cardBg: "FFFFFF", cardTint: "FFF1F2", text: "1F1216", muted: "4B3038" },
-      teal: { nameSi: "ටීල් හා රන්", primary: "0F5E59", primaryDark: "083B38", accent: "92400E", gold: "D4AF37", goldLight: "FDE68A", bg: "F7FCFB", cardBg: "FFFFFF", cardTint: "F0FDFA", text: "0F172A", muted: "334155" },
-      forest: { nameSi: "වන හරිත හා ලෝකඩ", primary: "1B4D3E", primaryDark: "102F26", accent: "7C2D12", gold: "C89B3C", goldLight: "F3D999", bg: "FAFBF7", cardBg: "FFFFFF", cardTint: "F2F7F4", text: "111827", muted: "374151" },
-      indigo: { nameSi: "ඉන්ඩිගෝ හා රිදී", primary: "312E81", primaryDark: "1E1B4B", accent: "9F1239", gold: "C9A84C", goldLight: "F5D67A", bg: "F9FAFF", cardBg: "FFFFFF", cardTint: "EEF2FF", text: "111827", muted: "374151" }
+      emerald: { key: "emerald", nameSi: "මරකත කොළ හා රන්", primary: "0B5D2E", primaryDark: "063B1D", accent: "8B0E24", gold: "D4AF37", goldLight: "F5D67A", bg: "FDFBF4", bgTint: "#E8F6EE", bgGlow: "#FBF3D5", cardBg: "FFFFFF", cardTint: "F4FBF6", text: "111827", muted: "374151", valColors: ["0B5D2E", "8B0E24", "0F3D7A", "92400E"] },
+      sapphire: { key: "sapphire", nameSi: "රාජකීය නිල් හා රන්", primary: "0F3D7A", primaryDark: "09244A", accent: "8B1E3F", gold: "D4AF37", goldLight: "FDE68A", bg: "F8FAFC", bgTint: "#E6F0FC", bgGlow: "#FEF3C7", cardBg: "FFFFFF", cardTint: "EFF6FF", text: "0F172A", muted: "334155", valColors: ["0F3D7A", "8B1E3F", "0B5D2E", "92400E"] },
+      burgundy: { key: "burgundy", nameSi: "බර්ගන්ඩි හා රන්", primary: "7A102B", primaryDark: "4C081A", accent: "0B5D2E", gold: "D4AF37", goldLight: "F5D67A", bg: "FDFBF7", bgTint: "#FCEBEF", bgGlow: "#FEF3C7", cardBg: "FFFFFF", cardTint: "FFF1F2", text: "1F1216", muted: "4B3038", valColors: ["7A102B", "0B5D2E", "0F3D7A", "92400E"] },
+      teal: { key: "teal", nameSi: "ටීල් හා රන්", primary: "0F5E59", primaryDark: "083B38", accent: "92400E", gold: "D4AF37", goldLight: "FDE68A", bg: "F7FCFB", bgTint: "#E6F7F5", bgGlow: "#FEF3C7", cardBg: "FFFFFF", cardTint: "F0FDFA", text: "0F172A", muted: "334155", valColors: ["0F5E59", "92400E", "0F3D7A", "7A102B"] },
+      forest: { key: "forest", nameSi: "වන හරිත හා ලෝකඩ", primary: "1B4D3E", primaryDark: "102F26", accent: "7C2D12", gold: "C89B3C", goldLight: "F3D999", bg: "FAFBF7", bgTint: "#E9F3EE", bgGlow: "#F9ECC9", cardBg: "FFFFFF", cardTint: "F2F7F4", text: "111827", muted: "374151", valColors: ["1B4D3E", "7C2D12", "0F3D7A", "7A102B"] },
+      indigo: { key: "indigo", nameSi: "ඉන්ඩිගෝ හා රිදී", primary: "312E81", primaryDark: "1E1B4B", accent: "9F1239", gold: "C9A84C", goldLight: "F5D67A", bg: "F9FAFF", bgTint: "#EAEBFF", bgGlow: "#FEF3C7", cardBg: "FFFFFF", cardTint: "EEF2FF", text: "111827", muted: "374151", valColors: ["312E81", "9F1239", "0B5D2E", "92400E"] }
     };
     this.themeOrder = ["emerald", "sapphire", "burgundy", "teal", "forest", "indigo"];
     this.isExporting = false;
     this._iconCache = {};
+    this._backdropCache = {};
   }
 
   pickThemeForDivision(gnName, selectedMode = "auto") {
@@ -34,7 +36,144 @@ class PssExportEngine {
     return `${m[1]} ${siM[m[2]] || m[2]} ${parseInt(m[3], 10)}`;
   }
 
-  async svgToPngDataUri(svgStr, size = 96) {
+  formatSeconds(sec) {
+    const s = Math.max(0, Math.round(sec));
+    if (s < 60) return `තත්පර ${s}`;
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `මිනිත්තු ${m} තත්පර ${r}`;
+  }
+
+  ensureProgressModal() {
+    if (typeof document === "undefined") return null;
+    let overlay = document.getElementById("pssExportModalOverlay");
+    if (overlay) return overlay;
+    overlay = document.createElement("div");
+    overlay.id = "pssExportModalOverlay";
+    overlay.style.cssText = "display:none;position:fixed;inset:0;z-index:99999;background:rgba(4,12,11,0.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:1rem;";
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:460px;background:linear-gradient(145deg,rgba(12,30,27,0.96),rgba(14,22,30,0.96));border:1.5px solid rgba(229,193,88,0.55);border-radius:22px;padding:1.6rem 1.8rem;box-shadow:0 28px 64px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,255,255,0.2);color:#F8FAFC;font-family:'Noto Sans Sinhala',sans-serif;text-align:center;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:0.7rem;margin-bottom:0.8rem;">
+          <span id="pssModalSpinner" style="display:inline-block;width:28px;height:28px;border:3.5px solid rgba(229,193,88,0.25);border-top-color:#E5C158;border-radius:50%;animation:pssSpin 0.85s linear infinite;"></span>
+          <h3 id="pssModalTitle" style="margin:0;font-size:1.08rem;font-weight:800;color:#FDE68A;">PowerPoint (.PPTX) සකසමින්...</h3>
+        </div>
+        <div id="pssModalPct" style="font-size:2.2rem;font-weight:800;color:#FFFFFF;line-height:1.1;margin:0.35rem 0;">0%</div>
+        <div style="width:100%;height:12px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;margin:0.75rem 0;border:1px solid rgba(255,255,255,0.12);">
+          <div id="pssModalBar" style="width:0%;height:100%;background:linear-gradient(90deg,#10B981,#E5C158,#F97316);border-radius:999px;transition:width 0.25s ease;"></div>
+        </div>
+        <div id="pssModalDetail" style="font-size:0.86rem;color:#E2E8F0;font-weight:600;margin-bottom:0.45rem;">දත්ත සූදානම් කරමින්...</div>
+        <div id="pssModalEta" style="font-size:0.78rem;color:#6EE7B7;font-weight:700;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:999px;padding:0.3rem 0.85rem;display:inline-block;">කරුණාකර මොහොතක් රැඳී සිටින්න...</div>
+      </div>
+      <style>@keyframes pssSpin{to{transform:rotate(360deg);}}</style>
+    `;
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  updateProgress(show, pct = 0, text = "", etaText = "", title = "") {
+    const overlay = this.ensureProgressModal();
+    if (overlay) {
+      overlay.style.display = show ? "flex" : "none";
+      const pctEl = document.getElementById("pssModalPct");
+      const barEl = document.getElementById("pssModalBar");
+      const detEl = document.getElementById("pssModalDetail");
+      const etaEl = document.getElementById("pssModalEta");
+      const titEl = document.getElementById("pssModalTitle");
+      const p = Math.min(100, Math.max(0, Math.round(pct)));
+      if (pctEl) pctEl.textContent = `${p}%`;
+      if (barEl) barEl.style.width = `${p}%`;
+      if (detEl && text) detEl.textContent = text;
+      if (etaEl && etaText) etaEl.textContent = etaText;
+      if (titEl && title) titEl.textContent = title;
+    }
+    const wrap = document.getElementById("reportExportProgressWrap");
+    const bar = document.getElementById("reportExportProgressBar");
+    const lbl = document.getElementById("reportExportProgressText");
+    if (wrap) wrap.style.display = show ? "block" : "none";
+    if (bar) bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    if (lbl) lbl.textContent = text;
+  }
+
+  // Canvas-rendered rich gradient, soft glass glow & delicate botanical watermark backdrop (100% Mobile PowerPoint safe)
+  getThemedBackdropPng(theme) {
+    if (typeof document === "undefined") return null;
+    if (this._backdropCache[theme.key]) return this._backdropCache[theme.key];
+    try {
+      const W = 1333, H = 750;
+      const c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const ctx = c.getContext("2d");
+
+      // 1. Soft cream-to-theme ambient gradient background
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, "#" + theme.bg);
+      bgGrad.addColorStop(0.55, theme.bgGlow);
+      bgGrad.addColorStop(1, theme.bgTint);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Soft sunlit radial glass lighting orbs
+      const orb1 = ctx.createRadialGradient(140, 90, 20, 140, 90, 340);
+      orb1.addColorStop(0, "rgba(245, 214, 122, 0.32)");
+      orb1.addColorStop(1, "rgba(245, 214, 122, 0)");
+      ctx.fillStyle = orb1; ctx.fillRect(0, 0, W, H);
+
+      const orb2 = ctx.createRadialGradient(W - 160, H - 120, 20, W - 160, H - 120, 380);
+      orb2.addColorStop(0, "rgba(16, 185, 129, 0.16)");
+      orb2.addColorStop(1, "rgba(16, 185, 129, 0)");
+      ctx.fillStyle = orb2; ctx.fillRect(0, 0, W, H);
+
+      // 3. Soft gold decorative wave ribbons at top & bottom corners
+      ctx.fillStyle = "rgba(212, 175, 55, 0.14)";
+      ctx.beginPath();
+      ctx.moveTo(0, 118);
+      ctx.bezierCurveTo(360, 165, 920, 75, W, 132);
+      ctx.lineTo(W, 152);
+      ctx.bezierCurveTo(920, 98, 360, 185, 0, 140);
+      ctx.closePath(); ctx.fill();
+
+      // 4. Soft drop-shadow halos baked cleanly behind the main editable panels (zero buggy OOXML shadow!)
+      const drawSoftShadow = (x, y, w, h, r) => {
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.16)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+        ctx.restore();
+      };
+      drawSoftShadow(32, 268, 495, 404, 18);
+      drawSoftShadow(545, 268, 756, 404, 18);
+
+      // 5. Delicate botanical leaf watermark inside bottom-left of description card (reference-inspired!)
+      ctx.save();
+      ctx.globalAlpha = 0.085;
+      ctx.fillStyle = "#" + theme.primary;
+      const drawLeaf = (lx, ly, rx, ry, rot) => {
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+      drawLeaf(98, 610, 18, 52, -0.55);
+      drawLeaf(135, 595, 20, 60, -0.15);
+      drawLeaf(172, 622, 16, 46, 0.42);
+      drawLeaf(74, 635, 14, 38, -0.95);
+      ctx.restore();
+
+      const uri = c.toDataURL("image/jpeg", 0.88);
+      this._backdropCache[theme.key] = uri;
+      return uri;
+    } catch (_) { return null; }
+  }
+
+  async svgToPngDataUri(svgStr, w = 96, h = 96) {
     if (typeof document === "undefined") return null;
     return new Promise((resolve) => {
       try {
@@ -44,8 +183,8 @@ class PssExportEngine {
         img.onload = () => {
           try {
             const c = document.createElement("canvas");
-            c.width = size; c.height = size;
-            c.getContext("2d").drawImage(img, 0, 0, size, size);
+            c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
             URL.revokeObjectURL(url);
             resolve(c.toDataURL("image/png"));
           } catch (_) { URL.revokeObjectURL(url); resolve(null); }
@@ -86,13 +225,13 @@ class PssExportEngine {
       people: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="20" cy="24" r="7" fill="#059669"/><path d="M8 48c0-7 5-12 12-12s12 5 12 12" fill="#059669"/><circle cx="44" cy="24" r="7" fill="#D97706"/><path d="M32 48c0-7 5-12 12-12s12 5 12 12" fill="#D97706"/><circle cx="32" cy="20" r="8.5" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="2"/><path d="M18 52c0-8.5 6.3-14 14-14s14 5.5 14 14" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="2"/></svg>`,
       doc: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="12" y="6" width="40" height="52" rx="6" fill="#FFFFFF" stroke="#D4AF37" stroke-width="3"/><rect x="20" y="18" width="24" height="4" rx="2" fill="#0B5D2E"/><rect x="20" y="28" width="24" height="4" rx="2" fill="#334155"/><rect x="20" y="38" width="18" height="4" rx="2" fill="#334155"/><rect x="20" y="48" width="14" height="4" rx="2" fill="#D4AF37"/></svg>`,
       camera: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="6" y="16" width="52" height="38" rx="8" fill="#FFFFFF" stroke="#D4AF37" stroke-width="3"/><path d="M22 16l4-7h12l4 7" fill="#FFFFFF" stroke="#D4AF37" stroke-width="3"/><circle cx="32" cy="35" r="11" fill="#0B5D2E" stroke="#D4AF37" stroke-width="3"/><circle cx="32" cy="35" r="5" fill="#F5D67A"/></svg>`,
-      pinWhite: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 6C21 6 12 14.8 12 25.6C12 39.8 32 58 32 58C32 58 52 39.8 52 25.6C52 14.8 43 6 32 6Z" fill="#F5D67A"/><circle cx="32" cy="25" r="7.5" fill="#063B1D"/></svg>`
+      pinWhite: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 6C21 6 12 14.8 12 25.6C12 39.8 32 58 32 58C32 58 52 39.8 52 25.6C52 14.8 43 6 32 6Z" fill="#F5D67A"/><circle cx="32" cy="25" r="7.5" fill="#063B1D"/></svg>`,
+      community: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 60"><g fill="#F5D67A" opacity="0.9"><circle cx="28" cy="18" r="6"/><path d="M20 48V30l-7-4 2-4 13 4 13-4 2 4-7 4v18h-5V37h-6v11z"/><circle cx="62" cy="15" r="7"/><path d="M53 48V28l-8-4 2-4 15 4 15-4 2 4-8 4v20h-5V36h-8v12z"/><circle cx="98" cy="18" r="6"/><path d="M90 48V30l-7-4 2-4 13 4 13-4 2 4-7 4v18h-5V37h-6v11z"/><circle cx="134" cy="16" r="6.5"/><path d="M125 48V29l-8-4 2-4 15 4 15-4 2 4-8 4v19h-5V36h-8v12z"/><circle cx="168" cy="19" r="5.5"/><path d="M161 48V31l-6-4 2-3 11 3 11-3 2 3-6 4v17h-4V38h-6v10z"/></g></svg>`
     };
     const out = { ready: true };
     for (const [k, v] of Object.entries(svgs)) {
-      out[k] = await this.svgToPngDataUri(v, 96);
+      out[k] = await this.svgToPngDataUri(v, k === "community" ? 220 : 96, k === "community" ? 60 : 96);
     }
-    // Load REAL Official Sri Lanka State Emblem PNG (same-origin, zero CORS)
     out.emblem = await this.fetchLocalPng("assets/sri-lanka-emblem.png");
     this._iconCache = out;
     return out;
@@ -144,15 +283,6 @@ class PssExportEngine {
     );
   }
 
-  updateProgress(show, pct = 0, text = "") {
-    const wrap = document.getElementById("reportExportProgressWrap");
-    const bar = document.getElementById("reportExportProgressBar");
-    const lbl = document.getElementById("reportExportProgressText");
-    if (wrap) wrap.style.display = show ? "block" : "none";
-    if (bar) bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-    if (lbl) lbl.textContent = text;
-  }
-
   updateSelectedCountBadge() {
     const badge = document.getElementById("reportPptxCountBadge");
     if (!badge) return;
@@ -199,20 +329,16 @@ class PssExportEngine {
     return null;
   }
 
-  // Gentle center-crop ONLY when strictly needed to match a collage slot cleanly (never crops unless aspect differs > 18%)
   async prepareCollageImage(imgInfo, targetW, targetH) {
     const targetRatio = targetW / Math.max(0.1, targetH);
     const srcRatio = imgInfo.ratio;
     const diff = Math.abs(srcRatio - targetRatio) / Math.max(srcRatio, targetRatio);
-    // Keep original image completely untouched whenever aspect ratio is already close!
     if (diff <= 0.16 || typeof document === "undefined") {
-      // Fit exact natural ratio without stretching
       let w = targetW, h = targetH;
       if (srcRatio > targetRatio) { w = targetW; h = targetW / srcRatio; }
       else { h = targetH; w = targetH * srcRatio; }
       return { data: imgInfo.data, w, h, offsetX: (targetW - w) / 2, offsetY: (targetH - h) / 2 };
     }
-    // Gentle smart crop (focusing slightly upper-center at 38% Y so people's faces are never cut off)
     return new Promise((resolve) => {
       const im = new Image();
       im.onload = () => {
@@ -226,8 +352,7 @@ class PssExportEngine {
             sh = Math.round(nw / targetRatio);
             sy = Math.round((nh - sh) * 0.35);
           }
-          const maxDim = 900;
-          const outW = Math.min(maxDim, sw);
+          const outW = Math.min(900, sw);
           const outH = Math.max(1, Math.round(outW / targetRatio));
           const c = document.createElement("canvas");
           c.width = outW; c.height = outH;
@@ -245,14 +370,12 @@ class PssExportEngine {
     });
   }
 
-  // Compute proportional collage boxes so photos fill the area edge-to-edge with ZERO empty placeholders!
   computeSmartCollageBoxes(imgs, area) {
     const { x, y, w, h } = area;
     const g = 0.08;
     const n = imgs.length;
     if (n === 1) {
-      const r = imgs[0].ratio;
-      const ar = w / h;
+      const r = imgs[0].ratio, ar = w / h;
       let dw = w, dh = h;
       if (r > ar) { dw = w; dh = w / r; } else { dh = h; dw = h * r; }
       return [{ x: x + (w - dw) / 2, y: y + (h - dh) / 2, w: dw, h: dh }];
@@ -260,44 +383,21 @@ class PssExportEngine {
     if (n === 2) {
       const r0 = Math.max(0.65, Math.min(1.85, imgs[0].ratio));
       const r1 = Math.max(0.65, Math.min(1.85, imgs[1].ratio));
-      const sumR = r0 + r1;
-      const w0 = (w - g) * (r0 / sumR);
+      const w0 = (w - g) * (r0 / (r0 + r1));
       const w1 = (w - g) - w0;
       const idealH = Math.min(h, w0 / r0);
       const yy = y + (h - idealH) / 2;
-      return [
-        { x, y: yy, w: w0, h: idealH },
-        { x: x + w0 + g, y: yy, w: w1, h: idealH }
-      ];
+      return [{ x, y: yy, w: w0, h: idealH }, { x: x + w0 + g, y: yy, w: w1, h: idealH }];
     }
     if (n === 3) {
-      // Check if any photo is portrait -> place tall photo on left, 2 stacked on right
       const portraitIdx = imgs.findIndex(im => im.ratio < 0.95);
-      if (portraitIdx >= 0) {
-        // Swap portrait to index 0 for clean masonry
-        if (portraitIdx !== 0) { const tmp = imgs[0]; imgs[0] = imgs[portraitIdx]; imgs[portraitIdx] = tmp; }
-        const leftW = Math.min(w * 0.46, Math.max(w * 0.34, h * Math.max(0.6, imgs[0].ratio)));
-        const rightW = w - leftW - g;
-        const rh = (h - g) / 2;
-        return [
-          { x, y, w: leftW, h },
-          { x: x + leftW + g, y, w: rightW, h: rh },
-          { x: x + leftW + g, y: y + rh + g, w: rightW, h: rh }
-        ];
-      }
-      // All 3 landscape: 1 featured left (55%) + 2 stacked right (45%) OR top+2 bottom
-      const leftW = (w - g) * 0.54;
-      const rightW = (w - g) - leftW;
+      if (portraitIdx > 0) { const tmp = imgs[0]; imgs[0] = imgs[portraitIdx]; imgs[portraitIdx] = tmp; }
+      const leftW = portraitIdx >= 0 ? Math.min(w * 0.46, Math.max(w * 0.34, h * Math.max(0.6, imgs[0].ratio))) : (w - g) * 0.54;
+      const rightW = w - leftW - g;
       const rh = (h - g) / 2;
-      return [
-        { x, y, w: leftW, h },
-        { x: x + leftW + g, y, w: rightW, h: rh },
-        { x: x + leftW + g, y: y + rh + g, w: rightW, h: rh }
-      ];
+      return [{ x, y, w: leftW, h }, { x: x + leftW + g, y, w: rightW, h: rh }, { x: x + leftW + g, y: y + rh + g, w: rightW, h: rh }];
     }
-    // 4, 5, or 6 photos: 2 proportional rows
     const topCount = n === 4 ? 2 : (n === 5 ? 2 : 3);
-    const botCount = n - topCount;
     const rh = (h - g) / 2;
     const layoutRow = (rowImgs, ry) => {
       const clamped = rowImgs.map(im => Math.max(0.7, Math.min(1.8, im.ratio)));
@@ -311,10 +411,7 @@ class PssExportEngine {
         return box;
       });
     };
-    return [
-      ...layoutRow(imgs.slice(0, topCount), y),
-      ...layoutRow(imgs.slice(topCount), y + rh + g)
-    ];
+    return [...layoutRow(imgs.slice(0, topCount), y), ...layoutRow(imgs.slice(topCount), y + rh + g)];
   }
 
   async downloadPowerPoint() {
@@ -330,12 +427,20 @@ class PssExportEngine {
     }
 
     this.isExporting = true;
+    const pptxBtn = document.getElementById("btnDownloadReportPPTX");
+    const origBtnHtml = pptxBtn ? pptxBtn.innerHTML : "";
+    if (pptxBtn) { pptxBtn.disabled = true; pptxBtn.innerHTML = `<i class="bi bi-arrow-repeat"></i> සකසමින්...`; }
+
+    const startTime = Date.now();
     const selectedThemeMode = document.getElementById("reportPptxThemeSelect")?.value || "auto";
     const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
     const FONT = "Noto Sans Sinhala";
     const failedImages = [];
 
     try {
+      this.updateProgress(true, 3, `වැඩසටහන් ${acts.length} සඳහා සූදානම් වෙමින්...`, "අයිකන සහ නිල ලාංඡනය ලබා ගනිමින්...", "PowerPoint (.PPTX) ඉදිරිපත් කිරීම සකසමින්...");
+      await new Promise(r => setTimeout(r, 30));
+
       const icons = await this.getBuiltInIcons();
       const pptx = new window.PptxGenJS();
       pptx.layout = "LAYOUT_WIDE";
@@ -343,21 +448,19 @@ class PssExportEngine {
       pptx.company = "ප්‍රජා සංවර්ධන සභා - අක්මීමන";
       pptx.title = "ප්‍රජා සංවර්ධන සභා ප්‍රගති වාර්තාව";
 
-      this.updateProgress(true, 4, `PowerPoint සකසමින්... (වැඩසටහන් ${acts.length})`);
-
-      // Helper to place real Sri Lanka State Emblem with exact aspect ratio
       const addEmblem = (slide, ex, ey, maxH) => {
         if (!icons.emblem || !icons.emblem.data) return;
         const r = (icons.emblem.nw || 240) / Math.max(1, icons.emblem.nh || 300);
-        const eh = maxH;
-        const ew = eh * r;
-        slide.addImage({ data: icons.emblem.data, x: ex, y: ey, w: ew, h: eh });
+        slide.addImage({ data: icons.emblem.data, x: ex, y: ey, w: maxH * r, h: maxH });
       };
 
       // --- SLIDE 1: OFFICIAL COVER SLIDE ---
       const coverTheme = this.pickThemeForDivision(selectedGn === "all" ? "akmeemana" : selectedGn, selectedThemeMode);
       const cover = pptx.addSlide();
-      cover.background = { color: coverTheme.bg };
+      const coverBgPng = this.getThemedBackdropPng(coverTheme);
+      if (coverBgPng) cover.addImage({ data: coverBgPng, x: 0, y: 0, w: 13.333, h: 7.5 });
+      else cover.background = { color: coverTheme.bg };
+
       cover.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.2, fill: { color: coverTheme.gold }, line: { type: "none" } });
       cover.addShape(pptx.ShapeType.roundRect, { x: 0.7, y: 0.65, w: 11.933, h: 2.3, rectRadius: 0.22, fill: { color: coverTheme.primary }, line: { color: coverTheme.gold, width: 2.5 } });
       addEmblem(cover, 1.05, 1.02, 1.48);
@@ -371,10 +474,10 @@ class PssExportEngine {
       const uniqueDays = new Set(acts.map(a => a.date).filter(Boolean)).size;
       const totalPhotos = acts.reduce((s, a) => s + (Array.isArray(a.photos) ? a.photos.length : 0), 0);
       const kpis = [
-        { lbl: "ඇතුළත් වැඩසටහන්", val: String(acts.length), ico: icons.doc },
-        { lbl: "ග්‍රාම නිලධාරී වසම්", val: String(uniqueGns), ico: icons.mapPin },
-        { lbl: "ක්‍රියාකාරී දින", val: String(uniqueDays), ico: icons.calendar },
-        { lbl: "සත්‍යාපිත ඡායාරූප", val: totalPhotos.toLocaleString(), ico: icons.camera }
+        { lbl: "ඇතුළත් වැඩසටහන්", val: String(acts.length), ico: icons.doc, col: coverTheme.valColors[0] },
+        { lbl: "ග්‍රාම නිලධාරී වසම්", val: String(uniqueGns), ico: icons.mapPin, col: coverTheme.valColors[1] },
+        { lbl: "ක්‍රියාකාරී දින", val: String(uniqueDays), ico: icons.calendar, col: coverTheme.valColors[2] },
+        { lbl: "සත්‍යාපිත ඡායාරූප", val: totalPhotos.toLocaleString(), ico: icons.camera, col: coverTheme.valColors[3] }
       ];
       kpis.forEach((k, i) => {
         const kx = 0.7 + i * 3.04;
@@ -382,11 +485,12 @@ class PssExportEngine {
         cover.addShape(pptx.ShapeType.roundRect, { x: kx + 0.14, y: 4.02, w: 2.54, h: 0.44, rectRadius: 0.2, fill: { color: coverTheme.primary }, line: { type: "none" } });
         cover.addText(k.lbl, { x: kx + 0.16, y: 4.06, w: 2.5, h: 0.36, align: "center", fontFace: FONT, fontSize: 11.5, bold: true, color: "FFFFFF" });
         if (k.ico) cover.addImage({ data: k.ico, x: kx + 0.22, y: 4.72, w: 0.62, h: 0.62 });
-        cover.addText(k.val, { x: kx + 0.85, y: 4.64, w: 1.82, h: 0.85, align: "center", valign: "middle", fontFace: FONT, fontSize: 30, bold: true, color: coverTheme.primaryDark });
+        cover.addText(k.val, { x: kx + 0.85, y: 4.64, w: 1.82, h: 0.85, align: "center", valign: "middle", fontFace: FONT, fontSize: 30, bold: true, color: k.col });
       });
 
       cover.addShape(pptx.ShapeType.rect, { x: 0, y: 6.82, w: 13.333, h: 0.06, fill: { color: coverTheme.gold }, line: { type: "none" } });
       cover.addShape(pptx.ShapeType.rect, { x: 0, y: 6.88, w: 13.333, h: 0.62, fill: { color: coverTheme.primaryDark }, line: { type: "none" } });
+      if (icons.community) cover.addImage({ data: icons.community, x: 0.25, y: 6.91, w: 1.9, h: 0.52 });
       if (icons.pinWhite) cover.addImage({ data: icons.pinWhite, x: 4.35, y: 6.99, w: 0.36, h: 0.36 });
       cover.addText("අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය", { x: 4.78, y: 6.96, w: 4.6, h: 0.44, align: "left", fontFace: FONT, fontSize: 15, bold: true, color: "FFFFFF" });
 
@@ -395,7 +499,11 @@ class PssExportEngine {
         const a = acts[idx];
         const t = this.pickThemeForDivision(a.gnNameSi || a.gnDivision, selectedThemeMode);
         const slide = pptx.addSlide();
-        slide.background = { color: t.bg };
+
+        // Rich gradient + glass glow + leaf watermark backdrop (100% Mobile PowerPoint compatible!)
+        const bgPng = this.getThemedBackdropPng(t);
+        if (bgPng) slide.addImage({ data: bgPng, x: 0, y: 0, w: 13.333, h: 7.5 });
+        else slide.background = { color: t.bg };
 
         slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.1, fill: { color: t.gold }, line: { type: "none" } });
         slide.addShape(pptx.ShapeType.roundRect, { x: 0.32, y: 0.16, w: 12.693, h: 1.08, rectRadius: 0.2, fill: { color: t.primary }, line: { color: t.gold, width: 2 } });
@@ -408,28 +516,28 @@ class PssExportEngine {
 
         const hasParticipants = a.participants && Number(a.participants) > 0;
         const infoPanels = [
-          { label: "දිනය", value: this.formatSinhalaDate(a.date), ico: icons.calendar },
-          { label: "වැඩසටහන පැවැත්වූ වසම", value: a.gnNameSi || a.gnDivision || "-", ico: icons.mapPin },
-          { label: "ක්ෂේත්‍රය", value: a.categoryNameSi || a.categoryName || "-", ico: icons.gear }
+          { label: "දිනය", value: this.formatSinhalaDate(a.date), ico: icons.calendar, valCol: t.valColors[0] },
+          { label: "වැඩසටහන පැවැත්වූ වසම", value: a.gnNameSi || a.gnDivision || "-", ico: icons.mapPin, valCol: t.valColors[1] },
+          { label: "ක්ෂේත්‍රය", value: a.categoryNameSi || a.categoryName || "-", ico: icons.gear, valCol: t.valColors[2] }
         ];
-        if (hasParticipants) infoPanels.push({ label: "සහභාගී පිරිස", value: String(a.participants), ico: icons.people });
+        if (hasParticipants) infoPanels.push({ label: "සහභාගී පිරිස", value: String(a.participants), ico: icons.people, valCol: t.valColors[3] });
 
         const totalW = 12.693;
         const gapI = 0.16;
         const cardW = (totalW - gapI * (infoPanels.length - 1)) / infoPanels.length;
         infoPanels.forEach((p, pi) => {
           const px = 0.32 + pi * (cardW + gapI);
-          slide.addShape(pptx.ShapeType.roundRect, { x: px, y: 1.62, w: cardW, h: 0.94, rectRadius: 0.15, fill: { color: t.cardBg }, line: { color: t.gold, width: 1.6 } });
+          slide.addShape(pptx.ShapeType.roundRect, { x: px, y: 1.62, w: cardW, h: 0.94, rectRadius: 0.15, fill: { color: t.cardBg, transparency: 8 }, line: { color: t.gold, width: 1.6 } });
           if (p.ico) slide.addImage({ data: p.ico, x: px + 0.14, y: 1.82, w: 0.56, h: 0.56 });
           const tx = px + 0.80;
           const tw = cardW - 0.92;
           slide.addShape(pptx.ShapeType.roundRect, { x: tx, y: 1.70, w: tw, h: 0.30, rectRadius: 0.15, fill: { color: t.primary }, line: { type: "none" } });
           slide.addText(p.label, { x: tx + 0.04, y: 1.71, w: tw - 0.08, h: 0.27, align: "center", fontFace: FONT, fontSize: 10, bold: true, color: "FFFFFF" });
-          slide.addText(p.value, { x: tx, y: 2.05, w: tw, h: 0.44, align: "center", valign: "middle", fontFace: FONT, fontSize: p.value.length > 22 ? 10.5 : 12, bold: true, color: t.text, fit: "shrink" });
+          slide.addText(p.value, { x: tx, y: 2.05, w: tw, h: 0.44, align: "center", valign: "middle", fontFace: FONT, fontSize: p.value.length > 22 ? 10.5 : 12, bold: true, color: p.valCol, fit: "shrink" });
         });
 
-        // Left Description Panel (39% width)
-        slide.addShape(pptx.ShapeType.roundRect, { x: 0.32, y: 2.68, w: 4.95, h: 4.04, rectRadius: 0.16, fill: { color: t.cardBg }, line: { color: t.gold, width: 1.8 } });
+        // Left Description Panel (frosted semi-transparent white so subtle leaf watermark shows through!)
+        slide.addShape(pptx.ShapeType.roundRect, { x: 0.32, y: 2.68, w: 4.95, h: 4.04, rectRadius: 0.16, fill: { color: t.cardBg, transparency: 14 }, line: { color: t.gold, width: 1.8 } });
         slide.addShape(pptx.ShapeType.roundRect, { x: 0.42, y: 2.77, w: 4.75, h: 0.42, rectRadius: 0.18, fill: { color: t.primary }, line: { color: t.gold, width: 1 } });
         if (icons.doc) slide.addImage({ data: icons.doc, x: 0.55, y: 2.83, w: 0.30, h: 0.30 });
         slide.addText("වැඩසටහනේ විස්තරය", { x: 0.92, y: 2.80, w: 4.1, h: 0.36, align: "left", fontFace: FONT, fontSize: 12.5, bold: true, color: "FFFFFF" });
@@ -437,12 +545,12 @@ class PssExportEngine {
         const titleText = String(a.titleSi || a.title || "ප්‍රජා සංවර්ධන වැඩසටහන").trim();
         const descText = String(a.description || a.descriptionSi || titleText).trim();
         const descFontSize = descText.length > 420 ? 10.5 : (descText.length > 260 ? 11.5 : 12.5);
-        slide.addText(titleText, { x: 0.48, y: 3.28, w: 4.63, h: 0.72, fontFace: FONT, fontSize: 12.5, bold: true, color: t.primaryDark, valign: "top", fit: "shrink" });
-        slide.addShape(pptx.ShapeType.line, { x: 0.48, y: 4.04, w: 4.63, h: 0, line: { color: t.gold, width: 1 } });
-        slide.addText(descText, { x: 0.48, y: 4.14, w: 4.63, h: 2.44, fontFace: FONT, fontSize: descFontSize, color: t.text, valign: "top", lineSpacingMultiple: 1.2, fit: "shrink" });
+        slide.addShape(pptx.ShapeType.roundRect, { x: 0.46, y: 3.26, w: 4.67, h: 0.74, rectRadius: 0.1, fill: { color: t.cardTint, transparency: 15 }, line: { color: t.gold, width: 0.8 } });
+        slide.addText(titleText, { x: 0.54, y: 3.30, w: 4.51, h: 0.66, fontFace: FONT, fontSize: 12.5, bold: true, color: t.primaryDark, valign: "middle", fit: "shrink" });
+        slide.addText(descText, { x: 0.50, y: 4.12, w: 4.59, h: 2.46, fontFace: FONT, fontSize: descFontSize, color: t.text, valign: "top", lineSpacingMultiple: 1.24, fit: "shrink" });
 
-        // Right Photo Collage Panel (61% width — ZERO empty placeholder boxes!)
-        slide.addShape(pptx.ShapeType.roundRect, { x: 5.45, y: 2.68, w: 7.563, h: 4.04, rectRadius: 0.16, fill: { color: t.cardBg }, line: { color: t.gold, width: 1.8 } });
+        // Right Photo Collage Panel (61% width, glass finish, zero placeholders)
+        slide.addShape(pptx.ShapeType.roundRect, { x: 5.45, y: 2.68, w: 7.563, h: 4.04, rectRadius: 0.16, fill: { color: t.cardBg, transparency: 10 }, line: { color: t.gold, width: 1.8 } });
         slide.addShape(pptx.ShapeType.roundRect, { x: 5.55, y: 2.77, w: 7.363, h: 0.42, rectRadius: 0.18, fill: { color: t.primary }, line: { color: t.gold, width: 1 } });
         if (icons.camera) slide.addImage({ data: icons.camera, x: 5.70, y: 2.83, w: 0.30, h: 0.30 });
         const rawPhotos = Array.isArray(a.photos) ? a.photos.slice(0, 6) : [];
@@ -463,40 +571,51 @@ class PssExportEngine {
             const prep = await this.prepareCollageImage(loadedImgs[si], box.w, box.h);
             const fx = box.x + prep.offsetX;
             const fy = box.y + prep.offsetY;
-            // Clean thin gold border tight around the actual photo (NO empty placeholder frame!)
-            slide.addShape(pptx.ShapeType.rect, { x: fx - 0.02, y: fy - 0.02, w: prep.w + 0.04, h: prep.h + 0.04, fill: { color: t.gold }, line: { type: "none" } });
+            slide.addShape(pptx.ShapeType.rect, { x: fx - 0.025, y: fy - 0.025, w: prep.w + 0.05, h: prep.h + 0.05, fill: { color: t.gold }, line: { type: "none" } });
             slide.addImage({ data: prep.data, x: fx, y: fy, w: prep.w, h: prep.h });
           }
         } else {
           slide.addText("මෙම වැඩසටහන සඳහා ඡායාරූප අමුණා නොමැත", { x: photoArea.x + 0.2, y: photoArea.y + 1.3, w: photoArea.w - 0.4, h: 0.6, align: "center", fontFace: FONT, fontSize: 12.5, color: t.muted });
         }
 
-        // Bottom Footer
+        // Bottom Footer with Community Silhouette Clip-Art & Pin Icon (NO bottom-right slogan)
         slide.addShape(pptx.ShapeType.rect, { x: 0, y: 6.84, w: 13.333, h: 0.05, fill: { color: t.gold }, line: { type: "none" } });
         slide.addShape(pptx.ShapeType.rect, { x: 0, y: 6.89, w: 13.333, h: 0.61, fill: { color: t.primaryDark }, line: { type: "none" } });
+        if (icons.community) slide.addImage({ data: icons.community, x: 0.25, y: 6.92, w: 1.85, h: 0.50 });
         if (icons.pinWhite) slide.addImage({ data: icons.pinWhite, x: 4.45, y: 7.01, w: 0.34, h: 0.34 });
         slide.addText("අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය", { x: 4.86, y: 6.97, w: 4.6, h: 0.42, align: "left", fontFace: FONT, fontSize: 14, bold: true, color: "FFFFFF" });
         slide.addText(`${idx + 1} / ${acts.length}`, { x: 11.7, y: 7.0, w: 1.35, h: 0.36, align: "right", fontFace: FONT, fontSize: 11, bold: true, color: t.goldLight });
 
-        const pct = Math.round(6 + ((idx + 1) / acts.length) * 88);
-        this.updateProgress(true, pct, `PowerPoint ස්ලයිඩ් සකසමින්: ${idx + 1} / ${acts.length} (${a.gnNameSi || ""})`);
-        if (idx % 2 === 0) await new Promise(r => setTimeout(r, 0));
+        // Live ETA & Progress calculation
+        const done = idx + 1;
+        const elapsedSec = (Date.now() - startTime) / 1000;
+        const avgPerSlide = elapsedSec / done;
+        const remainingSec = avgPerSlide * (acts.length - done) + 1.5;
+        const pct = Math.round(5 + (done / acts.length) * 90);
+        this.updateProgress(
+          true,
+          pct,
+          `ස්ලයිඩය ${done} / ${acts.length} — ${a.gnNameSi || ""}`,
+          `ගත වූ කාලය: ${this.formatSeconds(elapsedSec)} | ඇස්තමේන්තු ඉතිරි කාලය: ~${this.formatSeconds(remainingSec)}`
+        );
+        await new Promise(r => setTimeout(r, 0));
       }
 
-      this.updateProgress(true, 96, "PPTX ගොනුව සුරකිමින්...");
+      this.updateProgress(true, 97, "PPTX ගොනුව බාගැනීමට සකසමින්...", "අවසන් පියවර — තත්පර කිහිපයකින් බාගත වේ...");
       const slug = (selectedGn === "all" ? "All_63_GN_Divisions" : selectedGn).replace(/[\\/?%*:|"<> ]+/g, "_");
       const fileName = `Akmeemana_CDC_Progress_${slug}_${new Date().toISOString().slice(0, 10)}.pptx`;
       await pptx.writeFile({ fileName });
 
-      this.updateProgress(true, 100, `සාර්ථකයි! ස්ලයිඩ් ${acts.length + 1} කින් යුත් PPTX ගොනුව බාගත විය.`);
+      this.updateProgress(true, 100, `සාර්ථකයි! ස්ලයිඩ් ${acts.length + 1} ක PPTX ගොනුව බාගත විය.`, `සම්පූර්ණ ගත වූ කාලය: ${this.formatSeconds((Date.now() - startTime) / 1000)}`);
       const warnMsg = failedImages.length > 0 ? ` (ලබාගත නොහැකි වූ ඡායාරූප: ${failedImages.length})` : "";
       window.pssApp?.showToast?.(`PowerPoint (.pptx) සාර්ථකව බාගත විය — වැඩසටහන් ${acts.length}${warnMsg}`);
-      setTimeout(() => this.updateProgress(false), 4500);
+      setTimeout(() => this.updateProgress(false), 2600);
     } catch (err) {
       console.error("PPTX Export Error:", err);
       this.updateProgress(false);
       window.pssApp?.showToast?.("PowerPoint ගොනුව සැකසීමේදී දෝෂයක් ඇති විය: " + (err?.message || err));
     } finally {
+      if (pptxBtn) { pptxBtn.disabled = false; pptxBtn.innerHTML = origBtnHtml; }
       this.isExporting = false;
     }
   }
@@ -518,7 +637,8 @@ class PssExportEngine {
       const acts = this.getFilteredActivities();
       const reportTitle = app?.currentReportState?.reportTitle || "අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - ප්‍රගති වාර්තාව";
       const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
-      this.updateProgress(true, 40, `Word (.doc) ලේඛනය සකසමින්... (වැඩසටහන් ${acts.length})`);
+      this.updateProgress(true, 45, `වැඩසටහන් ${acts.length} ඇතුළත් Word ලේඛනය සකසමින්...`, "තත්පර කිහිපයකින් බාගත වේ...", "Word (.DOC) ලේඛනය සකසමින්...");
+      await new Promise(r => setTimeout(r, 80));
       const wordHtml = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="si"><head><meta charset="UTF-8" /><title>${reportTitle}</title><style>@page Section1{size:595.3pt 841.9pt;margin:36pt 36pt 42pt 36pt;}div.Section1{page:Section1;}body{font-family:'Noto Sans Sinhala','Iskoola Pota',sans-serif;color:#0F172A;background:#FFFFFF;font-size:11pt;line-height:1.5;}h1,h2,h3,h4{color:#1E3A8A;font-weight:bold;}table{width:100%;border-collapse:collapse;margin:10pt 0;font-size:10pt;}thead th,th{background-color:#1E3A8A;color:#FFFFFF;border:1pt solid #1E3A8A;padding:5pt 7pt;font-weight:bold;}tbody td,td{background-color:#FFFFFF;color:#0F172A;border:1pt solid #94A3B8;padding:5pt 7pt;}.report-program-block{border:1pt solid #CBD5E1;padding:10pt;margin-bottom:12pt;page-break-inside:avoid;}img{max-width:220pt;height:auto;}</style></head><body><div class="Section1">${reportDoc.innerHTML}</div></body></html>`;
       const blob = new Blob(["\uFEFF" + wordHtml], { type: "application/msword;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -530,9 +650,9 @@ class PssExportEngine {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      this.updateProgress(true, 100, "Word (.doc) ලේඛනය සාර්ථකව බාගත විය.");
+      this.updateProgress(true, 100, "Word (.doc) ලේඛනය සාර්ථකව බාගත විය.", "සම්පූර්ණයි!");
       app?.showToast?.("Word (.doc) වාර්තාව සාර්ථකව බාගත විය.");
-      setTimeout(() => this.updateProgress(false), 3000);
+      setTimeout(() => this.updateProgress(false), 2000);
     } catch (err) {
       console.error("Word Export Error:", err);
       this.updateProgress(false);
