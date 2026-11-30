@@ -1053,7 +1053,7 @@
             <div><strong>වැඩසටහන් ගණන:</strong> ${payload.programCount} (ඡායාරූප ${totalPhotos})</div>
             <div><strong>සුරැකි වේලාව:</strong> ${escapeHtml(result.timestamp || "")}</div>
           `;
-          try { sessionStorage.removeItem("cdc_draft_v3"); } catch(e) {}
+          try { sessionStorage.removeItem("cdc_draft_v3"); localStorage.removeItem("cdc_officer_name"); localStorage.removeItem("cdc_officer_gn"); } catch(e) {}
           if (submitBtn) { submitBtn.classList.remove("btn-submit-blue"); submitBtn.classList.add("btn-submit-green"); submitBtn.textContent = "සාර්ථකව යොමු කරන ලදී ✓"; }
           document.getElementById("successOverlay").classList.add("show");
         }, 350);
@@ -1065,14 +1065,7 @@
       }
     }
 
-    function resetForNewEntry() {
-      document.getElementById("successOverlay").classList.remove("show");
-      state.step = 0;
-      state.programCount = 1;
-      state.programs = [];
-      syncProgramsArray(1);
-      renderStep();
-    }
+    function resetForNewEntry() { document.getElementById("successOverlay").classList.remove("show"); try { sessionStorage.removeItem("cdc_draft_v3"); localStorage.removeItem("cdc_officer_name"); localStorage.removeItem("cdc_officer_gn"); } catch (e) {} state.step = 0; state.officerName = ""; state.gnDivision = ""; state.gnSearch = ""; state.programCount = 1; state.programs = []; syncProgramsArray(1); renderStep(); }
 
     function setProgress(pct, text) {
       document.getElementById("progressFill").style.width = pct + "%";
