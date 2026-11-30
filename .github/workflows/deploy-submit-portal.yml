@@ -19,39 +19,10 @@ jobs:
 
           cp = Path("js/charts.js")
           charts = cp.read_text(encoding="utf-8")
-          old_tip = '''  getTooltipConfig() {
-    return {
-      backgroundColor: "rgba(16, 24, 32, 0.95)",
-      titleColor: "#F8FAFC",
-      bodyColor: "#E8EDF3",
-      borderColor: "rgba(255, 255, 255, 0.15)",
-      borderWidth: 1,
-      padding: 12,
-      cornerRadius: 10,
-      titleFont: { family: this.defaultFont, size: 12.5, weight: "700" },
-      bodyFont: { family: this.defaultFont, size: 12 },
-      usePointStyle: true,
-      boxPadding: 6
-    };
-  }'''
-          new_tip = '''  getTooltipConfig() {
-    return {
-      backgroundColor: "rgba(7, 11, 16, 0.97)",
-      titleColor: "#FFFFFF",
-      bodyColor: "#F1F5F9",
-      borderColor: "rgba(34, 211, 238, 0.45)",
-      borderWidth: 1.5,
-      padding: 13,
-      cornerRadius: 12,
-      titleFont: { family: this.defaultFont, size: 13, weight: "700" },
-      bodyFont: { family: this.defaultFont, size: 12.5, weight: "600" },
-      usePointStyle: true,
-      boxPadding: 6,
-      caretPadding: 8
-    };
-  }'''
-          if old_tip in charts:
-              charts = charts.replace(old_tip, new_tip, 1)
+          charts = charts.replace('backgroundColor: "rgba(16, 24, 32, 0.95)"', 'backgroundColor: "rgba(7, 11, 16, 0.97)"')
+          charts = charts.replace('titleColor: "#F8FAFC"', 'titleColor: "#FFFFFF"')
+          charts = charts.replace('bodyColor: "#E8EDF3"', 'bodyColor: "#F1F5F9"')
+          charts = charts.replace('borderColor: "rgba(255, 255, 255, 0.15)"', 'borderColor: "rgba(34, 211, 238, 0.45)"')
           if 'animateRotate: true' not in charts:
               charts = charts.replace('cutout: "66%",', 'cutout: "66%",\n        animation: { animateRotate: true, animateScale: true, duration: 1250, easing: "easeOutQuart" },')
           cp.write_text(charts, encoding="utf-8")
