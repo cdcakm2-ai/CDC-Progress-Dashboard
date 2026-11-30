@@ -297,3 +297,5 @@ h1, h2, h3, h4, h5, h6, .section-title, .module-title, .page-title, .hero-title,
   }
   .chart-card::before, .chart-card::after, .stat-card-3d::after, .kpi-card::after { display: none !important; }
 }
+
+.editorial-activity-card { flex-shrink: 0 !important; }
