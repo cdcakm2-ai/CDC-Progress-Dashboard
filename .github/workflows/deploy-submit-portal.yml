@@ -11,49 +11,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Apply 3D red glassy button style in index.html
+      - name: Update submit button colors (blue before submit, green after submit)
         run: |
           python3 - << 'PYEOF'
-          import re
           from pathlib import Path
 
-          p = Path("index.html")
-          idx = p.read_text(encoding="utf-8")
-          idx = re.sub(r'<a href="submit\.html" class="btn-submit-portal"[^>]*>', '<a href="submit.html" class="btn-submit-portal">', idx)
-          new_css = '''<style id="btn-submit-portal-mobile-css">
-          .hero-actions{flex-wrap:wrap!important;align-items:center}
-          .btn-submit-portal{
-            position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:0.55rem;
-            padding:0.8rem 1.45rem;border-radius:14px;color:#FFFFFF!important;font-weight:700;font-size:0.94rem;
-            text-decoration:none!important;letter-spacing:0.01em;
-            background:linear-gradient(145deg,rgba(248,113,113,0.42) 0%,rgba(220,38,38,0.78) 45%,rgba(153,27,27,0.88) 100%);
-            backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-            border:1px solid rgba(254,202,202,0.52);
-            box-shadow:0 5px 0 #7F1D1D,0 12px 28px rgba(220,38,38,0.48),inset 0 1.5px 0 rgba(255,255,255,0.55),inset 0 -2px 6px rgba(69,10,10,0.4);
-            text-shadow:0 1px 2px rgba(0,0,0,0.35);
-            transform:translateY(0);transition:transform 0.16s ease,box-shadow 0.16s ease,filter 0.16s ease;
-          }
-          .btn-submit-portal::before{
-            content:"";position:absolute;top:0;left:0;right:0;height:48%;
-            background:linear-gradient(180deg,rgba(255,255,255,0.32) 0%,rgba(255,255,255,0.02) 100%);
-            border-radius:14px 14px 50% 50%;pointer-events:none;
-          }
-          .btn-submit-portal:hover{
-            transform:translateY(-2px);filter:brightness(1.08);
-            box-shadow:0 7px 0 #7F1D1D,0 16px 34px rgba(239,68,68,0.62),inset 0 1.5px 0 rgba(255,255,255,0.65),inset 0 -2px 6px rgba(69,10,10,0.35);
-          }
-          .btn-submit-portal:active{
-            transform:translateY(3px);
-            box-shadow:0 2px 0 #7F1D1D,0 5px 14px rgba(220,38,38,0.4),inset 0 1px 0 rgba(255,255,255,0.4);
-          }
-          @media(max-width:640px){.hero-actions .btn-submit-portal,.hero-actions button{width:100%;justify-content:center}}
-          </style>'''
-          idx = re.sub(r'<style id="btn-submit-portal-mobile-css">.*?</style>', new_css, idx, flags=re.S)
-          p.write_text(idx, encoding="utf-8")
+          p = Path("submit.html")
+          html = p.read_text(encoding="utf-8")
+          if 'btn-submit-state-css' not in html:
+              css = '<style id="btn-submit-state-css">.btn-submit-blue{background:linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%)!important;box-shadow:0 10px 26px rgba(37,99,235,0.38)!important}.btn-submit-green{background:linear-gradient(135deg,#10B981 0%,#059669 100%)!important;box-shadow:0 10px 26px rgba(16,185,129,0.42)!important}</style>\n</head>'
+              html = html.replace('</head>', css, 1)
+          html = html.replace(
+              '<button type="button" id="submitFinalBtn" class="btn-primary">',
+              '<button type="button" id="submitFinalBtn" class="btn-primary btn-submit-blue">'
+          )
+          if 'btn-submit-green' not in html.split('submitAllPrograms')[1]:
+              html = html.replace(
+                  'document.getElementById("successOverlay").classList.add("show");',
+                  'if (submitBtn) { submitBtn.classList.remove("btn-submit-blue"); submitBtn.classList.add("btn-submit-green"); submitBtn.textContent = "සාර්ථකව යොමු කරන ලදී ✓"; }\n          document.getElementById("successOverlay").classList.add("show");',
+                  1
+              )
+          p.write_text(html, encoding="utf-8")
           PYEOF
-      - name: Commit and push index.html
+      - name: Commit and push submit.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          git diff --cached --quiet || (git commit -m "Style Overview submit button with 3D red glassy effect" && git push)
+          git add submit.html
+          git diff --cached --quiet || (git commit -m "Make submit button blue before submit and green after submit" && git push)
