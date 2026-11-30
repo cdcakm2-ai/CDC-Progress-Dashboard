@@ -11,6 +11,56 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Clean public dashboard text in index.html and strip unused fields in js/data.js
+        run: |
+          python3 - << 'PYEOF'
+          import re, json
+          from pathlib import Path
+
+          # 1. Clean internal/technical/audit wording from public tabs in index.html
+          i_path = Path("index.html")
+          idx = i_path.read_text(encoding="utf-8")
+          idx = idx.replace(
+              '<span class="glass-badge teal" style="padding: 0.15rem 0.55rem; font-size: 0.72rem;"><i class="bi bi-camera-fill"></i> Drive සත්‍යාපිත</span>\n                <span>නොකැපූ සත්‍ය ඡායාරූප</span>',
+              '<span class="glass-badge teal" style="padding: 0.15rem 0.55rem; font-size: 0.72rem;"><i class="bi bi-camera-fill"></i> ක්ෂේත්‍ර ඡායාරූප</span>\n                <span>වැඩසටහන් ඡායාරූප එකතුව</span>'
+          )
+          idx = idx.replace(
+              '<div class="kpi-subtext">Google Drive සත්‍යාපිත ඡායාරූප</div>',
+              '<div class="kpi-subtext">ක්ෂේත්‍ර මට්ටමින් වාර්තා වූ ඡායාරූප</div>'
+          )
+          idx = idx.replace(
+              'Google Drive දත්ත පත්‍රිකා 6 මගින් තහවුරු කළ අනන්‍ය වැඩසටහන් <span id="anMomFooterTotal">488</span> ක් අක්මීමන වසම් 63 ක් පුරා සාර්ථකව පවත්වා ඇත.',
+              'අක්මීමන වසම් 63 ක් පුරා වැඩසටහන් <span id="anMomFooterTotal">486</span> ක් සාර්ථකව පවත්වා ඇත.'
+          )
+          i_path.write_text(idx, encoding="utf-8")
+
+          # 2. Strip unused/private fields from public js/data.js
+          js_path = Path("js/data.js")
+          raw_js = js_path.read_text(encoding="utf-8")
+          m = re.search(r'(window\.PSS_DATA\s*=\s*)(\{.*\})(;[\s\S]*)$', raw_js, re.S)
+          if m:
+              prefix, body, suffix = m.group(1), m.group(2), m.group(3)
+              data = json.loads(body)
+              drop_keys = ("purposeSi", "allocatedFunds", "beneficiaries", "officerName", "officer", "officerRole")
+              for a in data.get("activities", []):
+                  for k in drop_keys:
+                      a.pop(k, None)
+              js_path.write_text(prefix + json.dumps(data, ensure_ascii=False, indent=2) + suffix, encoding="utf-8")
+          PYEOF
+      - name: Commit and push cleaned index.html and js/data.js
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html js/data.js
+          git diff --cached --quiet || (git commit -m "Clean public dashboard wording and strip unused fields from js/data.js" && git push)portal.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy_portal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Merge 2 duplicate pairs into clean 486 in js/data.js
         run: |
           python3 - << 'PYEOF'
