@@ -11,21 +11,103 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Upgrade full multi-tab Sinhala/English translator in index.html
+      - name: Clean js/data.js to exact 490 and fix index.html all-tab sync
         run: |
           python3 - << 'PYEOF'
-          import re
+          import re, json, time
+          from datetime import datetime
           from pathlib import Path
 
-          p = Path("index.html")
-          idx = p.read_text(encoding="utf-8")
-          new_js = '''<script id="cdc-topbar-util-js">(function(){const PAIRS=[["අක්මීමන ප්‍රා.ලේ. කාර්යාලය","Akmeemana Divisional Secretariat"],["අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය","Akmeemana Divisional Secretariat"],["ප්‍රජා සංවර්ධන සභා වැඩසටහන් සමස්ත ප්‍රගතිය","CDC Programs Overall Progress"],["ප්‍රජා සංවර්ධන ප්‍රගති සමාලෝචනය","CDC Progress Overview"],["ප්‍රජා සංවර්ධන සභා තොරතුරු පද්ධතිය","CDC Information System"],["ප්‍රජා සංවර්ධන සභා","Community Development Councils"],["ප්‍රධාන මෙනුව","MAIN MENU"],["1. සමස්ත ප්‍රගතිය","1. Overall Progress"],["2. අලුත්ම මාසයේ ප්‍රගතිය","2. Latest Month Progress"],["3. වැඩසටහන් විස්තර","3. Program Details"],["4. ප්‍රගති විශ්ලේෂණය","4. Progress Analysis"],["ලේඛන හා පද්ධතිය","DOCUMENTS & SYSTEM"],["5. වාර්තා හා බාගත කිරීම්","5. Reports & Downloads"],["6. දත්ත යාවත්කාලීන තත්ත්වය","6. Data Sync Status"],["පද්ධතිය සක්‍රියයි (2026 චක්‍රය)","System Active (2026 Cycle)"],["අලුත්ම මාසයේ ප්‍රගතිය","Latest Month Progress"],["සමස්ත ප්‍රගතිය","Overall Progress"],["වැඩසටහන් විස්තර","Program Details"],["ප්‍රගති විශ්ලේෂණය","Progress Analysis"],["වාර්තා හා බාගත කිරීම්","Reports & Downloads"],["මුද්‍රණය","Print"],["යාවත්කාලීන","Refresh"],["නව වැඩසටහන් ඇතුළත් කරන්න","Submit New Programs"],["වැඩසටහන් නාමාවලිය","Program Directory"],["වසම් ප්‍රගති සැසඳීම","GN Division Comparison"],["සමස්ත වැඩසටහන් ප්‍රගතිය","Overall Program Progress"],["සම්පූර්ණ වූ වැඩසටහන්","Completed Programs"],["වාර්තා කළ වසම්","Reporting GN Divisions"],["සමස්ත වැඩසටහන්","Total Programs"],["සක්‍රිය වූ දින ගණන","Active Days"],["සත්‍ය ක්ෂේත්‍ර ඡායාරූප","Verified Field Photos"],["ක්ෂේත්‍ර අනුව වැඩසටහන් බෙදීයෑම","Programs by Sector"],["මාසික ප්‍රගති සමාලෝචනය","Monthly Progress Review"],["අවසන් වරට දත්ත ලැබී ඇති මාසයේ තොරතුරු","Latest Reported Month Summary"],["සම්පූර්ණ විශ්ලේෂණය","Full Analysis"],["වසම් අනුව සවිස්තර වැඩසටහන් නාමාවලිය","Detailed Program Directory by GN Division"],["කාර්ය සාධන හා දත්ත විග්‍රහය","Performance & Data Analytics"],["සමස්ත සමුච්චිත ප්‍රගතිය","Cumulative Progress"],["මාසික ප්‍රගතිය","Monthly Progress"],["වසම් 63 ප්‍රගතිය","63 GN Divisions Progress"],["ක්ෂේත්‍ර 10 ප්‍රගතිය","10 Sectors Progress"],["දින හා කාල විශ්ලේෂණය","Date & Time Analysis"],["වැඩසටහන් විවිධත්වය","Program Diversity"],["සංසන්දනාත්මක ප්‍රගතිය","Comparative Progress"],["ගැඹුරු දත්ත විශ්ලේෂණය","Deep Data Analytics"],["සියලු මාස","All Months"],["සියලු වර්ෂ","All Years"],["සියලු ග්‍රාම නිලධාරී වසම්","All GN Divisions"],["සියලු ක්ෂේත්‍ර 10","All 10 Sectors"],["පෙරහන් ඉවත් කරන්න","Clear Filters"],["යළි පිහිටුවන්න","Reset"],["පෙර වසම","Previous GN"],["ඊළඟ වසම","Next GN"],["මුළු වැඩසටහන්","Total Programs"],["සත්‍ය ඡායාරූප","Verified Photos"],["සක්‍රිය දින","Active Days"],["විස්තර","Details"],["සම්පූර්ණයි","Completed"],["ග්‍රාම නිලධාරී වසම","GN Division"],["වැඩසටහන් ක්ෂේත්‍රය","Program Sector"],["වර්ෂය","Year"],["මාසය","Month"],["අධ්‍යාපන/ළමා/ක්‍රීඩා","Education / Children / Sports"],["ආගමික හා සංස්කෘතික","Religious & Cultural"],["කෘෂිකාර්මික/ගෙවතු","Agriculture & Home Gardening"],["ඩෙංගු මර්ධන","Dengue Prevention"],["පරිසර හා ශ්‍රමදාන","Environment & Shramadana"],["ප්‍රජා දැනුවත් කිරීම්","Community Awareness"],["යටිතල පහසුකම්","Infrastructure"],["සමාජ සුභසාධන","Social Welfare"],["ස්වයං රැකියා/ජීවනෝපාය","Livelihood & Self-Employment"],["සෞඛ්‍ය සායන","Health Clinics"],["ජනවාරි","January"],["පෙබරවාරි","February"],["මාර්තු","March"],["අප්‍රේල්","April"],["මැයි","May"],["ජූනි","June"],["ජුනි","June"],["ජූලි","July"],["ජුලි","July"],["අගෝස්තු","August"],["සැප්තැම්බර්","September"],["ඔක්තෝම්බර්","October"],["නොවැම්බර්","November"],["දෙසැම්බර්","December"],["වැඩසටහන්","Programs"],["වසම්","GN Divisions"],["ඡායාරූප","Photos"],["දින","Days"]];let curLang=localStorage.getItem("cdc_lang")||"si";let obsPaused=false;function translateNode(node,toEn){const raw=node.nodeValue;if(!raw||!raw.trim())return;let out=raw;if(toEn){if(!node._siOrig)node._siOrig=raw;for(let i=0;i<PAIRS.length;i++){if(out.indexOf(PAIRS[i][0])!==-1)out=out.split(PAIRS[i][0]).join(PAIRS[i][1]);}}else{if(node._siOrig){out=node._siOrig;}else{for(let i=0;i<PAIRS.length;i++){if(out.indexOf(PAIRS[i][1])!==-1)out=out.split(PAIRS[i][1]).join(PAIRS[i][0]);}}}if(out!==raw)node.nodeValue=out;}function applyLang(lang){curLang=lang;obsPaused=true;const toEn=(lang==="en");const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false);let n;while((n=w.nextNode())){const p=n.parentElement;if(!p||p.tagName==="SCRIPT"||p.tagName==="STYLE"||p.id==="topbarLangLabel")continue;translateNode(n,toEn);}const s=document.getElementById("topbarGlobalSearch");if(s)s.placeholder=toEn?"Search programs...":"වැඩසටහන් සොයන්න...";const lbl=document.getElementById("topbarLangLabel");if(lbl)lbl.textContent=toEn?"සිංහල":"EN";localStorage.setItem("cdc_lang",lang);obsPaused=false;}document.addEventListener("DOMContentLoaded",function(){const rBtn=document.getElementById("topbarRefreshBtn");if(rBtn){rBtn.addEventListener("click",function(){rBtn.classList.add("spinning");const base=window.location.origin+window.location.pathname;window.location.replace(base+"?refresh="+Date.now()+window.location.hash);});}const lBtn=document.getElementById("topbarLangToggle");if(lBtn){lBtn.addEventListener("click",function(){applyLang(curLang==="si"?"en":"si");});}const mo=new MutationObserver(function(){if(!obsPaused&&curLang==="en"){applyLang("en");}});mo.observe(document.body,{childList:true,subtree:true});if(curLang==="en"){setTimeout(function(){applyLang("en");},250);}});})();</script>'''
-          idx = re.sub(r'<script id="cdc-topbar-util-js">.*?</script>', new_js, idx, flags=re.S)
-          p.write_text(idx, encoding="utf-8")
+          SINHALA_MONTHS = {1:"ජනවාරි",2:"පෙබරවාරි",3:"මාර්තු",4:"අප්‍රේල්",5:"මැයි",6:"ජූනි",7:"ජූලි",8:"අගෝස්තු",9:"සැප්තැම්බර්",10:"ඔක්තෝම්බර්",11:"නොවැම්බර්",12:"දෙසැම්බර්"}
+
+          # 1. Clean the 2 accidental old-sheet rows (ACT-2026-0495 & ACT-2026-0496) and sync ALL stats (including overview!)
+          js_path = Path("js/data.js")
+          raw_js = js_path.read_text(encoding="utf-8")
+          m = re.search(r'(window\.PSS_DATA\s*=\s*)(\{.*\})(;[\s\S]*)$', raw_js)
+          if m:
+              prefix, body, suffix = m.group(1), m.group(2), m.group(3)
+              data = json.loads(body)
+              bad_ids = {"ACT-2026-0495", "ACT-2026-0496"}
+              all_acts = [a for a in data.get("activities", []) if a.get("id") not in bad_ids]
+              data["activities"] = all_acts
+              total_acts = len(all_acts)
+              unique_days = len({a.get("date") for a in all_acts if a.get("date")})
+              total_photos = sum(len(a.get("photos", [])) for a in all_acts)
+              active_gns = len({a.get("gnDivision") for a in all_acts if a.get("gnDivision")})
+              stats_patch = {
+                  "totalActivities": total_acts, "completedActivities": total_acts,
+                  "activeDays": unique_days, "totalActiveDays": unique_days,
+                  "totalPhotographs": total_photos, "uniqueDrivePhotos": total_photos, "totalPhotos": total_photos,
+                  "activeGNCount": active_gns, "reportingGNs": active_gns, "reportingGns": active_gns,
+                  "lastAuditDate": datetime.utcnow().strftime("%Y-%m-%d"),
+              }
+              data.setdefault("summary", {}).update(stats_patch)
+              data.setdefault("overview", {}).update(stats_patch)
+              data["photoGallery"] = [p for p in data.get("photoGallery", []) if p.get("activityId") not in bad_ids]
+              cat_counts = {}
+              for a in all_acts:
+                  c = a.get("categoryNameSi") or a.get("sector") or "ප්‍රජා දැනුවත් කිරීම්"
+                  cat_counts[c] = cat_counts.get(c, 0) + 1
+              for key in ("categories", "analyticalCategories"):
+                  for cobj in data.get(key, []):
+                      cnt = cat_counts.get(cobj.get("nameSi"), 0)
+                      pct = round((cnt / total_acts) * 100, 1) if total_acts else 0
+                      cobj.update({"count": cnt, "total": cnt, "pct": pct, "percentage": pct, "share": pct})
+              by_month = {}
+              for a in all_acts:
+                  ym = str(a.get("month") or a.get("date", "")[:7])
+                  if ym:
+                      by_month.setdefault(ym, []).append(a)
+              mstats, cum, prev_cnt = [], 0, None
+              for ym in sorted(by_month.keys()):
+                  m_acts = by_month[ym]
+                  cnt = len(m_acts)
+                  cum += cnt
+                  y_str, m_str = ym.split("-")
+                  ms = f"{y_str} {SINHALA_MONTHS.get(int(m_str), '')}".strip()
+                  m_days = len({x.get("date") for x in m_acts if x.get("date")})
+                  m_gns = len({x.get("gnDivision") for x in m_acts if x.get("gnDivision")})
+                  m_photos = sum(len(x.get("photos", [])) for x in m_acts)
+                  mom = (cnt - prev_cnt) if prev_cnt is not None else None
+                  mom_pct = round(((cnt - prev_cnt) / prev_cnt) * 100, 1) if (prev_cnt and prev_cnt > 0) else None
+                  prev_cnt = cnt
+                  mstats.append({
+                      "month": ym, "yearMonth": ym, "monthKey": ym, "monthName": ms, "monthSi": ms,
+                      "nameSi": ms, "label": ms, "sinhalaMonth": SINHALA_MONTHS.get(int(m_str), ""),
+                      "count": cnt, "totalActivities": cnt, "totalProjects": cnt, "activities": cnt,
+                      "completed": cnt, "ongoing": 0, "activeDays": m_days, "photos": m_photos,
+                      "divisions": m_gns, "divisionsCount": m_gns, "gnCount": m_gns,
+                      "reportedDivisions": m_gns, "reportingDivisions": m_gns, "reportingGns": m_gns,
+                      "activeGNCount": m_gns, "cumulative": cum, "cumulativeCount": cum,
+                      "cumulativeTotal": cum, "cumulativeActivities": cum,
+                      "status": "100% සම්පූර්ණයි", "mom": mom, "momChange": mom, "momChangePct": mom_pct,
+                  })
+              data["monthlyStats"] = data["monthlySummary"] = data["monthlyProgress"] = mstats
+              gn_by_name = {}
+              for a in all_acts:
+                  gn_by_name.setdefault(a.get("gnDivision"), []).append(a)
+              for g in data.get("gnDivisions", []):
+                  g_acts = gn_by_name.get(g.get("nameSi"), [])
+                  g_cnt = len(g_acts)
+                  g_days = len({x.get("date") for x in g_acts if x.get("date")})
+                  g_photos = sum(len(x.get("photos", [])) for x in g_acts)
+                  g.update({"activityCount": g_cnt, "totalProjects": g_cnt, "completedCount": g_cnt, "completed": g_cnt, "activeDays": g_days, "photoCount": g_photos, "photos": g_photos, "totalPhotos": g_photos})
+                  if g_acts:
+                      g["lastReportDate"] = max(str(x.get("date", "")) for x in g_acts)
+              js_path.write_text(prefix + json.dumps(data, ensure_ascii=False, indent=2) + suffix, encoding="utf-8")
+              Path("data_version.json").write_text(json.dumps({"version": int(time.time()), "lastSync": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"), "totalActivities": total_acts, "totalPhotos": total_photos, "status": "synced_exact_v11_7"}, indent=2), encoding="utf-8")
+
+          # 2. Update index.html: remove language button, keep Refresh button, and add live all-tab stat hydrator
+          i_path = Path("index.html")
+          idx = i_path.read_text(encoding="utf-8")
+          idx = re.sub(r'\s*<button[^>]*id="topbarLangToggle"[^>]*>.*?</button>\s*', '\n          ', idx, flags=re.S)
+          hydrator_js = '''<script id="cdc-topbar-util-js">(function(){function syncAllTabs(){const d=window.PSS_DATA||window.CDC_DATA;if(!d||!Array.isArray(d.activities))return;const total=d.activities.length;const days=new Set(d.activities.map(a=>a.date).filter(Boolean)).size;const ms=Array.isArray(d.monthlyStats)&&d.monthlyStats.length?d.monthlyStats:[];const lastM=ms.length?ms[ms.length-1]:null;const firstM=ms.length?ms[0]:null;const setTxt=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};setTxt("sideActivitiesBadge",String(total));setTxt("hpCompletedCount",total+" වැඩසටහන්");setTxt("kpiTotalActivities",String(total));setTxt("anKpiTotalActs",String(total));setTxt("anMomFooterTotal",String(total));setTxt("anDeepdiveCompletedText","වැඩසටහන් "+total+" ම ක්ෂේත්‍ර මට්ටමින් සම්පූර්ණයි");const execEl=document.getElementById("anExecSummaryDailyText");if(execEl){const avg=(days?(total/days).toFixed(2):"0");execEl.textContent="දින "+days+" ක් පුරා වැඩසටහන් "+total+" ක් පවත්වා ඇති අතර සාමාන්‍යයක් ලෙස එක් සක්‍රිය දිනයකදී වැඩසටහන් "+avg+" ක් ක්‍රියාත්මක වී ඇත.";}if(firstM&&lastM){const range=(firstM.monthSi||firstM.monthName)+" – "+(lastM.monthSi||lastM.monthName);document.querySelectorAll(".dynamic-period-range").forEach(el=>el.textContent=range);document.querySelectorAll(".dynamic-month-count").forEach(el=>el.textContent="මාස "+ms.length);setTxt("anMomCurrLabel",(lastM.sinhalaMonth||"")+" "+(lastM.month||"").slice(0,4)+" (වත්මන් මාසය)");}const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false);let n;while((n=w.nextNode())){if(!n.nodeValue)continue;if(n.nodeValue.includes("(488)"))n.nodeValue=n.nodeValue.replace("(488)","("+total+")");if(n.nodeValue.includes("වැඩසටහන් 488 දක්වා"))n.nodeValue=n.nodeValue.replace("වැඩසටහන් 488 දක්වා","වැඩසටහන් "+total+" දක්වා");if(n.nodeValue.trim()==="488 වැඩසටහන්")n.nodeValue=n.nodeValue.replace("488 වැඩසටහන්",total+" වැඩසටහන්");}}document.addEventListener("DOMContentLoaded",function(){const rBtn=document.getElementById("topbarRefreshBtn");if(rBtn){rBtn.addEventListener("click",function(){rBtn.classList.add("spinning");const base=window.location.origin+window.location.pathname;window.location.replace(base+"?refresh="+Date.now()+window.location.hash);});}syncAllTabs();setTimeout(syncAllTabs,600);setTimeout(syncAllTabs,1800);});})();</script>'''
+          idx = re.sub(r'<script id="cdc-topbar-util-js">.*?</script>', hydrator_js, idx, flags=re.S)
+          i_path.write_text(idx, encoding="utf-8")
           PYEOF
-      - name: Commit and push index.html
+      - name: Commit and push updated data and index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          git diff --cached --quiet || (git commit -m "Upgrade multi-tab Sinhala/English translator in index.html" && git push)
+          git add js/data.js data_version.json index.html
+          git diff --cached --quiet || (git commit -m "Fix exact 490 count, remove language button, and sync all tabs dynamically" && git push)
