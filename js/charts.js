@@ -63,10 +63,10 @@ class PssCharts {
 
   getTooltipConfig() {
     return {
-      backgroundColor: "rgba(16, 24, 32, 0.95)",
-      titleColor: "#F8FAFC",
-      bodyColor: "#E8EDF3",
-      borderColor: "rgba(255, 255, 255, 0.15)",
+      backgroundColor: "rgba(7, 11, 16, 0.97)",
+      titleColor: "#FFFFFF",
+      bodyColor: "#F1F5F9",
+      borderColor: "rgba(34, 211, 238, 0.45)",
       borderWidth: 1,
       padding: 12,
       cornerRadius: 10,
@@ -243,6 +243,7 @@ class PssCharts {
         responsive: true,
         maintainAspectRatio: false,
         cutout: "66%",
+        animation: { animateRotate: true, animateScale: true, duration: 1250, easing: "easeOutQuart" },
         plugins: {
           legend: {
             position: "bottom",
