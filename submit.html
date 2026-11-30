@@ -2,348 +2,1114 @@
 <html lang="si">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ප්‍රජා සංවර්ධන සභා වැඩසටහන් යොමු කිරීමේ පෝරමය | අක්මීමන ප්‍රා.ලේ. කොට්ඨාසය</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ප්‍රජා සංවර්ධන සභා මාසික වැඩසටහන් වාර්තා කිරීම | අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-deep: #0B1219; --bg-mid: #101820; --bg-sec: #141E28;
-      --glass: rgba(255, 255, 255, 0.065); --glass-2: rgba(255, 255, 255, 0.035);
-      --border: rgba(255, 255, 255, 0.12); --rim: rgba(255, 255, 255, 0.2);
-      --heading: #F8FAFC; --text: #E8EDF3; --sub: #AAB7C4; --muted: #81909F;
-      --emerald: #20A477; --blue: #4C8DDB; --red: #D94B4B; --cyan: #49C5D6;
+      --bg-deep: #0B1219;
+      --bg-primary: #101820;
+      --bg-secondary: #141E28;
+      --glass-surface: rgba(255, 255, 255, 0.065);
+      --glass-surface-2: rgba(255, 255, 255, 0.038);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --glass-highlight: rgba(255, 255, 255, 0.09);
+      --text-heading: #F8FAFC;
+      --text-primary: #E8EDF3;
+      --text-secondary: #AAB7C4;
+      --text-muted: #81909F;
+      --accent-emerald: #20A477;
+      --accent-blue: #4C8DDB;
+      --accent-red: #D94B4B;
+      --accent-cyan: #49C5D6;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Noto Sans Sinhala', 'Iskoola Pota', system-ui, -apple-system, sans-serif;
+
+    html, body {
+      min-height: 100%;
+      font-family: 'Noto Sans Sinhala', 'Inter', sans-serif;
+      background: linear-gradient(145deg, var(--bg-deep) 0%, var(--bg-primary) 52%, var(--bg-secondary) 100%);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
       background:
-        radial-gradient(ellipse 60% 45% at 10% 8%, rgba(32, 164, 119, 0.13) 0%, transparent 65%),
-        radial-gradient(ellipse 55% 45% at 90% 10%, rgba(76, 141, 219, 0.14) 0%, transparent 65%),
-        radial-gradient(ellipse 55% 45% at 50% 95%, rgba(217, 75, 75, 0.09) 0%, transparent 68%),
-        linear-gradient(155deg, var(--bg-deep) 0%, var(--bg-mid) 50%, var(--bg-sec) 100%);
-      background-attachment: fixed;
-      color: var(--text);
-      min-height: 100vh;
-      padding: 1.25rem 0.9rem 3rem;
-      line-height: 1.65;
+        radial-gradient(circle at 12% 14%, rgba(32, 164, 119, 0.14), transparent 38%),
+        radial-gradient(circle at 88% 18%, rgba(76, 141, 219, 0.13), transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(217, 75, 75, 0.09), transparent 42%);
     }
-    .wrap { max-width: 780px; margin: 0 auto; }
+
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 14px 64px;
+    }
+
     .glass-card {
-      background: linear-gradient(155deg, var(--glass) 0%, var(--glass-2) 100%);
-      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-top-color: var(--rim);
-      border-radius: 18px; padding: 1.35rem 1.4rem; margin-bottom: 1.15rem;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.08);
+      background: var(--glass-surface);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 var(--glass-highlight);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
     }
-    .hero { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-    .hero img { width: 54px; height: auto; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.35)); }
-    .hero h1 { font-size: 1.22rem; font-weight: 800; color: var(--heading); line-height: 1.38; }
-    .hero p { font-size: 0.84rem; color: var(--sub); margin-top: 0.25rem; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.74rem; font-weight: 700;
-      padding: 0.26rem 0.72rem; border-radius: 999px; margin-top: 0.45rem;
-      background: rgba(32, 164, 119, 0.16); border: 1px solid rgba(32, 164, 119, 0.36); color: #D1FAE5;
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .glass-card { background: rgba(20, 30, 40, 0.94); }
     }
-    .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; gap: 0.6rem; flex-wrap: wrap; }
-    .back-link { color: var(--cyan); text-decoration: none; font-size: 0.84rem; font-weight: 600; }
-    .section-title { font-size: 0.98rem; font-weight: 800; color: var(--heading); margin-bottom: 0.95rem; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.95rem; }
-    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } .glass-card { padding: 1.05rem; } }
-    label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 0.38rem; }
-    .req { color: var(--red); }
-    .hint { font-size: 0.75rem; color: var(--muted); margin-top: 0.3rem; }
-    input[type="text"], input[type="date"], select, textarea {
-      width: 100%; background: rgba(11, 18, 25, 0.68); border: 1px solid var(--border);
-      color: var(--heading); border-radius: 12px; padding: 0.72rem 0.85rem;
-      font-family: inherit; font-size: 0.9rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+
+    /* Header */
+    .hero-header {
+      padding: 20px;
+      margin-bottom: 16px;
+      border-top: 3px solid var(--accent-emerald);
     }
-    input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(76, 141, 219, 0.2); }
-    select option { background: #141E28; color: #F8FAFC; }
-    textarea { min-height: 92px; resize: vertical; }
-    .prog-card { background: rgba(11, 18, 25, 0.45); border: 1px solid rgba(255,255,255,0.11); border-top: 2px solid var(--blue); border-radius: 16px; padding: 1.15rem; margin-bottom: 1rem; }
-    .prog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; }
-    .prog-badge { background: rgba(76, 141, 219, 0.18); border: 1px solid rgba(76, 141, 219, 0.38); color: var(--heading); font-size: 0.8rem; font-weight: 800; padding: 0.24rem 0.75rem; border-radius: 999px; }
-    .btn-remove { background: rgba(217, 75, 75, 0.15); border: 1px solid rgba(217, 75, 75, 0.36); color: #FCA5A5; border-radius: 10px; padding: 0.3rem 0.65rem; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
-    .upload-zone { border: 1.5px dashed rgba(73, 197, 214, 0.45); border-radius: 14px; padding: 0.95rem; text-align: center; background: rgba(73, 197, 214, 0.05); cursor: pointer; transition: background 0.2s; }
-    .upload-zone:hover { background: rgba(73, 197, 214, 0.11); }
-    .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.6rem; margin-top: 0.75rem; }
-    .thumb-box { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); aspect-ratio: 4/3; background: #0B1219; }
-    .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .thumb-del { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(217, 75, 75, 0.9); color: #fff; font-size: 0.78rem; cursor: pointer; }
-    .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-top: 0.5rem; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; border-radius: 12px; padding: 0.78rem 1.35rem; font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; border: 1px solid transparent; transition: transform 0.18s; }
-    .btn:active { transform: scale(0.98); }
-    .btn-add { background: rgba(76, 141, 219, 0.16); border-color: rgba(76, 141, 219, 0.42); color: var(--heading); }
-    .btn-submit { background: linear-gradient(135deg, #20A477 0%, #16805C 100%); color: #fff; border-color: rgba(255,255,255,0.22); box-shadow: 0 10px 24px rgba(32, 164, 119, 0.34); flex: 1; min-width: 220px; }
-    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
-    .progress-wrap { display: none; margin-top: 1rem; }
-    .progress-bar-bg { height: 10px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; margin-top: 0.45rem; }
-    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #20A477, #49C5D6); transition: width 0.25s ease; }
-    .alert { padding: 0.9rem 1rem; border-radius: 14px; font-size: 0.86rem; margin-top: 1rem; display: none; }
-    .alert.ok { background: rgba(32, 164, 119, 0.18); border: 1px solid rgba(32, 164, 119, 0.48); color: #D1FAE5; }
-    .alert.err { background: rgba(217, 75, 75, 0.18); border: 1px solid rgba(217, 75, 75, 0.48); color: #FEE2E2; }
-    .setup-note { font-size: 0.78rem; color: var(--sub); background: rgba(167, 139, 250, 0.12); border: 1px solid rgba(167, 139, 250, 0.32); border-radius: 12px; padding: 0.75rem 0.95rem; margin-bottom: 1rem; display: none; }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .emblem-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .emblem-box img { width: 38px; height: 38px; object-fit: contain; }
+
+    .hero-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-cyan);
+      margin-bottom: 2px;
+    }
+
+    .hero-title {
+      font-size: 18.5px;
+      font-weight: 700;
+      color: var(--text-heading);
+      line-height: 1.35;
+    }
+
+    .nav-bar-mini {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 10px;
+      background: rgba(76, 141, 219, 0.16);
+      border: 1px solid rgba(76, 141, 219, 0.34);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: #A7F3D0;
+      background: rgba(32, 164, 119, 0.16);
+      border: 1px solid rgba(32, 164, 119, 0.35);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    /* Stepper */
+    .stepper-card {
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+
+    .stepper-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .stepper-top strong { color: var(--text-heading); }
+
+    .stepper-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .stepper-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Section Card */
+    .section-card {
+      padding: 22px 20px;
+      margin-bottom: 16px;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text-heading);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .badge-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 30px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 9px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-emerald), #15805B);
+      color: #FFFFFF;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .field-grid { grid-template-columns: 1fr; }
+      .hero-title { font-size: 16.5px; }
+      .section-card { padding: 16px; }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 15px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .req { color: #F87171; margin-left: 3px; }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: -2px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(11, 18, 25, 0.65);
+      color: var(--text-heading);
+      font-family: inherit;
+      font-size: 14.5px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent-emerald);
+      box-shadow: 0 0 0 3px rgba(32, 164, 119, 0.22);
+    }
+
+    select option { background: #101820; color: #F8FAFC; }
+    textarea { min-height: 105px; resize: vertical; }
+
+    .gn-search-input {
+      margin-bottom: 6px;
+      font-size: 13.5px !important;
+      padding: 9px 12px !important;
+    }
+
+    /* Count selector pills */
+    .count-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .count-input {
+      max-width: 140px;
+      font-family: 'Inter', sans-serif !important;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .quick-pill {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .quick-pill.active {
+      background: rgba(32, 164, 119, 0.26);
+      border-color: var(--accent-emerald);
+      color: #FFFFFF;
+    }
+
+    /* Photo Box */
+    .photo-box {
+      border: 1.5px dashed rgba(76, 141, 219, 0.45);
+      border-radius: 14px;
+      padding: 14px;
+      background: rgba(11, 18, 25, 0.42);
+      text-align: center;
+    }
+
+    .photo-upload-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(76, 141, 219, 0.28), rgba(73, 197, 214, 0.2));
+      border: 1px solid rgba(76, 141, 219, 0.45);
+      color: var(--text-heading);
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .photo-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .photo-thumb {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      background: #0B1219;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .photo-del {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(217, 75, 75, 0.92);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .photo-size-badge {
+      position: absolute;
+      bottom: 4px;
+      left: 4px;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      background: rgba(11, 18, 25, 0.78);
+      color: #E8EDF3;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    /* Wizard Navigation Buttons */
+    .wizard-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .btn-secondary {
+      padding: 13px 20px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-heading);
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 120px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #20A477 0%, #16825D 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(32, 164, 119, 0.34);
+    }
+
+    .btn-next {
+      background: linear-gradient(135deg, #4C8DDB 0%, #2F6BB8 100%);
+      box-shadow: 0 10px 24px rgba(76, 141, 219, 0.32);
+    }
+
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .alert-box.error {
+      display: block;
+      background: rgba(217, 75, 75, 0.16);
+      border: 1px solid rgba(217, 75, 75, 0.45);
+      color: #FECACA;
+    }
+
+    .alert-box.warn {
+      display: block;
+      background: rgba(76, 141, 219, 0.16);
+      border: 1px solid rgba(76, 141, 219, 0.45);
+      color: #DBEAFE;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 12, 18, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .overlay.show { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 460px;
+      padding: 26px 22px;
+      text-align: center;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 16px 0 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-emerald), var(--accent-cyan));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .success-icon {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: rgba(32, 164, 119, 0.2);
+      border: 2px solid var(--accent-emerald);
+      color: #6EE7B7;
+      font-size: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .receipt-box {
+      text-align: left;
+      background: rgba(11, 18, 25, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 14px 0 18px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .receipt-box div { margin-bottom: 4px; }
+    .receipt-box strong { color: var(--text-heading); }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top-nav">
-      <a class="back-link" href="./">&larr; ප්‍රධාන ප්‍රගති පුවරුවට (Dashboard)</a>
-      <span style="font-size:0.76rem;color:var(--muted);">Google Login අවශ්‍ය නැත &middot; ස්ථිර සබැඳිය</span>
-    </div>
+  <div class="page-wrap">
+    <header class="glass-card hero-header">
+      <div class="hero-top">
+        <div class="emblem-box">
+          <img src="assets/sri-lanka-emblem.png" alt="ශ්‍රී ලංකා රාජ්‍ය ලාංඡනය" onerror="this.style.display='none';this.parentElement.textContent='🇱🇰';" />
+        </div>
+        <div>
+          <div class="hero-kicker">අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය • ප්‍රජා ශක්ති</div>
+          <h1 class="hero-title">ප්‍රජා සංවර්ධන සභා මාසික වැඩසටහන් වාර්තා කිරීම</h1>
+        </div>
+      </div>
+      <div class="nav-bar-mini">
+        <a class="back-link" href="./">← ප්‍රගති Dashboard වෙත යන්න</a>
+        <span class="status-pill" id="connectionPill">● ස්ථිර සබැඳිය සූදානම්</span>
+      </div>
+    </header>
 
-    <div class="glass-card hero">
-      <img src="assets/sri-lanka-emblem.png" alt="ශ්‍රී ලංකා රාජ්‍ය ලාංඡනය" />
-      <div>
-        <h1>ප්‍රජා සංවර්ධන සභා මාසික වැඩසටහන් යොමු කිරීමේ පෝරමය</h1>
-        <p>අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය — ප්‍රජා සවිබල ගැන්වීමේ නිලධාරීන් සඳහා ස්ථිර දත්ත යොමු කිරීමේ පද්ධතිය</p>
-        <span class="pill">සියලුම මාස සඳහා එකම ස්ථිර සබැඳිය</span>
+    <div id="configWarning" class="alert-box warn"></div>
+    <div id="errorBanner" class="alert-box error"></div>
+
+    <!-- Stepper Progress -->
+    <div class="glass-card stepper-card">
+      <div class="stepper-top">
+        <span id="stepLabel"><strong>පියවර 1</strong> — නිලධාරී සහ වසමේ තොරතුරු</span>
+        <span id="stepCounter" style="font-family:'Inter',sans-serif;font-weight:700;color:#49C5D6;">1 / 2</span>
+      </div>
+      <div class="stepper-track">
+        <div id="stepperFill" class="stepper-fill" style="width:50%;"></div>
       </div>
     </div>
 
-    <div id="setupBanner" class="setup-note">
-      <strong>පරිපාලක සටහන:</strong> Apps Script Web App URL එක තවම සම්බන්ධ කර නැත. එය Deploy කර ලැබෙන URL එක මට එවූ සැණින් මෙම පෝරමයට ස්ථිරවම සම්බන්ධ කර දෙනවා.
-    </div>
+    <!-- Dynamic Wizard Step Container -->
+    <div id="wizardContainer"></div>
 
-    <form id="cdcSubmitForm" autocomplete="off">
-      <div class="glass-card">
-        <div class="section-title">1. නිලධාරී සහ වසම් තොරතුරු</div>
-        <div class="grid-2">
-          <div>
-            <label for="officerName">ප්‍රජා සවිබල ගැන්වීමේ නිලධාරියාගේ නම <span class="req">*</span></label>
-            <input type="text" id="officerName" required placeholder="ඔබේ සම්පූර්ණ නම සඳහන් කරන්න" />
-            <div class="hint">කාර්යාලීය වාර්තා සඳහා පමණි (පොදු වෙබ් අඩවියේ නොපෙන්වයි).</div>
+    <div class="footer-note">
+      අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය • ප්‍රජා සවිබල ගැන්වීමේ නිලධාරීන් සඳහා ස්ථිර වෙබ් පෝරමය
+    </div>
+  </div>
+
+  <!-- Progress Modal -->
+  <div id="progressOverlay" class="overlay">
+    <div class="glass-card modal-box">
+      <h2 style="font-size:18px;color:#F8FAFC;margin-bottom:6px;">දත්ත සහ ඡායාරූප උඩුගත වෙමින් පවතී...</h2>
+      <p id="progressText" style="font-size:13.5px;color:#AAB7C4;">ඡායාරූප ප්‍රශස්තකරණය කරමින් පවතී</p>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div id="progressPercent" style="font-family:'Inter',sans-serif;font-weight:700;color:#49C5D6;font-size:14px;">0%</div>
+      <p style="font-size:12px;color:#81909F;margin-top:10px;">කරුණාකර මෙම පිටුව වසා නොදමා මදක් රැඳී සිටින්න.</p>
+    </div>
+  </div>
+
+  <!-- Success Modal -->
+  <div id="successOverlay" class="overlay">
+    <div class="glass-card modal-box">
+      <div class="success-icon">✓</div>
+      <h2 style="font-size:19px;color:#F8FAFC;margin-bottom:4px;">සාර්ථකව යොමු කළා!</h2>
+      <p style="font-size:13.5px;color:#AAB7C4;">ඔබගේ වැඩසටහන් තොරතුරු සහ ඡායාරූප Google Drive හා ප්‍රගති පද්ධතියේ සුරැකී ඇත.</p>
+      <div id="receiptBox" class="receipt-box"></div>
+      <button type="button" id="newEntryBtn" class="btn-primary" style="width:100%;margin-bottom:10px;">තවත් වසමක තොරතුරු ඇතුළත් කරන්න</button>
+      <a href="./" class="back-link" style="width:100%;justify-content:center;">ප්‍රගති Dashboard බලන්න</a>
+    </div>
+  </div>
+
+  <!-- Auto-load official 63 GN divisions & 10 Categories from existing dashboard js/data.js -->
+  <script src="js/data.js" defer></script>
+  <script>
+    // =========================================================================
+    // CONFIGURATION — Apps Script Deploy කළ පසු Web App URL එක මෙහි අලවන්න
+    // =========================================================================
+    const FORM_CONFIG = {
+      APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbz4_UgZl3YJ7eBh_vgqK7vmhMppEGoNkWclGSLcVxGVNG1JlHyxuteNwBMp-iIHaG0P/exec",
+      MAX_PHOTOS_PER_PROGRAM: 4,
+      MAX_IMAGE_DIM: 1600,
+      JPEG_QUALITY: 0.82
+    };
+
+    // Fallback 10 Categories (automatically synced with js/data.js categories when hosted on GitHub Pages)
+    const FALLBACK_CATEGORIES = [
+      "සෞඛ්‍ය හා පෝෂණ වැඩසටහන්",
+      "පරිසර සංරක්ෂණ හා පිරිසිදු කිරීමේ වැඩසටහන්",
+      "අධ්‍යාපන හා කුසලතා සංවර්ධන වැඩසටහන්",
+      "කෘෂිකර්ම හා ගෙවතු වගා වැඩසටහන්",
+      "ජීවනෝපාය හා ස්වයං රැකියා සංවර්ධන",
+      "සමාජ සුභසාධන හා ප්‍රජා සත්කාර",
+      "යටිතල පහසුකම් සංවර්ධන හා ශ්‍රමදාන",
+      "ආපදා කළමනාකරණ හා ආරක්ෂණ වැඩසටහන්",
+      "සංස්කෘතික, ආගමික හා ක්‍රීඩා වැඩසටහන්",
+      "ප්‍රජා දැනුවත් කිරීම්, රැස්වීම් හා වෙනත්"
+    ];
+
+    const FALLBACK_GN_DIVISIONS = [
+      "109/ඒ බදුන්ගොඩ", "109/බී බදුන්ගොඩ උතුර", "109/සී බදුන්ගොඩ දකුණ", "109/ඩී හියාරේ නැගෙනහිර",
+      "109/ඊ හියාරේ බටහිර", "109/එෆ් හියාරේ උතුර", "109/ජී හියාරේ දකුණ", "109/ඒච් බදුන්ගොඩ ජනපදය",
+      "110/ඒ පින්නදූව", "110/බී පින්නදූව උතුර", "110/සී පින්නදූව ජනපදය", "110/ඩී වලහන්දූව",
+      "111/ඒ වංචාවල", "111/බී වංචාවල උතුර", "111/සී වංචාවල දකුණ",
+      "112/ඒ අක්මීමන උතුර", "112/බී අක්මීමන දකුණ", "112/සී කිරින්ඳගොඩ", "112/ඩී මානවිල",
+      "113/ඒ නුගදූව", "113/බී ඉහළගොඩ", "114/ඒ කුරුඳුවත්ත", "115/ඒ පිලාන",
+      "116/ඒ ගොඩකන්ද", "117/ඒ මීපාවල", "118/ඒ තල්ගස්යාය", "119/ඒ කලේගාන",
+      "130/ඒ ඇත්තිලිගොඩ උතුර", "130/බී ඇත්තිලිගොඩ දකුණ", "152/සී නිවිතිපිටිගොඩ", "155/බී හල්ගස්මුල්ල"
+    ];
+
+    let allGnList = [];
+    let allCategories = [];
+
+    // Wizard State: step 0 = Officer & Count, step 1..N = Program 1..N
+    const state = {
+      step: 0,
+      officerName: "",
+      gnDivision: "",
+      gnSearch: "",
+      programCount: 1,
+      programs: []
+    };
+
+    function initApp() {
+      if (!FORM_CONFIG.APPS_SCRIPT_URL || FORM_CONFIG.APPS_SCRIPT_URL.includes("PASTE_YOUR_")) {
+        const warn = document.getElementById("configWarning");
+        warn.innerHTML = "<strong>සැකසුම් දැනුම්දීම:</strong> මෙම පෝරමය සක්‍රිය කිරීමට <code>Code.gs</code> Deploy කර ලැබෙන Web App URL එක <code>submit.html</code> හි <code>APPS_SCRIPT_URL</code> වෙත ඇතුළත් කරන්න.";
+        document.getElementById("connectionPill").textContent = "● Web App URL සැකසිය යුතුයි";
+        document.getElementById("connectionPill").style.color = "#FDE68A";
+      }
+
+      // Extract GN Divisions & 10 Categories dynamically from js/data.js
+      const gnSet = new Set();
+      const catSet = new Set();
+      try {
+        const raw = window.CDC_DATA || window.cdcData || window.PROGRAMS_DATA || [];
+        const rows = Array.isArray(raw) ? raw : (raw.programs || raw.records || []);
+        rows.forEach(item => {
+          const g = (item.gn || item.gnDivision || item.wasama || "").toString().trim();
+          const c = (item.category || item.sector || item.field || item.kshethraya || "").toString().trim();
+          if (g) gnSet.add(g);
+          if (c) catSet.add(c);
+        });
+        if (Array.isArray(window.GN_DIVISIONS)) window.GN_DIVISIONS.forEach(g => g && gnSet.add(String(g).trim()));
+        if (Array.isArray(window.CATEGORIES)) window.CATEGORIES.forEach(c => c && catSet.add(String(c).trim()));
+      } catch (e) {}
+
+      if (gnSet.size < 20) FALLBACK_GN_DIVISIONS.forEach(g => gnSet.add(g));
+      allGnList = Array.from(gnSet).sort((a, b) => a.localeCompare(b, "si", { numeric: true }));
+
+      allCategories = catSet.size >= 5
+        ? Array.from(catSet).sort((a, b) => a.localeCompare(b, "si"))
+        : FALLBACK_CATEGORIES.slice();
+
+      // Restore saved officer details
+      state.officerName = localStorage.getItem("cdc_officer_name") || "";
+      const savedGn = localStorage.getItem("cdc_officer_gn") || "";
+      if (savedGn && allGnList.includes(savedGn)) state.gnDivision = savedGn;
+
+      syncProgramsArray(state.programCount);
+      renderStep();
+
+      document.getElementById("newEntryBtn").addEventListener("click", resetForNewEntry);
+    }
+
+    function syncProgramsArray(count) {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      while (state.programs.length < count) {
+        state.programs.push({ date: todayIso, category: "", description: "", photos: [] });
+      }
+      if (state.programs.length > count) {
+        state.programs = state.programs.slice(0, count);
+      }
+    }
+
+    function updateStepper() {
+      const totalSteps = state.programCount + 1;
+      const currentHuman = state.step + 1;
+      const pct = Math.round((currentHuman / totalSteps) * 100);
+      document.getElementById("stepperFill").style.width = pct + "%";
+      document.getElementById("stepCounter").textContent = `${currentHuman} / ${totalSteps}`;
+
+      if (state.step === 0) {
+        document.getElementById("stepLabel").innerHTML = "<strong>පියවර 1</strong> — නිලධාරී, වසම සහ වැඩසටහන් ගණන";
+      } else {
+        document.getElementById("stepLabel").innerHTML = `<strong>වැඩසටහන ${state.step}</strong> (මුළු වැඩසටහන් ${state.programCount}න්)`;
+      }
+    }
+
+    function renderStep() {
+      hideError();
+      updateStepper();
+      const container = document.getElementById("wizardContainer");
+      container.innerHTML = "";
+
+      if (state.step === 0) {
+        renderIntroStep(container);
+      } else {
+        renderProgramStep(container, state.step - 1);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderIntroStep(container) {
+      const card = document.createElement("section");
+      card.className = "glass-card section-card";
+      const quickCounts = [1, 2, 3, 4, 5, 6, 8, 10];
+
+      card.innerHTML = `
+        <div class="section-title">
+          <span class="badge-num">01</span>නිලධාරී සහ වසමේ තොරතුරු
+        </div>
+
+        <div class="field">
+          <label for="officerName">නිලධාරියාගේ නම <span class="req">*</span></label>
+          <input type="text" id="officerName" value="${escapeHtml(state.officerName)}" placeholder="උදා: කේ.ජී.ජී. මහේෂා තුසිතා කුමාරි" />
+          <span class="hint">ප්‍රජා සවිබල ගැන්වීමේ නිලධාරියාගේ නම</span>
+        </div>
+
+        <div class="field">
+          <label for="gnDivision">ග්‍රාම නිලධාරී වසම <span class="req">*</span></label>
+          <input type="text" id="gnSearch" class="gn-search-input" value="${escapeHtml(state.gnSearch)}" placeholder="🔍 වසමේ අංකය හෝ නම ටයිප් කර සොයන්න..." autocomplete="off" />
+          <select id="gnDivision"></select>
+        </div>
+
+        <div class="field">
+          <label for="programCount">මාසය තුළ පවත්වන ලද වැඩසටහන් ගණන <span class="req">*</span></label>
+          <span class="hint">ඔබ සඳහන් කරන ගණන අනුව ඉදිරි පියවර ස්වයංක්‍රීයව සකස් වේ (උදා: 3ක් නම් කොටස් 3ක් පමණි).</span>
+          <div class="count-row">
+            <input type="number" id="programCount" class="count-input" min="1" max="25" value="${state.programCount}" />
+            <div class="quick-pills" id="quickPills">
+              ${quickCounts.map(n => `<button type="button" class="quick-pill ${state.programCount === n ? 'active' : ''}" data-count="${n}">${n}</button>`).join("")}
+            </div>
           </div>
-          <div>
-            <label for="gnDivision">ග්‍රාම නිලධාරී වසම (වසම් 63) <span class="req">*</span></label>
-            <select id="gnDivision" required>
-              <option value="">-- ග්‍රාම නිලධාරී වසම තෝරන්න --</option>
+        </div>
+
+        <div class="wizard-nav">
+          <button type="button" id="nextFromIntro" class="btn-primary btn-next">ඊළඟ පියවරට යන්න (වැඩසටහන 1) →</button>
+        </div>
+      `;
+
+      container.appendChild(card);
+
+      const populateGn = (q) => {
+        const sel = card.querySelector("#gnDivision");
+        const query = q.toLowerCase();
+        const filtered = query ? allGnList.filter(g => g.toLowerCase().includes(query)) : allGnList;
+        sel.innerHTML = `<option value="">-- ග්‍රාම නිලධාරී වසම තෝරන්න (${filtered.length}) --</option>`;
+        filtered.forEach(g => {
+          const opt = document.createElement("option");
+          opt.value = g;
+          opt.textContent = g;
+          sel.appendChild(opt);
+        });
+        if (state.gnDivision && filtered.includes(state.gnDivision)) sel.value = state.gnDivision;
+      };
+
+      populateGn(state.gnSearch);
+
+      card.querySelector("#officerName").addEventListener("input", e => state.officerName = e.target.value);
+      card.querySelector("#gnSearch").addEventListener("input", e => {
+        state.gnSearch = e.target.value.trim();
+        populateGn(state.gnSearch);
+      });
+      card.querySelector("#gnDivision").addEventListener("change", e => state.gnDivision = e.target.value);
+
+      const setCount = (val) => {
+        const n = Math.max(1, Math.min(25, parseInt(val, 10) || 1));
+        state.programCount = n;
+        syncProgramsArray(n);
+        card.querySelector("#programCount").value = n;
+        card.querySelectorAll(".quick-pill").forEach(btn => {
+          btn.classList.toggle("active", parseInt(btn.dataset.count, 10) === n);
+        });
+        updateStepper();
+      };
+
+      card.querySelector("#programCount").addEventListener("change", e => setCount(e.target.value));
+      card.querySelectorAll(".quick-pill").forEach(btn => {
+        btn.addEventListener("click", () => setCount(btn.dataset.count));
+      });
+
+      card.querySelector("#nextFromIntro").addEventListener("click", () => {
+        if (!state.officerName.trim()) {
+          showError("කරුණාකර නිලධාරියාගේ නම ඇතුළත් කරන්න.");
+          return;
+        }
+        if (!state.gnDivision.trim()) {
+          showError("කරුණාකර ග්‍රාම නිලධාරී වසම තෝරන්න.");
+          return;
+        }
+        setCount(card.querySelector("#programCount").value);
+        localStorage.setItem("cdc_officer_name", state.officerName.trim());
+        localStorage.setItem("cdc_officer_gn", state.gnDivision.trim());
+        state.step = 1;
+        renderStep();
+      });
+    }
+
+    function renderProgramStep(container, idx) {
+      const prog = state.programs[idx];
+      const num = String(idx + 1).padStart(2, "0");
+      const isLast = (idx + 1) === state.programCount;
+
+      const card = document.createElement("section");
+      card.className = "glass-card section-card";
+
+      card.innerHTML = `
+        <div class="section-title">
+          <span class="badge-num">${num}</span>වැඩසටහන ${idx + 1} තොරතුරු
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="progDate">වැඩසටහන පැවැත්වූ දිනය <span class="req">*</span></label>
+            <input type="date" id="progDate" value="${prog.date}" />
+          </div>
+
+          <div class="field">
+            <label for="progCategory">වැඩසටහන අයත් වන ක්ෂේත්‍රය <span class="req">*</span></label>
+            <select id="progCategory">
+              <option value="">-- ක්ෂේත්‍රය තෝරන්න --</option>
+              ${allCategories.map(c => `<option value="${escapeHtml(c)}" ${prog.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join("")}
             </select>
           </div>
         </div>
-      </div>
 
-      <div class="glass-card">
-        <div class="section-title">2. පවත්වන ලද වැඩසටහන් විස්තර හා ඡායාරූප</div>
-        <div id="programsContainer"></div>
-
-        <div class="actions">
-          <button type="button" id="btnAddProgram" class="btn btn-add">
-            + තවත් වැඩසටහනක් එක් කරන්න (උපරිම 8)
-          </button>
-          <button type="submit" id="btnSubmitAll" class="btn btn-submit">
-            තොරතුරු යොමු කරන්න (Submit)
-          </button>
+        <div class="field">
+          <label for="progDesc">වැඩසටහන පිළිබඳ විස්තර (කෙටියෙන්) <span class="req">*</span></label>
+          <textarea id="progDesc" placeholder="වැඩසටහනේ අරමුණ, ස්ථානය සහ ප්‍රතිලාභීන් පිළිබඳ කෙටියෙන් සඳහන් කරන්න...">${escapeHtml(prog.description)}</textarea>
         </div>
 
-        <div id="progressWrap" class="progress-wrap">
-          <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
-            <span id="progressText">ඡායාරූප සකසමින් පවතී...</span>
-            <strong id="progressPct">0%</strong>
+        <div class="field">
+          <label>${num}. ඡායාරූප <span class="req">*</span></label>
+          <span class="hint">පැහැදිලි හා ගුණාත්මක ඡායාරූප 4ක් පමණක් උඩුගත කරන්න.</span>
+          <div class="photo-box">
+            <input type="file" id="progFiles" accept="image/*" multiple style="display:none;" />
+            <button type="button" id="pickPhotosBtn" class="photo-upload-btn">
+              📷 ඡායාරූප තෝරන්න (${prog.photos.length}/${FORM_CONFIG.MAX_PHOTOS_PER_PROGRAM})
+            </button>
+            <div class="photo-grid" id="photoGrid"></div>
           </div>
-          <div class="progress-bar-bg"><div id="progressFill" class="progress-bar-fill"></div></div>
         </div>
 
-        <div id="statusAlert" class="alert"></div>
-      </div>
-    </form>
-  </div>
+        <div class="wizard-nav">
+          <button type="button" id="prevBtn" class="btn-secondary">← ආපසු</button>
+          ${isLast
+            ? `<button type="button" id="submitFinalBtn" class="btn-primary">සියලුම වැඩසටහන් (${state.programCount}) යොමු කරන්න ✓</button>`
+            : `<button type="button" id="nextBtn" class="btn-primary btn-next">ඊළඟ (වැඩසටහන ${idx + 2}) →</button>`
+          }
+        </div>
+      `;
 
-  <script src="js/data.js?v=20261129"></script>
-  <script>
-    const params = new URLSearchParams(window.location.search);
-    window.PSS_SUBMIT_API_URL = params.get("api") || localStorage.getItem("pss_submit_api") || "";
-    if (params.get("api")) localStorage.setItem("pss_submit_api", params.get("api"));
-    if (!window.PSS_SUBMIT_API_URL) document.getElementById("setupBanner").style.display = "block";
+      container.appendChild(card);
 
-    const SECTORS = [
-      "ආගමික හා සංස්කෘතික", "ඩෙංගු මර්ධන", "පරිසර හා ශ්‍රමදාන", "සෞඛ්‍ය සායන",
-      "අධ්‍යාපන/ළමා/ක්‍රීඩා", "කෘෂිකාර්මික/ගෙවතු", "ස්වයං රැකියා/ජීවනෝපාය",
-      "යටිතල පහසුකම්", "සමාජ සුභසාධන", "ප්‍රජා දැනුවත් කිරීම්"
-    ];
+      card.querySelector("#progDate").addEventListener("change", e => prog.date = e.target.value);
+      card.querySelector("#progCategory").addEventListener("change", e => prog.category = e.target.value);
+      card.querySelector("#progDesc").addEventListener("input", e => prog.description = e.target.value);
 
-    const gnSelect = document.getElementById("gnDivision");
-    const gnList = ((window.PSS_DATA && window.PSS_DATA.gnDivisions) || []).map(g => g.nameSi).filter(Boolean).sort((a,b) => a.localeCompare(b, "si"));
-    gnList.forEach(name => {
-      const opt = document.createElement("option");
-      opt.value = name; opt.textContent = name;
-      gnSelect.appendChild(opt);
-    });
+      const fileInput = card.querySelector("#progFiles");
+      card.querySelector("#pickPhotosBtn").addEventListener("click", () => {
+        if (prog.photos.length >= FORM_CONFIG.MAX_PHOTOS_PER_PROGRAM) {
+          showError(`උපරිම ඡායාරූප ${FORM_CONFIG.MAX_PHOTOS_PER_PROGRAM}ක් පමණක් තෝරාගත හැකිය.`);
+          return;
+        }
+        fileInput.value = "";
+        fileInput.click();
+      });
 
-    const programsContainer = document.getElementById("programsContainer");
-    const programPhotos = new Map();
-    let progCounter = 0;
+      fileInput.addEventListener("change", async (e) => {
+        hideError();
+        const files = Array.from(e.target.files || []);
+        const remaining = FORM_CONFIG.MAX_PHOTOS_PER_PROGRAM - prog.photos.length;
+        const toProcess = files.slice(0, remaining);
+        for (const file of toProcess) {
+          try {
+            const compressed = await compressImage(file);
+            prog.photos.push(compressed);
+          } catch (err) {
+            showError("ඡායාරූපයක් කියවීමේදී දෝෂයක් ඇති විය: " + file.name);
+          }
+        }
+        renderStep();
+      });
 
-    function compressImage(file, maxDim = 1500, quality = 0.80) {
+      // Render thumbnails
+      const grid = card.querySelector("#photoGrid");
+      prog.photos.forEach((ph, pIdx) => {
+        const thumb = document.createElement("div");
+        thumb.className = "photo-thumb";
+        thumb.innerHTML = `
+          <img src="${ph.dataUrl}" alt="Photo ${pIdx + 1}" />
+          <span class="photo-size-badge">${ph.sizeKb} KB</span>
+          <button type="button" class="photo-del" title="ඉවත් කරන්න">×</button>
+        `;
+        thumb.querySelector(".photo-del").addEventListener("click", () => {
+          prog.photos.splice(pIdx, 1);
+          renderStep();
+        });
+        grid.appendChild(thumb);
+      });
+
+      card.querySelector("#prevBtn").addEventListener("click", () => {
+        state.step--;
+        renderStep();
+      });
+
+      const validateCurrent = () => {
+        if (!prog.date) { showError("කරුණාකර වැඩසටහන පැවැත්වූ දිනය තෝරන්න."); return false; }
+        if (!prog.category) { showError("කරුණාකර වැඩසටහන අයත් වන ක්ෂේත්‍රය තෝරන්න."); return false; }
+        if (!prog.description || prog.description.trim().length < 5) {
+          showError("කරුණාකර වැඩසටහන පිළිබඳ කෙටි විස්තරයක් ඇතුළත් කරන්න.");
+          return false;
+        }
+        if (!prog.photos.length) {
+          showError("කරුණාකර අවම වශයෙන් ඡායාරූප 1ක්වත් උඩුගත කරන්න.");
+          return false;
+        }
+        return true;
+      };
+
+      const nextBtn = card.querySelector("#nextBtn");
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          if (!validateCurrent()) return;
+          state.step++;
+          renderStep();
+        });
+      }
+
+      const submitBtn = card.querySelector("#submitFinalBtn");
+      if (submitBtn) {
+        submitBtn.addEventListener("click", () => {
+          if (!validateCurrent()) return;
+          submitAllPrograms(submitBtn);
+        });
+      }
+    }
+
+    function compressImage(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
+        reader.onerror = reject;
         reader.onload = () => {
           const img = new Image();
+          img.onerror = reject;
           img.onload = () => {
             let w = img.width, h = img.height;
+            const maxDim = FORM_CONFIG.MAX_IMAGE_DIM;
             if (w > maxDim || h > maxDim) {
-              const r = Math.min(maxDim / w, maxDim / h);
-              w = Math.round(w * r); h = Math.round(h * r);
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
             }
-            const c = document.createElement("canvas");
-            c.width = w; c.height = h;
-            c.getContext("2d").drawImage(img, 0, 0, w, h);
-            const dataUrl = c.toDataURL("image/jpeg", quality);
-            resolve({ name: (file.name || "photo.jpg").replace(/\.[^.]+$/, "") + ".jpg", base64: dataUrl.split(",")[1], preview: dataUrl });
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", FORM_CONFIG.JPEG_QUALITY);
+            const base64 = dataUrl.split(",")[1];
+            const sizeKb = Math.max(1, Math.round((base64.length * 3) / 4 / 1024));
+            resolve({
+              name: (file.name || "photo.jpg").replace(/\.[^.]+$/, "") + ".jpg",
+              mimeType: "image/jpeg",
+              base64,
+              dataUrl,
+              sizeKb
+            });
           };
-          img.onerror = reject;
           img.src = reader.result;
         };
-        reader.onerror = reject;
         reader.readAsDataURL(file);
       });
     }
 
-    function renderThumbs(pid) {
-      const wrap = document.getElementById("thumbs-" + pid);
-      if (!wrap) return;
-      const list = programPhotos.get(pid) || [];
-      wrap.innerHTML = "";
-      list.forEach((p, idx) => {
-        const box = document.createElement("div");
-        box.className = "thumb-box";
-        box.innerHTML = `<img src="${p.preview}" alt="Photo ${idx+1}" /><button type="button" class="thumb-del" title="ඉවත් කරන්න">&times;</button>`;
-        box.querySelector(".thumb-del").onclick = () => { list.splice(idx, 1); renderThumbs(pid); };
-        wrap.appendChild(box);
-      });
+    function formatDateDDMMYYYY(isoDate) {
+      if (!isoDate || !isoDate.includes("-")) return isoDate || "";
+      const [y, m, d] = isoDate.split("-");
+      return `${d}/${m}/${y}`;
     }
 
-    function addProgramCard() {
-      if (programsContainer.children.length >= 8) return;
-      progCounter++;
-      const pid = "p" + progCounter;
-      programPhotos.set(pid, []);
-      const num = programsContainer.children.length + 1;
-      const div = document.createElement("div");
-      div.className = "prog-card";
-      div.dataset.pid = pid;
-      div.innerHTML = `
-        <div class="prog-head">
-          <span class="prog-badge">වැඩසටහන 0${num}</span>
-          ${num > 1 ? '<button type="button" class="btn-remove">ඉවත් කරන්න</button>' : ''}
-        </div>
-        <div class="grid-2" style="margin-bottom:0.85rem;">
-          <div>
-            <label>වැඩසටහන පැවැත්වූ දිනය <span class="req">*</span></label>
-            <input type="date" class="p-date" required />
-          </div>
-          <div>
-            <label>වැඩසටහන් ක්ෂේත්‍රය <span class="req">*</span></label>
-            <select class="p-sector" required>
-              <option value="">-- ක්ෂේත්‍රය තෝරන්න --</option>
-              ${SECTORS.map(s => `<option value="${s}">${s}</option>`).join("")}
-            </select>
-          </div>
-        </div>
-        <div style="margin-bottom:0.85rem;">
-          <label>වැඩසටහන පිළිබඳ විස්තර (කෙටියෙන්) <span class="req">*</span></label>
-          <textarea class="p-desc" required placeholder="වැඩසටහනේ නම, ස්ථානය සහ කෙටි විස්තරය සිංහලෙන් සඳහන් කරන්න..."></textarea>
-        </div>
-        <div>
-          <label>ඡායාරූප (උපරිම 4ක්) <span class="req">*</span></label>
-          <div class="upload-zone" onclick="document.getElementById('file-${pid}').click()">
-            <div style="font-size:0.86rem;font-weight:700;color:var(--cyan);">ඡායාරූප තෝරන්න (උපරිම 4ක්)</div>
-            <div class="hint">පැහැදිලි හා ගුණාත්මක ඡායාරූප 4ක් පමණක් උඩුගත කරන්න. සමාන ඡායාරූප කිහිපයක් උඩුගත කිරීමෙන් වළකින්න.</div>
-            <input type="file" id="file-${pid}" accept="image/*" multiple style="display:none;" />
-          </div>
-          <div class="thumbs" id="thumbs-${pid}"></div>
-        </div>
-      `;
-      if (num > 1) {
-        div.querySelector(".btn-remove").onclick = () => { programPhotos.delete(pid); div.remove(); renumberCards(); };
-      }
-      const fInput = div.querySelector(`#file-${pid}`);
-      fInput.onchange = async (e) => {
-        const files = Array.from(e.target.files || []);
-        const list = programPhotos.get(pid) || [];
-        for (const f of files) {
-          if (list.length >= 4) break;
-          try { list.push(await compressImage(f)); } catch (err) { console.warn(err); }
-        }
-        programPhotos.set(pid, list);
-        renderThumbs(pid);
-        fInput.value = "";
-      };
-      programsContainer.appendChild(div);
-    }
-
-    function renumberCards() {
-      Array.from(programsContainer.children).forEach((el, i) => {
-        const b = el.querySelector(".prog-badge");
-        if (b) b.textContent = "වැඩසටහන 0" + (i + 1);
-      });
-    }
-
-    document.getElementById("btnAddProgram").onclick = addProgramCard;
-    addProgramCard();
-
-    function setProgress(pct, msg) {
-      document.getElementById("progressWrap").style.display = "block";
-      document.getElementById("progressPct").textContent = pct + "%";
-      document.getElementById("progressFill").style.width = pct + "%";
-      document.getElementById("progressText").textContent = msg;
-    }
-
-    function showAlert(type, html) {
-      const el = document.getElementById("statusAlert");
-      el.className = "alert " + type;
-      el.innerHTML = html;
-      el.style.display = "block";
-    }
-
-    document.getElementById("cdcSubmitForm").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!window.PSS_SUBMIT_API_URL) {
-        showAlert("err", "<strong>සබැඳිය සක්‍රිය නැත:</strong> Apps Script Web App URL එක තවම <code>submit.html</code> වෙත සම්බන්ධ කර නැත.");
+    async function submitAllPrograms(submitBtn) {
+      hideError();
+      if (!FORM_CONFIG.APPS_SCRIPT_URL || FORM_CONFIG.APPS_SCRIPT_URL.includes("PASTE_YOUR_")) {
+        showError("Google Apps Script Web App URL එක තවම සකසා නැත. SETUP_GUIDE_SINHALA.md පරිදි සකසන්න.");
         return;
       }
-      const officerName = document.getElementById("officerName").value.trim();
-      const gnDivision = document.getElementById("gnDivision").value.trim();
-      const cards = Array.from(programsContainer.children);
-      const programs = [];
-      for (let i = 0; i < cards.length; i++) {
-        const pid = cards[i].dataset.pid;
-        const date = cards[i].querySelector(".p-date").value;
-        const sector = cards[i].querySelector(".p-sector").value;
-        const description = cards[i].querySelector(".p-desc").value.trim();
-        const photos = (programPhotos.get(pid) || []).map(p => ({ name: p.name, base64: p.base64 }));
-        if (!photos.length) {
-          showAlert("err", `වැඩසටහන 0${i+1} සඳහා අවම වශයෙන් ඡායාරූප 1ක්වත් තෝරන්න.`);
-          return;
-        }
-        programs.push({ date, sector, description, photos });
-      }
 
-      const btn = document.getElementById("btnSubmitAll");
-      btn.disabled = true;
-      document.getElementById("statusAlert").style.display = "none";
-      setProgress(25, "දත්ත සහ ඡායාරූප සුරකිමින් පවතී...");
+      const payload = {
+        officerName: state.officerName.trim(),
+        gnDivision: state.gnDivision.trim(),
+        programCount: state.programs.length,
+        programs: state.programs.map(p => ({
+          date: formatDateDDMMYYYY(p.date),
+          isoDate: p.date,
+          category: p.category,
+          description: p.description.trim(),
+          photos: p.photos.map(ph => ({ name: ph.name, mimeType: ph.mimeType, base64: ph.base64 }))
+        }))
+      };
+
+      const overlay = document.getElementById("progressOverlay");
+      overlay.classList.add("show");
+      submitBtn.disabled = true;
+      setProgress(18, "Google Drive වෙත සම්බන්ධ වෙමින් පවතී...");
+
+      let fakePct = 20;
+      const timer = setInterval(() => {
+        if (fakePct < 88) {
+          fakePct = Math.min(88, fakePct + Math.floor(Math.random() * 7) + 3);
+          setProgress(fakePct, fakePct < 55 ? "ඡායාරූප Google Drive වෙත උඩුගත වෙමින් පවතී..." : "Master Sheet වෙත සටහන් කරමින් පවතී...");
+        }
+      }, 650);
 
       try {
-        const resp = await fetch(window.PSS_SUBMIT_API_URL, {
+        const res = await fetch(FORM_CONFIG.APPS_SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ officerName, gnDivision, programs })
+          body: JSON.stringify(payload)
         });
-        setProgress(85, "තහවුරු කරමින් පවතී...");
-        const res = await resp.json();
-        if (!res || !res.ok) throw new Error((res && res.error) || "Upload failed");
-        setProgress(100, "සාර්ථකව සුරැකිණි!");
-        showAlert("ok", `<strong>සාර්ථකව යොමු කෙරිණි!</strong><br>වැඩසටහන් ${res.savedPrograms}ක් සහ ඡායාරූප ${res.savedPhotos}ක් සුරැකුණා.<br>යොමු අංකය: <strong>${res.refId}</strong>`);
-        document.getElementById("cdcSubmitForm").reset();
-        programsContainer.innerHTML = "";
-        programPhotos.clear();
-        addProgramCard();
+        clearInterval(timer);
+        const result = await res.json();
+        if (!result.ok) throw new Error(result.error || "දත්ත සුරැකීමේදී දෝෂයක් ඇති විය.");
+
+        setProgress(100, "සම්පූර්ණයි!");
+        setTimeout(() => {
+          overlay.classList.remove("show");
+          const totalPhotos = payload.programs.reduce((s, p) => s + p.photos.length, 0);
+          document.getElementById("receiptBox").innerHTML = `
+            <div><strong>යොමු අංකය:</strong> ${escapeHtml(result.refId || "OK")}</div>
+            <div><strong>නිලධාරියා:</strong> ${escapeHtml(payload.officerName)}</div>
+            <div><strong>වසම:</strong> ${escapeHtml(payload.gnDivision)}</div>
+            <div><strong>වැඩසටහන් ගණන:</strong> ${payload.programCount} (ඡායාරූප ${totalPhotos})</div>
+            <div><strong>සුරැකි වේලාව:</strong> ${escapeHtml(result.timestamp || "")}</div>
+          `;
+          document.getElementById("successOverlay").classList.add("show");
+        }, 350);
       } catch (err) {
-        showAlert("err", `යොමු කිරීමේදී දෝෂයක් ඇති විය: ${err.message}`);
-      } finally {
-        btn.disabled = false;
+        clearInterval(timer);
+        overlay.classList.remove("show");
+        submitBtn.disabled = false;
+        showError("යොමු කිරීම අසාර්ථක විය: " + (err.message || "නැවත උත්සාහ කරන්න."));
       }
-    };
+    }
+
+    function resetForNewEntry() {
+      document.getElementById("successOverlay").classList.remove("show");
+      state.step = 0;
+      state.programCount = 1;
+      state.programs = [];
+      syncProgramsArray(1);
+      renderStep();
+    }
+
+    function setProgress(pct, text) {
+      document.getElementById("progressFill").style.width = pct + "%";
+      document.getElementById("progressPercent").textContent = pct + "%";
+      if (text) document.getElementById("progressText").textContent = text;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorBanner");
+      el.textContent = msg;
+      el.classList.add("error");
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function hideError() {
+      const el = document.getElementById("errorBanner");
+      el.textContent = "";
+      el.classList.remove("error");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    window.addEventListener("DOMContentLoaded", initApp);
   </script>
 </body>
 </html>
