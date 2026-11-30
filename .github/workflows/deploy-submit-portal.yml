@@ -27,7 +27,7 @@ jobs:
           if m:
               prefix, body, suffix = m.group(1), m.group(2), m.group(3)
               data = json.loads(body)
-              bad_ids = {"ACT-2026-0495", "ACT-2026-0496"}
+              bad_ids = {"ACT-2026-0495", "ACT-2026-0496", "ACT-2026-0497", "ACT-2026-0498"}
               all_acts = [a for a in data.get("activities", []) if a.get("id") not in bad_ids]
               data["activities"] = all_acts
               total_acts = len(all_acts)
