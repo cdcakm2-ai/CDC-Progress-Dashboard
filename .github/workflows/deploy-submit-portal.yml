@@ -11,103 +11,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Clean js/data.js to exact 490 and fix index.html all-tab sync
+      - name: Force fresh js/data.js load on every visit (no stale phone cache)
         run: |
           python3 - << 'PYEOF'
-          import re, json, time
-          from datetime import datetime
+          import re
           from pathlib import Path
 
-          SINHALA_MONTHS = {1:"ජනවාරි",2:"පෙබරවාරි",3:"මාර්තු",4:"අප්‍රේල්",5:"මැයි",6:"ජූනි",7:"ජූලි",8:"අගෝස්තු",9:"සැප්තැම්බර්",10:"ඔක්තෝම්බර්",11:"නොවැම්බර්",12:"දෙසැම්බර්"}
-
-          # 1. Clean the 2 accidental old-sheet rows (ACT-2026-0495 & ACT-2026-0496) and sync ALL stats (including overview!)
-          js_path = Path("js/data.js")
-          raw_js = js_path.read_text(encoding="utf-8")
-          m = re.search(r'(window\.PSS_DATA\s*=\s*)(\{.*\})(;[\s\S]*)$', raw_js, re.S)
-          if m:
-              prefix, body, suffix = m.group(1), m.group(2), m.group(3)
-              data = json.loads(body)
-              bad_ids = {"ACT-2026-0495", "ACT-2026-0496", "ACT-2026-0497", "ACT-2026-0498"}
-              all_acts = [a for a in data.get("activities", []) if a.get("id") not in bad_ids]
-              data["activities"] = all_acts
-              total_acts = len(all_acts)
-              unique_days = len({a.get("date") for a in all_acts if a.get("date")})
-              total_photos = sum(len(a.get("photos", [])) for a in all_acts)
-              active_gns = len({a.get("gnDivision") for a in all_acts if a.get("gnDivision")})
-              stats_patch = {
-                  "totalActivities": total_acts, "completedActivities": total_acts,
-                  "activeDays": unique_days, "totalActiveDays": unique_days,
-                  "totalPhotographs": total_photos, "uniqueDrivePhotos": total_photos, "totalPhotos": total_photos,
-                  "activeGNCount": active_gns, "reportingGNs": active_gns, "reportingGns": active_gns,
-                  "lastAuditDate": datetime.utcnow().strftime("%Y-%m-%d"),
-              }
-              data.setdefault("summary", {}).update(stats_patch)
-              data.setdefault("overview", {}).update(stats_patch)
-              data["photoGallery"] = [p for p in data.get("photoGallery", []) if p.get("activityId") not in bad_ids]
-              cat_counts = {}
-              for a in all_acts:
-                  c = a.get("categoryNameSi") or a.get("sector") or "ප්‍රජා දැනුවත් කිරීම්"
-                  cat_counts[c] = cat_counts.get(c, 0) + 1
-              for key in ("categories", "analyticalCategories"):
-                  for cobj in data.get(key, []):
-                      cnt = cat_counts.get(cobj.get("nameSi"), 0)
-                      pct = round((cnt / total_acts) * 100, 1) if total_acts else 0
-                      cobj.update({"count": cnt, "total": cnt, "pct": pct, "percentage": pct, "share": pct})
-              by_month = {}
-              for a in all_acts:
-                  ym = str(a.get("month") or a.get("date", "")[:7])
-                  if ym:
-                      by_month.setdefault(ym, []).append(a)
-              mstats, cum, prev_cnt = [], 0, None
-              for ym in sorted(by_month.keys()):
-                  m_acts = by_month[ym]
-                  cnt = len(m_acts)
-                  cum += cnt
-                  y_str, m_str = ym.split("-")
-                  ms = f"{y_str} {SINHALA_MONTHS.get(int(m_str), '')}".strip()
-                  m_days = len({x.get("date") for x in m_acts if x.get("date")})
-                  m_gns = len({x.get("gnDivision") for x in m_acts if x.get("gnDivision")})
-                  m_photos = sum(len(x.get("photos", [])) for x in m_acts)
-                  mom = (cnt - prev_cnt) if prev_cnt is not None else None
-                  mom_pct = round(((cnt - prev_cnt) / prev_cnt) * 100, 1) if (prev_cnt and prev_cnt > 0) else None
-                  prev_cnt = cnt
-                  mstats.append({
-                      "month": ym, "yearMonth": ym, "monthKey": ym, "monthName": ms, "monthSi": ms,
-                      "nameSi": ms, "label": ms, "sinhalaMonth": SINHALA_MONTHS.get(int(m_str), ""),
-                      "count": cnt, "totalActivities": cnt, "totalProjects": cnt, "activities": cnt,
-                      "completed": cnt, "ongoing": 0, "activeDays": m_days, "photos": m_photos,
-                      "divisions": m_gns, "divisionsCount": m_gns, "gnCount": m_gns,
-                      "reportedDivisions": m_gns, "reportingDivisions": m_gns, "reportingGns": m_gns,
-                      "activeGNCount": m_gns, "cumulative": cum, "cumulativeCount": cum,
-                      "cumulativeTotal": cum, "cumulativeActivities": cum,
-                      "status": "100% සම්පූර්ණයි", "mom": mom, "momChange": mom, "momChangePct": mom_pct,
-                  })
-              data["monthlyStats"] = data["monthlySummary"] = data["monthlyProgress"] = mstats
-              gn_by_name = {}
-              for a in all_acts:
-                  gn_by_name.setdefault(a.get("gnDivision"), []).append(a)
-              for g in data.get("gnDivisions", []):
-                  g_acts = gn_by_name.get(g.get("nameSi"), [])
-                  g_cnt = len(g_acts)
-                  g_days = len({x.get("date") for x in g_acts if x.get("date")})
-                  g_photos = sum(len(x.get("photos", [])) for x in g_acts)
-                  g.update({"activityCount": g_cnt, "totalProjects": g_cnt, "completedCount": g_cnt, "completed": g_cnt, "activeDays": g_days, "photoCount": g_photos, "photos": g_photos, "totalPhotos": g_photos})
-                  if g_acts:
-                      g["lastReportDate"] = max(str(x.get("date", "")) for x in g_acts)
-              js_path.write_text(prefix + json.dumps(data, ensure_ascii=False, indent=2) + suffix, encoding="utf-8")
-              Path("data_version.json").write_text(json.dumps({"version": int(time.time()), "lastSync": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"), "totalActivities": total_acts, "totalPhotos": total_photos, "status": "synced_exact_v11_7"}, indent=2), encoding="utf-8")
-
-          # 2. Update index.html: remove language button, keep Refresh button, and add live all-tab stat hydrator
-          i_path = Path("index.html")
-          idx = i_path.read_text(encoding="utf-8")
-          idx = re.sub(r'\s*<button[^>]*id="topbarLangToggle"[^>]*>.*?</button>\s*', '\n          ', idx, flags=re.S)
-          hydrator_js = '''<script id="cdc-topbar-util-js">(function(){function syncAllTabs(){const d=window.PSS_DATA||window.CDC_DATA;if(!d||!Array.isArray(d.activities))return;const total=d.activities.length;const days=new Set(d.activities.map(a=>a.date).filter(Boolean)).size;const ms=Array.isArray(d.monthlyStats)&&d.monthlyStats.length?d.monthlyStats:[];const lastM=ms.length?ms[ms.length-1]:null;const firstM=ms.length?ms[0]:null;const setTxt=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};setTxt("sideActivitiesBadge",String(total));setTxt("hpCompletedCount",total+" වැඩසටහන්");setTxt("kpiTotalActivities",String(total));setTxt("anKpiTotalActs",String(total));setTxt("anMomFooterTotal",String(total));setTxt("anDeepdiveCompletedText","වැඩසටහන් "+total+" ම ක්ෂේත්‍ර මට්ටමින් සම්පූර්ණයි");const execEl=document.getElementById("anExecSummaryDailyText");if(execEl){const avg=(days?(total/days).toFixed(2):"0");execEl.textContent="දින "+days+" ක් පුරා වැඩසටහන් "+total+" ක් පවත්වා ඇති අතර සාමාන්‍යයක් ලෙස එක් සක්‍රිය දිනයකදී වැඩසටහන් "+avg+" ක් ක්‍රියාත්මක වී ඇත.";}if(firstM&&lastM){const range=(firstM.monthSi||firstM.monthName)+" – "+(lastM.monthSi||lastM.monthName);document.querySelectorAll(".dynamic-period-range").forEach(el=>el.textContent=range);document.querySelectorAll(".dynamic-month-count").forEach(el=>el.textContent="මාස "+ms.length);setTxt("anMomCurrLabel",(lastM.sinhalaMonth||"")+" "+(lastM.month||"").slice(0,4)+" (වත්මන් මාසය)");}const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false);let n;while((n=w.nextNode())){if(!n.nodeValue)continue;if(n.nodeValue.includes("(488)"))n.nodeValue=n.nodeValue.replace("(488)","("+total+")");if(n.nodeValue.includes("වැඩසටහන් 488 දක්වා"))n.nodeValue=n.nodeValue.replace("වැඩසටහන් 488 දක්වා","වැඩසටහන් "+total+" දක්වා");if(n.nodeValue.trim()==="488 වැඩසටහන්")n.nodeValue=n.nodeValue.replace("488 වැඩසටහන්",total+" වැඩසටහන්");}}document.addEventListener("DOMContentLoaded",function(){const rBtn=document.getElementById("topbarRefreshBtn");if(rBtn){rBtn.addEventListener("click",function(){rBtn.classList.add("spinning");const base=window.location.origin+window.location.pathname;window.location.replace(base+"?refresh="+Date.now()+window.location.hash);});}syncAllTabs();setTimeout(syncAllTabs,600);setTimeout(syncAllTabs,1800);});})();</script>'''
-          idx = re.sub(r'<script id="cdc-topbar-util-js">.*?</script>', hydrator_js, idx, flags=re.S)
-          i_path.write_text(idx, encoding="utf-8")
+          p = Path("index.html")
+          idx = p.read_text(encoding="utf-8")
+          idx = re.sub(
+              r'<script src="js/data\.js[^"]*"></script>',
+              '<script>document.write(\'<script src="js/data.js?v=\' + Date.now() + \'"><\\/script>\');</script>',
+              idx
+          )
+          p.write_text(idx, encoding="utf-8")
           PYEOF
-      - name: Commit and push updated data and index.html
+      - name: Commit and push index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add js/data.js data_version.json index.html
-          git diff --cached --quiet || (git commit -m "Fix exact 490 count, remove language button, and sync all tabs dynamically" && git push)
+          git add index.html
+          git diff --cached --quiet || (git commit -m "Always cache-bust js/data.js so phones load latest data" && git push)
