@@ -11,24 +11,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Force fresh js/data.js load on every visit (no stale phone cache)
+      - name: Preserve scroll position when adding or deleting photos in submit.html
         run: |
           python3 - << 'PYEOF'
-          import re
           from pathlib import Path
 
-          p = Path("index.html")
-          idx = p.read_text(encoding="utf-8")
-          idx = re.sub(
-              r'<script src="js/data\.js[^"]*"></script>',
-              '<script>document.write(\'<script src="js/data.js?v=\' + Date.now() + \'"><\\/script>\');</script>',
-              idx
+          p = Path("submit.html")
+          html = p.read_text(encoding="utf-8")
+          html = html.replace(
+              'function renderStep() {\n      hideError();',
+              'function renderStep(keepScroll) {\n      const prevY = window.scrollY;\n      hideError();'
           )
-          p.write_text(idx, encoding="utf-8")
+          html = html.replace(
+              'window.scrollTo({ top: 0, behavior: "smooth" });',
+              'if (keepScroll) { window.scrollTo(0, prevY); } else { window.scrollTo({ top: 0, behavior: "smooth" }); }'
+          )
+          html = html.replace(
+              '          }\n        }\n        renderStep();\n      });',
+              '          }\n        }\n        renderStep(true);\n      });'
+          )
+          html = html.replace(
+              'prog.photos.splice(pIdx, 1);\n          renderStep();',
+              'prog.photos.splice(pIdx, 1);\n          renderStep(true);'
+          )
+          p.write_text(html, encoding="utf-8")
           PYEOF
-      - name: Commit and push index.html
+      - name: Commit and push submit.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          git diff --cached --quiet || (git commit -m "Always cache-bust js/data.js so phones load latest data" && git push)
+          git add submit.html
+          git diff --cached --quiet || (git commit -m "Preserve scroll position on photo upload/delete in submit.html" && git push)
