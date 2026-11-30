@@ -735,7 +735,6 @@
 
         <div class="field">
           <label for="gnDivision">ග්‍රාම නිලධාරී වසම <span class="req">*</span></label>
-          <input type="text" id="gnSearch" class="gn-search-input" value="${escapeHtml(state.gnSearch)}" placeholder="🔍 වසමේ අංකය හෝ නම ටයිප් කර සොයන්න..." autocomplete="off" />
           <select id="gnDivision"></select>
         </div>
 
@@ -771,13 +770,9 @@
         if (state.gnDivision && filtered.includes(state.gnDivision)) sel.value = state.gnDivision;
       };
 
-      populateGn(state.gnSearch);
+      populateGn("");
 
       card.querySelector("#officerName").addEventListener("input", e => state.officerName = e.target.value);
-      card.querySelector("#gnSearch").addEventListener("input", e => {
-        state.gnSearch = e.target.value.trim();
-        populateGn(state.gnSearch);
-      });
       card.querySelector("#gnDivision").addEventListener("change", e => state.gnDivision = e.target.value);
 
       const setCount = (val) => {
