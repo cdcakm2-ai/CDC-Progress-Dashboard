@@ -11,29 +11,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Block future dates in submit.html
+      - name: Reset all form fields cleanly after submit
         run: |
           python3 - << 'PYEOF'
+          import re
           from pathlib import Path
 
           p = Path("submit.html")
           html = p.read_text(encoding="utf-8")
-          if 'function getTodayLocalIso()' not in html:
-              helper = 'function getTodayLocalIso() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }\n\n    function syncProgramsArray('
-              html = html.replace('function syncProgramsArray(', helper, 1)
+          new_reset = '''function resetForNewEntry() {
+      document.getElementById("successOverlay").classList.remove("show");
+      try {
+        sessionStorage.removeItem("cdc_draft_v3");
+        localStorage.removeItem("cdc_officer_name");
+        localStorage.removeItem("cdc_officer_gn");
+      } catch (e) {}
+      state.step = 0;
+      state.officerName = "";
+      state.gnDivision = "";
+      state.gnSearch = "";
+      state.programCount = 1;
+      state.programs = [];
+      syncProgramsArray(1);
+      renderStep();
+    }'''
+          html = re.sub(r'function resetForNewEntry\(\)\s*\{.*?renderStep\(\);\s*\}', new_reset, html, flags=re.S)
           html = html.replace(
-              'const todayIso = new Date().toISOString().slice(0, 10);',
-              'const todayIso = getTodayLocalIso();'
+              'try { sessionStorage.removeItem("cdc_draft_v3"); } catch(e) {}',
+              'try { sessionStorage.removeItem("cdc_draft_v3"); localStorage.removeItem("cdc_officer_name"); localStorage.removeItem("cdc_officer_gn"); } catch(e) {}'
           )
-          html = html.replace(
-              '<input type="date" id="progDate" value="${prog.date}" />',
-              '<input type="date" id="progDate" max="${getTodayLocalIso()}" value="${prog.date}" />'
-          )
-          if 'ඉදිරි දිනයක් තෝරාගත නොහැක' not in html:
-              html = html.replace(
-                  'if (!prog.date) { showError("කරුණාකර වැඩසටහන පැවැත්වූ දිනය තෝරන්න."); return false; }',
-                  'if (!prog.date) { showError("කරුණාකර වැඩසටහන පැවැත්වූ දිනය තෝරන්න."); return false; }\n        if (prog.date > getTodayLocalIso()) { showError("ඉදිරි දිනයක් තෝරාගත නොහැක. කරුණාකර අද හෝ ඊට පෙර වැඩසටහන පැවැත්වූ දිනය තෝරන්න."); return false; }'
-              )
           p.write_text(html, encoding="utf-8")
           PYEOF
       - name: Commit and push submit.html
@@ -41,4 +47,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add submit.html
-          git diff --cached --quiet || (git commit -m "Block future dates in submit.html" && git push)
+          git diff --cached --quiet || (git commit -m "Clear all fields for a fresh form after submit" && git push)
