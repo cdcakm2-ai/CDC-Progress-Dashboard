@@ -11,90 +11,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Patch submit.html and index.html
+      - name: Remove GN search box from submit.html
         run: |
           python3 - << 'PYEOF'
-          import re, json
+          import re
           from pathlib import Path
 
-          data_js = Path("js/data.js").read_text(encoding="utf-8")
-          m_gn = re.search(r'"gnDivisions"\s*:\s*(\[.*?\])\s*,\s*"', data_js, re.S)
-          gns = sorted(
-              [g["nameSi"].strip() for g in json.loads(m_gn.group(1))],
-              key=lambda s: (int(re.match(r'^(\d+)', s).group(1)) if re.match(r'^(\d+)', s) else 999, s)
-          )
-          cats = sorted(set(re.findall(r'"categorySi"\s*:\s*"([^"]+)"', data_js)))
-
-          s_path = Path("submit.html")
-          html = s_path.read_text(encoding="utf-8")
-          html = html.replace(" • ප්‍රජා ශක්ති", "")
-          html = html.replace("උදා: කේ.ජී.ජී. මහේෂා තුසිතා කුමාරි", "උදා: එම්. කේ. සුනිල්")
-          html = re.sub(r'const FALLBACK_CATEGORIES = \[.*?\];', 'const FALLBACK_CATEGORIES = ' + json.dumps(cats, ensure_ascii=False) + ';', html, flags=re.S)
-          html = re.sub(r'const FALLBACK_GN_DIVISIONS = \[.*?\];', 'const FALLBACK_GN_DIVISIONS = ' + json.dumps(gns, ensure_ascii=False) + ';', html, flags=re.S)
-          html = html.replace(
-              'const rows = Array.isArray(raw) ? raw : (raw.programs || raw.records || []);',
-              'if (Array.isArray(raw.gnDivisions)) raw.gnDivisions.forEach(g => { const n = (typeof g === "string" ? g : (g.nameSi || "")).trim(); if (n) gnSet.add(n); });\n        const rows = Array.isArray(raw) ? raw : (raw.activities || raw.programs || raw.records || []);'
-          )
-          html = html.replace(
-              'const c = (item.category || item.sector || item.field || item.kshethraya || "").toString().trim();',
-              'const c = (item.categorySi || item.category || item.sector || "").toString().trim();'
-          )
-          html = html.replace('if (gnSet.size < 20)', 'if (gnSet.size < 60)')
-          html = html.replace('allCategories = catSet.size >= 5', 'allCategories = catSet.size === 10')
-          html = html.replace("පැහැදිලි හා ගුණාත්මක ඡායාරූප 4ක් පමණක් උඩුගත කරන්න.", "පැහැදිලි හා ගුණාත්මක ඡායාරූප 4ක් උඩුගත කරන්න.")
-          html = html.replace("📷 ඡායාරූප තෝරන්න (", "📷 ඡායාරූප 4ක් උඩුගත කරන්න (")
-          html = html.replace("කරුණාකර අවම වශයෙන් ඡායාරූප 1ක්වත් උඩුගත කරන්න.", "කරුණාකර වැඩසටහනේ ඡායාරූප උඩුගත කරන්න.")
-          html = html.replace(
-              'if (state.programs.length > count) {\n        state.programs = state.programs.slice(0, count);\n      }',
-              '// Keep entered programs in memory when navigating back'
-          )
-          html = html.replace(
-              'card.querySelector("#progDate").addEventListener("change", e => prog.date = e.target.value);',
-              'const saveNow = () => { try { sessionStorage.setItem("cdc_draft_v3", JSON.stringify(state)); } catch(e) { try { sessionStorage.setItem("cdc_draft_v3", JSON.stringify({...state, programs: state.programs.map(p => ({date:p.date,category:p.category,description:p.description,photos:[]}))})); } catch(_){} } };\n      card.querySelector("#progDate").addEventListener("input", e => { prog.date = e.target.value; saveNow(); });\n      card.querySelector("#progDate").addEventListener("change", e => { prog.date = e.target.value; saveNow(); });'
-          )
-          html = html.replace(
-              'card.querySelector("#progCategory").addEventListener("change", e => prog.category = e.target.value);',
-              'card.querySelector("#progCategory").addEventListener("change", e => { prog.category = e.target.value; saveNow(); });'
-          )
-          html = html.replace(
-              'card.querySelector("#progDesc").addEventListener("input", e => prog.description = e.target.value);',
-              'card.querySelector("#progDesc").addEventListener("input", e => { prog.description = e.target.value; saveNow(); });'
-          )
-          html = html.replace(
-              'card.querySelector("#prevBtn").addEventListener("click", () => {\n        state.step--;\n        renderStep();\n      });',
-              'card.querySelector("#prevBtn").addEventListener("click", () => {\n        prog.date = card.querySelector("#progDate").value;\n        prog.category = card.querySelector("#progCategory").value;\n        prog.description = card.querySelector("#progDesc").value;\n        saveNow();\n        state.step--;\n        renderStep();\n      });'
-          )
-          html = html.replace(
-              'programs: state.programs.map(',
-              'programs: state.programs.slice(0, state.programCount).map('
-          )
-          html = html.replace(
-              'syncProgramsArray(state.programCount);\n      renderStep();',
-              'try { const d = JSON.parse(sessionStorage.getItem("cdc_draft_v3") || "null"); if (d) { if (d.officerName) state.officerName = d.officerName; if (d.gnDivision && allGnList.includes(d.gnDivision)) state.gnDivision = d.gnDivision; if (d.programCount >= 1) state.programCount = d.programCount; if (Array.isArray(d.programs) && d.programs.length) state.programs = d.programs; } } catch(e) {}\n      syncProgramsArray(state.programCount);\n      renderStep();'
-          )
-          html = html.replace(
-              'document.getElementById("successOverlay").classList.add("show");',
-              'try { sessionStorage.removeItem("cdc_draft_v3"); } catch(e) {}\n          document.getElementById("successOverlay").classList.add("show");'
-          )
-          if 'cdc-mobile-v3' not in html:
-              mcss = '<style id="cdc-mobile-v3">html,body{max-width:100%;overflow-x:hidden}@media(max-width:640px){body{padding:10px 8px 36px}.hero-header,.section-card{padding:16px 14px}.hero-title{font-size:18px;line-height:1.35}.nav-bar-mini{flex-direction:column;align-items:stretch;gap:8px}.back-link,.status-pill{text-align:center;justify-content:center;width:100%}.field-grid{grid-template-columns:1fr!important;gap:12px}input,select,textarea{font-size:16px!important;padding:12px!important}.count-row{flex-direction:column;align-items:stretch;gap:10px}.count-input{width:100%!important;text-align:center}.quick-pill{flex:1 1 22%;min-height:40px}.photo-grid{grid-template-columns:repeat(2,1fr)!important;gap:10px}.photo-del{width:32px!important;height:32px!important;font-size:18px!important}.photo-upload-btn,.btn-secondary,.btn-primary{width:100%;min-height:48px;font-size:15px}.wizard-nav{flex-direction:column-reverse;gap:10px}}</style>\n</head>'
-              html = html.replace('</head>', mcss, 1)
-          s_path.write_text(html, encoding="utf-8")
-
-          i_path = Path("index.html")
-          idx = i_path.read_text(encoding="utf-8")
-          if 'href="submit.html"' not in idx:
-              anchor = '<button class="btn-glass" data-nav-target="divisions">\n                    <i class="bi bi-diagram-3"></i> වසම් ප්‍රගති සැසඳීම\n                  </button>'
-              btn = '\n                  <a href="submit.html" class="btn-submit-portal" style="display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;padding:0.75rem 1.35rem;border-radius:12px;background:linear-gradient(135deg,#10B981,#059669);color:#FFFFFF;font-weight:700;font-size:0.92rem;text-decoration:none;border:1px solid rgba(52,211,153,0.45);box-shadow:0 8px 20px rgba(16,185,129,0.28);">\n                    <i class="bi bi-plus-circle-fill"></i> නව වැඩසටහන් ඇතුළත් කරන්න\n                  </a>'
-              if anchor in idx:
-                  idx = idx.replace(anchor, anchor + btn, 1)
-          if 'btn-submit-portal-mobile-css' not in idx:
-              idx = idx.replace('</head>', '<style id="btn-submit-portal-mobile-css">.hero-actions{flex-wrap:wrap!important}@media(max-width:640px){.hero-actions .btn-submit-portal,.hero-actions button{width:100%;justify-content:center}}</style>\n</head>', 1)
-          i_path.write_text(idx, encoding="utf-8")
+          p = Path("submit.html")
+          html = p.read_text(encoding="utf-8")
+          html = re.sub(r'\s*<input[^>]*id="gnSearch"[^>]*/>\s*', '\n          ', html)
+          html = re.sub(r'\s*card\.querySelector\("#gnSearch"\)\.addEventListener\("input",\s*e\s*=>\s*\{.*?\}\);\s*', '\n      ', html, flags=re.S)
+          html = html.replace('populateGn(state.gnSearch);', 'populateGn("");')
+          p.write_text(html, encoding="utf-8")
           PYEOF
-      - name: Commit and push updated files
+      - name: Commit and push submit.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add submit.html index.html
-          git diff --cached --quiet || (git commit -m "Update submit.html v3 and add Overview portal button in index.html" && git push)
+          git add submit.html
+          git diff --cached --quiet || (git commit -m "Remove GN search input from submit.html" && git push)
