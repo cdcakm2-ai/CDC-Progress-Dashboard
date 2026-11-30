@@ -682,8 +682,10 @@
       document.getElementById("newEntryBtn").addEventListener("click", resetForNewEntry);
     }
 
+    function getTodayLocalIso() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
     function syncProgramsArray(count) {
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = getTodayLocalIso();
       while (state.programs.length < count) {
         state.programs.push({ date: todayIso, category: "", description: "", photos: [] });
       }
@@ -825,7 +827,7 @@
         <div class="field-grid">
           <div class="field">
             <label for="progDate">වැඩසටහන පැවැත්වූ දිනය <span class="req">*</span></label>
-            <input type="date" id="progDate" value="${prog.date}" />
+            <input type="date" id="progDate" max="${getTodayLocalIso()}" value="${prog.date}" />
           </div>
 
           <div class="field">
@@ -925,6 +927,7 @@
 
       const validateCurrent = () => {
         if (!prog.date) { showError("කරුණාකර වැඩසටහන පැවැත්වූ දිනය තෝරන්න."); return false; }
+        if (prog.date > getTodayLocalIso()) { showError("ඉදිරි දිනයක් තෝරාගත නොහැක. කරුණාකර අද හෝ ඊට පෙර වැඩසටහන පැවැත්වූ දිනය තෝරන්න."); return false; }
         if (!prog.category) { showError("කරුණාකර වැඩසටහන අයත් වන ක්ෂේත්‍රය තෝරන්න."); return false; }
         if (!prog.description || prog.description.trim().length < 5) {
           showError("කරුණාකර වැඩසටහන පිළිබඳ කෙටි විස්තරයක් ඇතුළත් කරන්න.");
