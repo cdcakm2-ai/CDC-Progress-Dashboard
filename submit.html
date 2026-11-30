@@ -539,6 +539,7 @@
       color: var(--text-muted);
     }
   </style>
+<style id="cdc-mobile-v3">html,body{max-width:100%;overflow-x:hidden}@media(max-width:640px){body{padding:10px 8px 36px}.hero-header,.section-card{padding:16px 14px}.hero-title{font-size:18px;line-height:1.35}.nav-bar-mini{flex-direction:column;align-items:stretch;gap:8px}.back-link,.status-pill{text-align:center;justify-content:center;width:100%}.field-grid{grid-template-columns:1fr!important;gap:12px}input,select,textarea{font-size:16px!important;padding:12px!important}.count-row{flex-direction:column;align-items:stretch;gap:10px}.count-input{width:100%!important;text-align:center}.quick-pill{flex:1 1 22%;min-height:40px}.photo-grid{grid-template-columns:repeat(2,1fr)!important;gap:10px}.photo-del{width:32px!important;height:32px!important;font-size:18px!important}.photo-upload-btn,.btn-secondary,.btn-primary{width:100%;min-height:48px;font-size:15px}.wizard-nav{flex-direction:column-reverse;gap:10px}}</style>
 </head>
 <body>
   <div class="page-wrap">
@@ -548,7 +549,7 @@
           <img src="assets/sri-lanka-emblem.png" alt="ශ්‍රී ලංකා රාජ්‍ය ලාංඡනය" onerror="this.style.display='none';this.parentElement.textContent='🇱🇰';" />
         </div>
         <div>
-          <div class="hero-kicker">අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය • ප්‍රජා ශක්ති</div>
+          <div class="hero-kicker">අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</div>
           <h1 class="hero-title">ප්‍රජා සංවර්ධන සභා මාසික වැඩසටහන් වාර්තා කිරීම</h1>
         </div>
       </div>
@@ -619,29 +620,9 @@
     };
 
     // Fallback 10 Categories (automatically synced with js/data.js categories when hosted on GitHub Pages)
-    const FALLBACK_CATEGORIES = [
-      "සෞඛ්‍ය හා පෝෂණ වැඩසටහන්",
-      "පරිසර සංරක්ෂණ හා පිරිසිදු කිරීමේ වැඩසටහන්",
-      "අධ්‍යාපන හා කුසලතා සංවර්ධන වැඩසටහන්",
-      "කෘෂිකර්ම හා ගෙවතු වගා වැඩසටහන්",
-      "ජීවනෝපාය හා ස්වයං රැකියා සංවර්ධන",
-      "සමාජ සුභසාධන හා ප්‍රජා සත්කාර",
-      "යටිතල පහසුකම් සංවර්ධන හා ශ්‍රමදාන",
-      "ආපදා කළමනාකරණ හා ආරක්ෂණ වැඩසටහන්",
-      "සංස්කෘතික, ආගමික හා ක්‍රීඩා වැඩසටහන්",
-      "ප්‍රජා දැනුවත් කිරීම්, රැස්වීම් හා වෙනත්"
-    ];
+    const FALLBACK_CATEGORIES = ["අධ්‍යාපන/ළමා/ක්‍රීඩා", "ආගමික හා සංස්කෘතික", "කෘෂිකාර්මික/ගෙවතු", "ඩෙංගු මර්ධන", "පරිසර හා ශ්‍රමදාන", "ප්‍රජා දැනුවත් කිරීම්", "යටිතල පහසුකම්", "සමාජ සුභසාධන", "ස්වයං රැකියා/ජීවනෝපාය", "සෞඛ්‍ය සායන"];
 
-    const FALLBACK_GN_DIVISIONS = [
-      "109/ඒ බදුන්ගොඩ", "109/බී බදුන්ගොඩ උතුර", "109/සී බදුන්ගොඩ දකුණ", "109/ඩී හියාරේ නැගෙනහිර",
-      "109/ඊ හියාරේ බටහිර", "109/එෆ් හියාරේ උතුර", "109/ජී හියාරේ දකුණ", "109/ඒච් බදුන්ගොඩ ජනපදය",
-      "110/ඒ පින්නදූව", "110/බී පින්නදූව උතුර", "110/සී පින්නදූව ජනපදය", "110/ඩී වලහන්දූව",
-      "111/ඒ වංචාවල", "111/බී වංචාවල උතුර", "111/සී වංචාවල දකුණ",
-      "112/ඒ අක්මීමන උතුර", "112/බී අක්මීමන දකුණ", "112/සී කිරින්ඳගොඩ", "112/ඩී මානවිල",
-      "113/ඒ නුගදූව", "113/බී ඉහළගොඩ", "114/ඒ කුරුඳුවත්ත", "115/ඒ පිලාන",
-      "116/ඒ ගොඩකන්ද", "117/ඒ මීපාවල", "118/ඒ තල්ගස්යාය", "119/ඒ කලේගාන",
-      "130/ඒ ඇත්තිලිගොඩ උතුර", "130/බී ඇත්තිලිගොඩ දකුණ", "152/සී නිවිතිපිටිගොඩ", "155/බී හල්ගස්මුල්ල"
-    ];
+    const FALLBACK_GN_DIVISIONS = ["109 /ඊ අඹගහවිල", "109 /ඩී අමල්ගම", "109 ඉහළගොඩ බටහිර", "109 බදුන්ගොඩ", "109/ එෆ් ඉහළගොඩ ජනපදය", "109/ ඒ ඉහළගොඩ නැගෙනහිර", "109/ ජී ඇටඹගස්මුල්ල", "109/ඒච් බදුන්ගොඩ ජනපදය", "109/බී ඉහළගොඩ දකුණ", "110 /ඒ පින්නදූව", "110 අංකොක්කාවල", "110/ බී වැලිකැටිය", "110/ සී පින්නදූව ජනපදය", "112 මානවිල", "112 යග්ගහ", "112 වලහන්දූව", "112/සී කිරින්දගොඩ", "113 /සී ආනන්ගොඩ", "113 බටදූව", "113/ ඒ බටදූව බටහිර", "113/බී නුගදූව", "118 /ඒ තල්ගස්යාය", "118 /සී අක්මීමන", "118 ගනේගොඩ", "118/ ඩී ගනේගොඩ බටහිර", "118/බී නියාගම", "130 /ඩී ජම්බුකැටිය", "130 ඒ/ ඇත්තිලිගොඩ උතුර", "130 කැරැන්විල ජනපදය", "130 හාලිවල", "130/ ඊ අම්බලන්වත්ත", "130/ සී හිනිදුම්ගොඩ", "133 /ඊ තල්පෙගොඩ", "133 /ඩී රත්කිඳගොඩ", "133 මැටරඹ", "133/ ඒ තල්පෙ උතුර", "133/ බී යටගම", "133/සී නාගහවත්ත", "134 කළහෙ", "134/ ඒ පනාගමුව", "134/ ඩී බඹරගොඩ", "134/ බී කදුරුදූව", "134/ සී අත්තරගොඩ", "134/ඊ වංචාවල", "135 ගල්ගමුව", "135 දිවුලාන", "135 පැදින්නෝරුව", "135 මැලෑගොඩ", "135 මීගොඩ", "135/ ඊ හඳුගොඩ", "152 /බී තලහිටියාව", "152 /සී නිවිතිපිටිගොඩ", "152 ඒ අමුකොටුව", "152 පිලාන", "155 /ඒ හියාරේ දකුණ", "155 /ඩී හියාරේ නැගෙනහිර", "155 හියාරේ උතුර", "155/ ඊ හියාරේ ඉහළ", "155/ ජී වැලිහේන", "155/ බී හල්ගස්මුල්ල", "155/ඒච් කඳහේන", "155/ඒෆ් කදුරුගස්හේන", "155/සී කැටැන්දොළ"];
 
     let allGnList = [];
     let allCategories = [];
@@ -669,10 +650,11 @@
       const catSet = new Set();
       try {
         const raw = window.CDC_DATA || window.cdcData || window.PROGRAMS_DATA || [];
-        const rows = Array.isArray(raw) ? raw : (raw.programs || raw.records || []);
+        if (Array.isArray(raw.gnDivisions)) raw.gnDivisions.forEach(g => { const n = (typeof g === "string" ? g : (g.nameSi || "")).trim(); if (n) gnSet.add(n); });
+        const rows = Array.isArray(raw) ? raw : (raw.activities || raw.programs || raw.records || []);
         rows.forEach(item => {
           const g = (item.gn || item.gnDivision || item.wasama || "").toString().trim();
-          const c = (item.category || item.sector || item.field || item.kshethraya || "").toString().trim();
+          const c = (item.categorySi || item.category || item.sector || "").toString().trim();
           if (g) gnSet.add(g);
           if (c) catSet.add(c);
         });
@@ -680,10 +662,10 @@
         if (Array.isArray(window.CATEGORIES)) window.CATEGORIES.forEach(c => c && catSet.add(String(c).trim()));
       } catch (e) {}
 
-      if (gnSet.size < 20) FALLBACK_GN_DIVISIONS.forEach(g => gnSet.add(g));
+      if (gnSet.size < 60) FALLBACK_GN_DIVISIONS.forEach(g => gnSet.add(g));
       allGnList = Array.from(gnSet).sort((a, b) => a.localeCompare(b, "si", { numeric: true }));
 
-      allCategories = catSet.size >= 5
+      allCategories = catSet.size === 10
         ? Array.from(catSet).sort((a, b) => a.localeCompare(b, "si"))
         : FALLBACK_CATEGORIES.slice();
 
@@ -692,6 +674,7 @@
       const savedGn = localStorage.getItem("cdc_officer_gn") || "";
       if (savedGn && allGnList.includes(savedGn)) state.gnDivision = savedGn;
 
+      try { const d = JSON.parse(sessionStorage.getItem("cdc_draft_v3") || "null"); if (d) { if (d.officerName) state.officerName = d.officerName; if (d.gnDivision && allGnList.includes(d.gnDivision)) state.gnDivision = d.gnDivision; if (d.programCount >= 1) state.programCount = d.programCount; if (Array.isArray(d.programs) && d.programs.length) state.programs = d.programs; } } catch(e) {}
       syncProgramsArray(state.programCount);
       renderStep();
 
@@ -703,9 +686,7 @@
       while (state.programs.length < count) {
         state.programs.push({ date: todayIso, category: "", description: "", photos: [] });
       }
-      if (state.programs.length > count) {
-        state.programs = state.programs.slice(0, count);
-      }
+      // Keep entered programs in memory when navigating back
     }
 
     function updateStepper() {
@@ -748,7 +729,7 @@
 
         <div class="field">
           <label for="officerName">නිලධාරියාගේ නම <span class="req">*</span></label>
-          <input type="text" id="officerName" value="${escapeHtml(state.officerName)}" placeholder="උදා: කේ.ජී.ජී. මහේෂා තුසිතා කුමාරි" />
+          <input type="text" id="officerName" value="${escapeHtml(state.officerName)}" placeholder="උදා: එම්. කේ. සුනිල්" />
           <span class="hint">ප්‍රජා සවිබල ගැන්වීමේ නිලධාරියාගේ නම</span>
         </div>
 
@@ -867,11 +848,11 @@
 
         <div class="field">
           <label>${num}. ඡායාරූප <span class="req">*</span></label>
-          <span class="hint">පැහැදිලි හා ගුණාත්මක ඡායාරූප 4ක් පමණක් උඩුගත කරන්න.</span>
+          <span class="hint">පැහැදිලි හා ගුණාත්මක ඡායාරූප 4ක් උඩුගත කරන්න.</span>
           <div class="photo-box">
             <input type="file" id="progFiles" accept="image/*" multiple style="display:none;" />
             <button type="button" id="pickPhotosBtn" class="photo-upload-btn">
-              📷 ඡායාරූප තෝරන්න (${prog.photos.length}/${FORM_CONFIG.MAX_PHOTOS_PER_PROGRAM})
+              📷 ඡායාරූප 4ක් උඩුගත කරන්න (${prog.photos.length}/${FORM_CONFIG.MAX_PHOTOS_PER_PROGRAM})
             </button>
             <div class="photo-grid" id="photoGrid"></div>
           </div>
@@ -888,9 +869,11 @@
 
       container.appendChild(card);
 
-      card.querySelector("#progDate").addEventListener("change", e => prog.date = e.target.value);
-      card.querySelector("#progCategory").addEventListener("change", e => prog.category = e.target.value);
-      card.querySelector("#progDesc").addEventListener("input", e => prog.description = e.target.value);
+      const saveNow = () => { try { sessionStorage.setItem("cdc_draft_v3", JSON.stringify(state)); } catch(e) { try { sessionStorage.setItem("cdc_draft_v3", JSON.stringify({...state, programs: state.programs.slice(0, state.programCount).map(p => ({date:p.date,category:p.category,description:p.description,photos:[]}))})); } catch(_){} } };
+      card.querySelector("#progDate").addEventListener("input", e => { prog.date = e.target.value; saveNow(); });
+      card.querySelector("#progDate").addEventListener("change", e => { prog.date = e.target.value; saveNow(); });
+      card.querySelector("#progCategory").addEventListener("change", e => { prog.category = e.target.value; saveNow(); });
+      card.querySelector("#progDesc").addEventListener("input", e => { prog.description = e.target.value; saveNow(); });
 
       const fileInput = card.querySelector("#progFiles");
       card.querySelector("#pickPhotosBtn").addEventListener("click", () => {
@@ -936,6 +919,10 @@
       });
 
       card.querySelector("#prevBtn").addEventListener("click", () => {
+        prog.date = card.querySelector("#progDate").value;
+        prog.category = card.querySelector("#progCategory").value;
+        prog.description = card.querySelector("#progDesc").value;
+        saveNow();
         state.step--;
         renderStep();
       });
@@ -948,7 +935,7 @@
           return false;
         }
         if (!prog.photos.length) {
-          showError("කරුණාකර අවම වශයෙන් ඡායාරූප 1ක්වත් උඩුගත කරන්න.");
+          showError("කරුණාකර වැඩසටහනේ ඡායාරූප උඩුගත කරන්න.");
           return false;
         }
         return true;
@@ -1024,7 +1011,7 @@
         officerName: state.officerName.trim(),
         gnDivision: state.gnDivision.trim(),
         programCount: state.programs.length,
-        programs: state.programs.map(p => ({
+        programs: state.programs.slice(0, state.programCount).map(p => ({
           date: formatDateDDMMYYYY(p.date),
           isoDate: p.date,
           category: p.category,
@@ -1067,6 +1054,7 @@
             <div><strong>වැඩසටහන් ගණන:</strong> ${payload.programCount} (ඡායාරූප ${totalPhotos})</div>
             <div><strong>සුරැකි වේලාව:</strong> ${escapeHtml(result.timestamp || "")}</div>
           `;
+          try { sessionStorage.removeItem("cdc_draft_v3"); } catch(e) {}
           document.getElementById("successOverlay").classList.add("show");
         }, 350);
       } catch (err) {
