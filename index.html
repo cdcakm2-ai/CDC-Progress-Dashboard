@@ -41,7 +41,34 @@
       redirectUri: "https://cdcakm2-ai.github.io/CDC-Progress-Dashboard/"
     };
   </script>
-<style id="btn-submit-portal-mobile-css">.hero-actions{flex-wrap:wrap!important}@media(max-width:640px){.hero-actions .btn-submit-portal,.hero-actions button{width:100%;justify-content:center}}</style>
+<style id="btn-submit-portal-mobile-css">
+.hero-actions{flex-wrap:wrap!important;align-items:center}
+.btn-submit-portal{
+  position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:0.55rem;
+  padding:0.8rem 1.45rem;border-radius:14px;color:#FFFFFF!important;font-weight:700;font-size:0.94rem;
+  text-decoration:none!important;letter-spacing:0.01em;
+  background:linear-gradient(145deg,rgba(248,113,113,0.42) 0%,rgba(220,38,38,0.78) 45%,rgba(153,27,27,0.88) 100%);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(254,202,202,0.52);
+  box-shadow:0 5px 0 #7F1D1D,0 12px 28px rgba(220,38,38,0.48),inset 0 1.5px 0 rgba(255,255,255,0.55),inset 0 -2px 6px rgba(69,10,10,0.4);
+  text-shadow:0 1px 2px rgba(0,0,0,0.35);
+  transform:translateY(0);transition:transform 0.16s ease,box-shadow 0.16s ease,filter 0.16s ease;
+}
+.btn-submit-portal::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:48%;
+  background:linear-gradient(180deg,rgba(255,255,255,0.32) 0%,rgba(255,255,255,0.02) 100%);
+  border-radius:14px 14px 50% 50%;pointer-events:none;
+}
+.btn-submit-portal:hover{
+  transform:translateY(-2px);filter:brightness(1.08);
+  box-shadow:0 7px 0 #7F1D1D,0 16px 34px rgba(239,68,68,0.62),inset 0 1.5px 0 rgba(255,255,255,0.65),inset 0 -2px 6px rgba(69,10,10,0.35);
+}
+.btn-submit-portal:active{
+  transform:translateY(3px);
+  box-shadow:0 2px 0 #7F1D1D,0 5px 14px rgba(220,38,38,0.4),inset 0 1px 0 rgba(255,255,255,0.4);
+}
+@media(max-width:640px){.hero-actions .btn-submit-portal,.hero-actions button{width:100%;justify-content:center}}
+</style>
 </head>
 <body>
 
@@ -215,7 +242,7 @@
                   <button class="btn-glass" data-nav-target="divisions">
                     <i class="bi bi-diagram-3"></i> වසම් ප්‍රගති සැසඳීම
                   </button>
-                  <a href="submit.html" class="btn-submit-portal" style="display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;padding:0.75rem 1.35rem;border-radius:12px;background:linear-gradient(135deg,#10B981,#059669);color:#FFFFFF;font-weight:700;font-size:0.92rem;text-decoration:none;border:1px solid rgba(52,211,153,0.45);box-shadow:0 8px 20px rgba(16,185,129,0.28);">
+                  <a href="submit.html" class="btn-submit-portal">
                     <i class="bi bi-plus-circle-fill"></i> නව වැඩසටහන් ඇතුළත් කරන්න
                   </a>
                 </div>
