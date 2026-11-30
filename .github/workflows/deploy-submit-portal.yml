@@ -19,22 +19,7 @@ jobs:
 
           p = Path("submit.html")
           html = p.read_text(encoding="utf-8")
-          new_reset = '''function resetForNewEntry() {
-      document.getElementById("successOverlay").classList.remove("show");
-      try {
-        sessionStorage.removeItem("cdc_draft_v3");
-        localStorage.removeItem("cdc_officer_name");
-        localStorage.removeItem("cdc_officer_gn");
-      } catch (e) {}
-      state.step = 0;
-      state.officerName = "";
-      state.gnDivision = "";
-      state.gnSearch = "";
-      state.programCount = 1;
-      state.programs = [];
-      syncProgramsArray(1);
-      renderStep();
-    }'''
+          new_reset = 'function resetForNewEntry() { document.getElementById("successOverlay").classList.remove("show"); try { sessionStorage.removeItem("cdc_draft_v3"); localStorage.removeItem("cdc_officer_name"); localStorage.removeItem("cdc_officer_gn"); } catch (e) {} state.step = 0; state.officerName = ""; state.gnDivision = ""; state.gnSearch = ""; state.programCount = 1; state.programs = []; syncProgramsArray(1); renderStep(); }'
           html = re.sub(r'function resetForNewEntry\(\)\s*\{.*?renderStep\(\);\s*\}', new_reset, html, flags=re.S)
           html = html.replace(
               'try { sessionStorage.removeItem("cdc_draft_v3"); } catch(e) {}',
