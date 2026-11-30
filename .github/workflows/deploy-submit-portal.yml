@@ -11,25 +11,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Update submit button colors (blue before submit, green after submit)
+      - name: Block future dates in submit.html
         run: |
           python3 - << 'PYEOF'
           from pathlib import Path
 
           p = Path("submit.html")
           html = p.read_text(encoding="utf-8")
-          if 'btn-submit-state-css' not in html:
-              css = '<style id="btn-submit-state-css">.btn-submit-blue{background:linear-gradient(135deg,#2563EB 0%,#1D4ED8 100%)!important;box-shadow:0 10px 26px rgba(37,99,235,0.38)!important}.btn-submit-green{background:linear-gradient(135deg,#10B981 0%,#059669 100%)!important;box-shadow:0 10px 26px rgba(16,185,129,0.42)!important}</style>\n</head>'
-              html = html.replace('</head>', css, 1)
+          if 'function getTodayLocalIso()' not in html:
+              helper = 'function getTodayLocalIso() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }\n\n    function syncProgramsArray('
+              html = html.replace('function syncProgramsArray(', helper, 1)
           html = html.replace(
-              '<button type="button" id="submitFinalBtn" class="btn-primary">',
-              '<button type="button" id="submitFinalBtn" class="btn-primary btn-submit-blue">'
+              'const todayIso = new Date().toISOString().slice(0, 10);',
+              'const todayIso = getTodayLocalIso();'
           )
-          if 'btn-submit-green' not in html.split('submitAllPrograms')[1]:
+          html = html.replace(
+              '<input type="date" id="progDate" value="${prog.date}" />',
+              '<input type="date" id="progDate" max="${getTodayLocalIso()}" value="${prog.date}" />'
+          )
+          if 'ඉදිරි දිනයක් තෝරාගත නොහැක' not in html:
               html = html.replace(
-                  'document.getElementById("successOverlay").classList.add("show");',
-                  'if (submitBtn) { submitBtn.classList.remove("btn-submit-blue"); submitBtn.classList.add("btn-submit-green"); submitBtn.textContent = "සාර්ථකව යොමු කරන ලදී ✓"; }\n          document.getElementById("successOverlay").classList.add("show");',
-                  1
+                  'if (!prog.date) { showError("කරුණාකර වැඩසටහන පැවැත්වූ දිනය තෝරන්න."); return false; }',
+                  'if (!prog.date) { showError("කරුණාකර වැඩසටහන පැවැත්වූ දිනය තෝරන්න."); return false; }\n        if (prog.date > getTodayLocalIso()) { showError("ඉදිරි දිනයක් තෝරාගත නොහැක. කරුණාකර අද හෝ ඊට පෙර වැඩසටහන පැවැත්වූ දිනය තෝරන්න."); return false; }'
               )
           p.write_text(html, encoding="utf-8")
           PYEOF
@@ -38,4 +41,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add submit.html
-          git diff --cached --quiet || (git commit -m "Make submit button blue before submit and green after submit" && git push)
+          git diff --cached --quiet || (git commit -m "Block future dates in submit.html" && git push)
