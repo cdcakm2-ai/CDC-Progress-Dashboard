@@ -235,8 +235,8 @@ jobs:
                           if not gn_col:
                               continue
                           date_cols = [c for c in cols if any(k in c.lower() for k in ["දිනය", "date"]) and "timestamp" not in c.lower()]
-                          desc_cols = [c for c in cols if any(k in c.lower() for k in ["වැඩසටහන", "විස්තර", "activity", "program", "description", "කාර්යය"])]
-                          photo_cols = [c for c in cols if any(k in c.lower() for k in ["ඡායාරූප", "photo", "image", "පින්තූර", "drive"])]
+                          desc_cols = [c for c in cols if any(k in c.lower() for k in ["විස්තර", "description", "කාර්යය", "activity", "program"]) and not any(x in c.lower() for x in ["දිනය", "date", "ගණන", "count", "ක්ෂේත්‍රය", "තවත්", "ඡායාරූප", "photo"])]
+                          photo_cols = [c for c in cols if any(k in c.lower() for k in ["ඡායාරූප", "photo", "image", "පින්තූර"]) and "ෆෝල්ඩරය" not in c.lower() and "folder" not in c.lower()]
                           if not desc_cols:
                               continue
                           for row_idx, row in df.iterrows():
@@ -248,7 +248,7 @@ jobs:
                                   if pd.isna(raw_desc):
                                       continue
                                   cleaned_desc = clean_sinhala(str(raw_desc))
-                                  if len(cleaned_desc) < 8:
+                                  if len(cleaned_desc) < 3:
                                       continue
                                   d_val = row.get(date_cols[slot_i]) if slot_i < len(date_cols) else (row.get(date_cols[0]) if date_cols else "")
                                   act_date = parse_date(d_val)
