@@ -11,54 +11,63 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Update sleek red glass button with moving border shine ray in index.html
+      - name: Apply visual-only 3D glassmorphism v4.0 CSS, chart tooltips, and progress animations
         run: |
+          echo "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" | base64 -d | gunzip > css/premium-3d-glass.css
           python3 - << 'PYEOF'
-          import re
           from pathlib import Path
 
-          p = Path("index.html")
-          idx = p.read_text(encoding="utf-8")
-          new_css = '''<style id="btn-submit-portal-mobile-css">
-          @property --cdc-ray-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
-          @keyframes cdcBorderRay{to{--cdc-ray-angle:360deg}}
-          @keyframes cdcSheen{0%{transform:translateX(-140%) skewX(-22deg)}45%,100%{transform:translateX(240%) skewX(-22deg)}}
-          .hero-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:0.65rem!important;margin-bottom:0.85rem!important}
-          .btn-submit-portal{
-            position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:0.48rem;
-            padding:0.68rem 1.25rem;border-radius:12px;color:#FFF5F5!important;font-weight:700;font-size:0.86rem;
-            line-height:1.2;white-space:nowrap;text-decoration:none!important;letter-spacing:0.01em;
-            background:linear-gradient(135deg,rgba(239,68,68,0.28) 0%,rgba(185,28,28,0.52) 55%,rgba(127,29,29,0.68) 100%);
-            backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-            border:1px solid rgba(252,165,165,0.28);
-            box-shadow:0 8px 22px -6px rgba(220,38,38,0.45),0 2px 6px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.38),inset 0 -1px 0 rgba(127,29,29,0.5);
-            transition:transform 0.2s ease,box-shadow 0.2s ease,filter 0.2s ease;
-          }
-          .btn-submit-portal::before{
-            content:"";position:absolute;inset:0;border-radius:12px;padding:1.5px;pointer-events:none;
-            background:conic-gradient(from var(--cdc-ray-angle),transparent 0deg,transparent 250deg,rgba(254,202,202,0.5) 290deg,#FFFFFF 322deg,rgba(248,113,113,0.9) 345deg,transparent 360deg);
-            -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
-            -webkit-mask-composite:xor;mask-composite:exclude;
-            animation:cdcBorderRay 2.8s linear infinite;
-          }
-          .btn-submit-portal::after{
-            content:"";position:absolute;top:0;left:0;width:45%;height:100%;pointer-events:none;
-            background:linear-gradient(90deg,transparent,rgba(255,255,255,0.24),transparent);
-            animation:cdcSheen 3.6s ease-in-out infinite;
-          }
-          .btn-submit-portal:hover{
-            transform:translateY(-2px);filter:brightness(1.1);
-            box-shadow:0 12px 28px -6px rgba(239,68,68,0.6),0 4px 10px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.5);
-          }
-          .btn-submit-portal:active{transform:translateY(1px)}
-          @media(max-width:640px){.hero-actions .btn-submit-portal,.hero-actions button{width:100%;justify-content:center;padding:0.72rem 1rem;font-size:0.86rem}}
-          </style>'''
-          idx = re.sub(r'<style id="btn-submit-portal-mobile-css">.*?</style>', new_css, idx, flags=re.S)
-          p.write_text(idx, encoding="utf-8")
+          cp = Path("js/charts.js")
+          charts = cp.read_text(encoding="utf-8")
+          old_tip = '''  getTooltipConfig() {
+    return {
+      backgroundColor: "rgba(16, 24, 32, 0.95)",
+      titleColor: "#F8FAFC",
+      bodyColor: "#E8EDF3",
+      borderColor: "rgba(255, 255, 255, 0.15)",
+      borderWidth: 1,
+      padding: 12,
+      cornerRadius: 10,
+      titleFont: { family: this.defaultFont, size: 12.5, weight: "700" },
+      bodyFont: { family: this.defaultFont, size: 12 },
+      usePointStyle: true,
+      boxPadding: 6
+    };
+  }'''
+          new_tip = '''  getTooltipConfig() {
+    return {
+      backgroundColor: "rgba(7, 11, 16, 0.97)",
+      titleColor: "#FFFFFF",
+      bodyColor: "#F1F5F9",
+      borderColor: "rgba(34, 211, 238, 0.45)",
+      borderWidth: 1.5,
+      padding: 13,
+      cornerRadius: 12,
+      titleFont: { family: this.defaultFont, size: 13, weight: "700" },
+      bodyFont: { family: this.defaultFont, size: 12.5, weight: "600" },
+      usePointStyle: true,
+      boxPadding: 6,
+      caretPadding: 8
+    };
+  }'''
+          if old_tip in charts:
+              charts = charts.replace(old_tip, new_tip, 1)
+          if 'animateRotate: true' not in charts:
+              charts = charts.replace('cutout: "66%",', 'cutout: "66%",\n        animation: { animateRotate: true, animateScale: true, duration: 1250, easing: "easeOutQuart" },')
+          cp.write_text(charts, encoding="utf-8")
+
+          ip = Path("index.html")
+          idx = ip.read_text(encoding="utf-8")
+          idx = idx.replace('css/premium-3d-glass.css?v=3', 'css/premium-3d-glass.css?v=4')
+          idx = idx.replace('js/charts.js?v=20261129v4', 'js/charts.js?v=20261130v5')
+          if 'id="cdc-visual-anim-js"' not in idx and '</body>' in idx:
+              anim_js = '<script id="cdc-visual-anim-js">(function(){if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;function animBars(root){(root||document).querySelectorAll(".progress-fill,.table-progress-fill").forEach(function(el){if(el.dataset.cdcBarAnim)return;var w=el.style.width;if(!w||w==="0%")return;el.dataset.cdcBarAnim="1";el.style.width="0%";requestAnimationFrame(function(){requestAnimationFrame(function(){el.style.width=w;});});});}function animCounters(){["kpiTotalActivities","kpiTotalDivisions","kpiTotalActiveDays","kpiTotalPhotos"].forEach(function(id){var el=document.getElementById(id);if(!el||el.dataset.cdcCntAnim)return;var raw=(el.textContent||"").replace(/,/g,"").trim();var target=parseInt(raw,10);if(!target||target<=0)return;el.dataset.cdcCntAnim="1";var start=performance.now(),dur=900;function step(t){var p=Math.min(1,(t-start)/dur);var e=1-Math.pow(1-p,3);el.textContent=Math.round(target*e).toLocaleString("en-US");if(p<1)requestAnimationFrame(step);else el.textContent=target.toLocaleString("en-US");}requestAnimationFrame(step);});}document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){animBars();animCounters();},350);document.querySelectorAll(".nav-tab-btn,.subtab-btn").forEach(function(b){b.addEventListener("click",function(){setTimeout(function(){animBars();},180);});});});})();</script>\n</body>'
+              idx = idx.replace('</body>', anim_js, 1)
+          ip.write_text(idx, encoding="utf-8")
           PYEOF
-      - name: Commit and push index.html
+      - name: Commit and push visual upgrade
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          git diff --cached --quiet || (git commit -m "Sleek red glass submit button with moving border shine ray" && git push)
+          git add css/premium-3d-glass.css js/charts.js index.html
+          git diff --cached --quiet || (git commit -m "Visual-only upgrade: cinematic 3D glassmorphism v4.0, animated tooltips & progress bars" && git push)
