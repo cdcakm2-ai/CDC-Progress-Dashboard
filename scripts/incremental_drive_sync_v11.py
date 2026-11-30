@@ -179,7 +179,8 @@ def sync_incremental():
                 continue
             checked_sheets += 1
             xl = pd.ExcelFile(BytesIO(resp.content), engine="openpyxl")
-            for tab in xl.sheet_names:
+            tabs_to_scan = ["Form responses 1"] if "Form responses 1" in xl.sheet_names else xl.sheet_names
+            for tab in tabs_to_scan:
                 df = xl.parse(tab)
                 if df.empty or len(df.columns) < 3:
                     continue
@@ -201,7 +202,7 @@ def sync_incremental():
                         if pd.isna(raw_desc):
                             continue
                         cleaned_desc = clean_sinhala(str(raw_desc))
-                        if len(cleaned_desc) < 3:
+                        if len(cleaned_desc) < 3 or re.fullmatch(r'[\d.,\s-]+', cleaned_desc):
                             continue
                         d_val = row.get(date_cols[slot_i]) if slot_i < len(date_cols) else (row.get(date_cols[0]) if date_cols else "")
                         act_date = parse_date(d_val)
@@ -308,6 +309,7 @@ def sync_incremental():
         "lastAuditDate": datetime.utcnow().strftime("%Y-%m-%d"),
     })
     data["summary"] = s
+    data.setdefault("overview", {}).update(s)
     for na in new_activities:
         data.setdefault("photoGallery", []).extend(na.get("photos", []))
     cat_counts = {}
