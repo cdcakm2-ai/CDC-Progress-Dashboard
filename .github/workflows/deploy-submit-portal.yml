@@ -23,7 +23,7 @@ jobs:
           # 1. Clean the 2 accidental old-sheet rows (ACT-2026-0495 & ACT-2026-0496) and sync ALL stats (including overview!)
           js_path = Path("js/data.js")
           raw_js = js_path.read_text(encoding="utf-8")
-          m = re.search(r'(window\.PSS_DATA\s*=\s*)(\{.*\})(;[\s\S]*)$', raw_js)
+          m = re.search(r'(window\.PSS_DATA\s*=\s*)(\{.*\})(;[\s\S]*)$', raw_js, re.S)
           if m:
               prefix, body, suffix = m.group(1), m.group(2), m.group(3)
               data = json.loads(body)
