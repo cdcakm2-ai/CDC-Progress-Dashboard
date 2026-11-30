@@ -11,45 +11,54 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Clean public dashboard text in index.html and strip unused fields in js/data.js
+      - name: Update sleek red glass button with moving border shine ray in index.html
         run: |
           python3 - << 'PYEOF'
-          import re, json
+          import re
           from pathlib import Path
 
-          # 1. Clean internal/technical/audit wording from public tabs in index.html
-          i_path = Path("index.html")
-          idx = i_path.read_text(encoding="utf-8")
-          idx = idx.replace(
-              '<span class="glass-badge teal" style="padding: 0.15rem 0.55rem; font-size: 0.72rem;"><i class="bi bi-camera-fill"></i> Drive සත්‍යාපිත</span>\n                <span>නොකැපූ සත්‍ය ඡායාරූප</span>',
-              '<span class="glass-badge teal" style="padding: 0.15rem 0.55rem; font-size: 0.72rem;"><i class="bi bi-camera-fill"></i> ක්ෂේත්‍ර ඡායාරූප</span>\n                <span>වැඩසටහන් ඡායාරූප එකතුව</span>'
-          )
-          idx = idx.replace(
-              '<div class="kpi-subtext">Google Drive සත්‍යාපිත ඡායාරූප</div>',
-              '<div class="kpi-subtext">ක්ෂේත්‍ර මට්ටමින් වාර්තා වූ ඡායාරූප</div>'
-          )
-          idx = idx.replace(
-              'Google Drive දත්ත පත්‍රිකා 6 මගින් තහවුරු කළ අනන්‍ය වැඩසටහන් <span id="anMomFooterTotal">488</span> ක් අක්මීමන වසම් 63 ක් පුරා සාර්ථකව පවත්වා ඇත.',
-              'අක්මීමන වසම් 63 ක් පුරා වැඩසටහන් <span id="anMomFooterTotal">486</span> ක් සාර්ථකව පවත්වා ඇත.'
-          )
-          i_path.write_text(idx, encoding="utf-8")
-
-          # 2. Strip unused/private fields from public js/data.js
-          js_path = Path("js/data.js")
-          raw_js = js_path.read_text(encoding="utf-8")
-          m = re.search(r'(window\.PSS_DATA\s*=\s*)(\{.*\})(;[\s\S]*)$', raw_js, re.S)
-          if m:
-              prefix, body, suffix = m.group(1), m.group(2), m.group(3)
-              data = json.loads(body)
-              drop_keys = ("purposeSi", "allocatedFunds", "beneficiaries", "officerName", "officer", "officerRole")
-              for a in data.get("activities", []):
-                  for k in drop_keys:
-                      a.pop(k, None)
-              js_path.write_text(prefix + json.dumps(data, ensure_ascii=False, indent=2) + suffix, encoding="utf-8")
+          p = Path("index.html")
+          idx = p.read_text(encoding="utf-8")
+          new_css = '''<style id="btn-submit-portal-mobile-css">
+          @property --cdc-ray-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+          @keyframes cdcBorderRay{to{--cdc-ray-angle:360deg}}
+          @keyframes cdcSheen{0%{transform:translateX(-140%) skewX(-22deg)}45%,100%{transform:translateX(240%) skewX(-22deg)}}
+          .hero-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:0.65rem!important;margin-bottom:0.85rem!important}
+          .btn-submit-portal{
+            position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:0.48rem;
+            padding:0.68rem 1.25rem;border-radius:12px;color:#FFF5F5!important;font-weight:700;font-size:0.86rem;
+            line-height:1.2;white-space:nowrap;text-decoration:none!important;letter-spacing:0.01em;
+            background:linear-gradient(135deg,rgba(239,68,68,0.28) 0%,rgba(185,28,28,0.52) 55%,rgba(127,29,29,0.68) 100%);
+            backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+            border:1px solid rgba(252,165,165,0.28);
+            box-shadow:0 8px 22px -6px rgba(220,38,38,0.45),0 2px 6px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.38),inset 0 -1px 0 rgba(127,29,29,0.5);
+            transition:transform 0.2s ease,box-shadow 0.2s ease,filter 0.2s ease;
+          }
+          .btn-submit-portal::before{
+            content:"";position:absolute;inset:0;border-radius:12px;padding:1.5px;pointer-events:none;
+            background:conic-gradient(from var(--cdc-ray-angle),transparent 0deg,transparent 250deg,rgba(254,202,202,0.5) 290deg,#FFFFFF 322deg,rgba(248,113,113,0.9) 345deg,transparent 360deg);
+            -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+            -webkit-mask-composite:xor;mask-composite:exclude;
+            animation:cdcBorderRay 2.8s linear infinite;
+          }
+          .btn-submit-portal::after{
+            content:"";position:absolute;top:0;left:0;width:45%;height:100%;pointer-events:none;
+            background:linear-gradient(90deg,transparent,rgba(255,255,255,0.24),transparent);
+            animation:cdcSheen 3.6s ease-in-out infinite;
+          }
+          .btn-submit-portal:hover{
+            transform:translateY(-2px);filter:brightness(1.1);
+            box-shadow:0 12px 28px -6px rgba(239,68,68,0.6),0 4px 10px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.5);
+          }
+          .btn-submit-portal:active{transform:translateY(1px)}
+          @media(max-width:640px){.hero-actions .btn-submit-portal,.hero-actions button{width:100%;justify-content:center;padding:0.72rem 1rem;font-size:0.86rem}}
+          </style>'''
+          idx = re.sub(r'<style id="btn-submit-portal-mobile-css">.*?</style>', new_css, idx, flags=re.S)
+          p.write_text(idx, encoding="utf-8")
           PYEOF
-      - name: Commit and push cleaned index.html and js/data.js
+      - name: Commit and push index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html js/data.js
-          git diff --cached --quiet || (git commit -m "Clean public dashboard wording and strip unused fields from js/data.js" && git push)
+          git add index.html
+          git diff --cached --quiet || (git commit -m "Sleek red glass submit button with moving border shine ray" && git push)
