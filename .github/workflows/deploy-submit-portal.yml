@@ -11,30 +11,122 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Add flex-shrink fix, Latest Month GN filter/dropdown, and Sector chart
+      - name: Update Iskoola Pota font in Word/PPTX & fix complete Sinhala headings
         run: |
           python3 - << 'PYEOF'
+          import re, json, time
+          from datetime import datetime
           from pathlib import Path
 
-          # 1. Guarantee .editorial-activity-card never shrinks inside flex scroll containers
-          cp = Path("css/premium-3d-glass.css")
-          css = cp.read_text(encoding="utf-8")
-          if "flex-shrink: 0 !important;" not in css:
-              css += "\n.editorial-activity-card { flex-shrink: 0 !important; }\n"
-              cp.write_text(css, encoding="utf-8")
+          def fix_zwj(s):
+              return re.sub(r'\u0DCA\u0DBB', '\u0DCA\u200D\u0DBB', str(s or ""))
 
-          # 2. Add Latest Month GN filter click/dropdown + Sector breakdown chart in index.html
+          def build_complete_heading(a):
+              gn = fix_zwj(a.get("gnNameSi") or a.get("gnDivision") or "").strip()
+              sec = fix_zwj(a.get("categoryNameSi") or a.get("sectorSi") or "වැඩසටහන").strip()
+              desc = fix_zwj(a.get("description") or a.get("descriptionSi") or "").strip()
+              title = fix_zwj(a.get("titleSi") or a.get("title") or "").strip()
+              if gn and title.startswith(gn):
+                  title = re.sub(r'^' + re.escape(gn) + r'\s*[—\-–:]+\s*', '', title).strip()
+
+              core = desc
+              core = re.sub(r'^(?:\d{4}\s+[^\d]+\d{1,2}\s+වන\s+දින\s+)?අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාසයේ\s+', '', core)
+              if gn:
+                  core = re.sub(r'^' + re.escape(gn) + r'\s+ග්‍රාම\s+නිලධාරී\s+වසමේ\s+', '', core)
+              core = re.sub(r'^ප්‍රජා\s+සංවර්ධන\s+සභාවේ\s+මෙහෙයවීමෙන්\s+', '', core)
+              core = re.sub(r'^ප්‍රජා\s+සංවර්ධන\s+සභාව\s+විසින්\s+', '', core)
+              core = core.split('\n')[0].strip()
+
+              incomplete_adj = ("කිරීමේ", "පැවැත්වීමේ", "නිෂ්පාදනයේ", "සංවර්ධනයේ", "රසවින්දන", "ශ්‍රමදාන", "දැනුවත් කිරීමේ", "පුහුණු")
+              incomplete_prep = ("විසින්", "එක්ව", "සඳහා", "පිළිබඳ", "පිළිබඳව", "අරමුණු කරගනිමින්", "සමගාමීව", "මගින්", "යටතේ")
+              good_nouns = ("වැඩසටහන", "වැඩසටහනක්", "පැවැත්වීම", "ලබා දීම", "ලබාදීම", "පිරිසිදු කිරීම", "දන්සල", "පිංකම", "උළෙල", "සායනය", "තරගාවලිය", "පූජාව", "ලදී", "කරන ලදී", "පුහුණුව")
+
+              cand = title if (len(title) >= 12 and not title.endswith("...")) else ""
+              needs_expand = (not cand) or cand.endswith(incomplete_adj) or any(cand.endswith(" " + p) for p in incomplete_prep) or ("," in cand and not any(n in cand for n in good_nouns))
+              if needs_expand:
+                  first_sent = re.split(r'[.।?!]\s+', core)[0].strip()
+                  if len(first_sent) > 190:
+                      sp = first_sent.rfind(" ", 0, 190)
+                      first_sent = first_sent[:sp].strip() if sp > 40 else first_sent[:190]
+                  if len(first_sent) > len(cand):
+                      cand = first_sent
+
+              cand = cand.rstrip('.,;:-–— ')
+              cand = re.sub(r'\s+\d{4}\s+[^\d]+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+පැවැත්විණි$', '', cand).strip()
+
+              if cand.endswith(incomplete_adj) and not cand.endswith(good_nouns):
+                  cand = cand + " වැඩසටහන"
+              elif any(cand.endswith(" " + p) for p in incomplete_prep):
+                  m_ext = re.search(re.escape(cand) + r'\s+([^.।?!]{4,90})', core)
+                  if m_ext:
+                      ext = (cand + " " + m_ext.group(1)).strip()
+                      if len(ext) > 190:
+                          sp = ext.rfind(" ", 0, 190)
+                          ext = ext[:sp].strip() if sp > len(cand) else ext
+                      cand = ext.rstrip('.,;:- ')
+                      if cand.endswith(incomplete_adj) and not cand.endswith(good_nouns):
+                          cand = cand + " වැඩසටහන"
+                  else:
+                      cand = cand + " සිදු කළ " + sec + " වැඩසටහන"
+
+              return f"{gn} — {cand}" if (gn and gn not in cand) else cand
+
+          # 1. Update js/data.js headings & fix missing ZWJ
+          js_path = Path("js/data.js")
+          raw_js = js_path.read_text(encoding="utf-8")
+          m = re.search(r'(window\.PSS_DATA\s*=\s*)(\{.*\})(;[\s\S]*)$', raw_js, re.S)
+          if m:
+              prefix, body, suffix = m.group(1), m.group(2), m.group(3)
+              data = json.loads(body)
+              heading_by_id = {}
+              for a in data.get("activities", []):
+                  a["description"] = fix_zwj(a.get("description", ""))
+                  a["descriptionSi"] = fix_zwj(a.get("descriptionSi", ""))
+                  h = build_complete_heading(a)
+                  a["title"] = h
+                  a["titleSi"] = h
+                  heading_by_id[a.get("id")] = h
+                  for p in a.get("photos", []):
+                      p["caption"] = h
+                      p["captionSi"] = h
+                      p["titleSi"] = h
+              for p in data.get("photoGallery", []):
+                  h = heading_by_id.get(p.get("activityId"))
+                  if h:
+                      p["caption"] = h
+                      p["captionSi"] = h
+                      p["titleSi"] = h
+              js_path.write_text(prefix + json.dumps(data, ensure_ascii=False, indent=2) + suffix, encoding="utf-8")
+
+          # 2. Update js/pptx-export.js -> Iskoola Pota font for PPTX & Word + unified complete headings
+          pp = Path("js/pptx-export.js")
+          pptx = pp.read_text(encoding="utf-8")
+          pptx = pptx.replace('const FONT = "Noto Sans Sinhala";', 'const FONT = "Iskoola Pota";')
+          pptx = pptx.replace("font-family:'Noto Sans Sinhala','Iskoola Pota',sans-serif;", "font-family:'Iskoola Pota','Noto Sans Sinhala',sans-serif;")
+          pptx = pptx.replace("h1,h2,h3,h4{color:#1E3A8A;font-weight:bold;}", "body,h1,h2,h3,h4,p,td,th,div,span{font-family:'Iskoola Pota','Noto Sans Sinhala',sans-serif;}h1,h2,h3,h4{color:#1E3A8A;font-weight:bold;}")
+          pptx = pptx.replace(
+              'const titleText = String(a.titleSi || a.title || "ප්‍රජා සංවර්ධන වැඩසටහන").trim();',
+              'const titleText = (window.pssApp && typeof window.pssApp.buildBlogHeadline === "function") ? window.pssApp.buildBlogHeadline(a) : String(a.titleSi || a.title || "ප්‍රජා සංවර්ධන වැඩසටහන").trim();'
+          )
+          pp.write_text(pptx, encoding="utf-8")
+
+          # 3. Update js/app.js -> Iskoola Pota font in Word/Print HTML & prevent mid-word headline cutoffs
+          ap = Path("js/app.js")
+          app = ap.read_text(encoding="utf-8")
+          app = app.replace("font-family: 'Noto Sans Sinhala', sans-serif;", "font-family: 'Iskoola Pota', 'Noto Sans Sinhala', sans-serif;")
+          app = app.replace("if (res.length > 140) { const sp = res.lastIndexOf(\" \", 140); if (sp > 0) res = res.slice(0, sp).trim() + \"...\"; }", "if (res.length > 190) { const sp = res.lastIndexOf(\" \", 190); if (sp > 0) res = res.slice(0, sp).trim(); }")
+          ap.write_text(app, encoding="utf-8")
+
+          # 4. Bump asset versions in index.html
           ip = Path("index.html")
           idx = ip.read_text(encoding="utf-8")
-          idx = idx.replace("css/premium-3d-glass.css?v=5", "css/premium-3d-glass.css?v=6")
-          if 'id="cdc-latest-month-enhance-js"' not in idx and '</body>' in idx:
-              enhance_js = '''<script id="cdc-latest-month-enhance-js">(function(){var latestSecChart=null;function enhanceLatestMonth(){var app=window.pssApp;var c=document.getElementById("latestMonthProgressContainer");if(!app||!c||!app.data||!Array.isArray(app.data.activities))return;var acts=app.data.activities;var mSet=new Set();acts.forEach(function(a){var d=(a.date||"").trim();if(/^\\d{4}-\\d{2}/.test(d))mSet.add(d.slice(0,7));});var months=Array.from(mSet).sort();var latestKey=months.length?months[months.length-1]:null;if(!latestKey)return;var mActs=acts.filter(function(a){return (a.date||"").trim().startsWith(latestKey);});var secCounts={},gnCounts={};mActs.forEach(function(a){var gn=a.gnNameSi||a.gnDivision||"වෙනත්";gnCounts[gn]=(gnCounts[gn]||0)+1;var sec=a.categoryNameSi||a.sectorSi||a.sector||a.categorySi||"වෙනත්";secCounts[sec]=(secCounts[sec]||0)+1;});c.querySelectorAll(".latest-gn-filter-btn").forEach(function(btn){if(btn.dataset.cdcBound)return;btn.dataset.cdcBound="1";btn.addEventListener("click",function(){var v=btn.getAttribute("data-gn-filter");app.selectedLatestMonthDivision=(v==="__ALL__")?null:v;app.renderLatestMonthProgress();});});if(!document.getElementById("latestMonthGnSelect")){var wrap=document.createElement("div");wrap.style.cssText="margin:0.65rem 0 0.9rem 0;display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;";var sel=document.createElement("select");sel.id="latestMonthGnSelect";sel.className="glass-select";sel.style.cssText="width:100%;max-width:420px;padding:0.55rem 0.85rem;font-size:0.86rem;";var optAll=document.createElement("option");optAll.value="__ALL__";optAll.textContent="සියලුම වසම් ("+mActs.length+")";sel.appendChild(optAll);Object.entries(gnCounts).sort(function(a,b){return b[1]-a[1];}).forEach(function(kv){var o=document.createElement("option");o.value=kv[0];o.textContent=kv[0]+" ("+kv[1]+")";if(app.selectedLatestMonthDivision===kv[0])o.selected=true;sel.appendChild(o);});sel.addEventListener("change",function(){app.selectedLatestMonthDivision=(sel.value==="__ALL__")?null:sel.value;app.renderLatestMonthProgress();});wrap.appendChild(sel);var listBox=c.querySelector(".editorial-activity-card")?c.querySelector(".editorial-activity-card").parentElement:null;if(listBox&&listBox.parentElement){listBox.parentElement.insertBefore(wrap,listBox);}}if(!document.getElementById("latestMonthSectorChartCard")){var card=document.createElement("div");card.id="latestMonthSectorChartCard";card.className="chart-card glass-panel";card.style.cssText="margin-top:1.25rem;padding:1.1rem;";card.innerHTML='<div class="chart-card-header" style="margin-bottom:0.8rem;"><div class="chart-title-wrap"><span class="chart-icon-badge emerald"><i class="bi bi-bar-chart-fill"></i></span><h4 class="chart-title" style="margin:0;font-size:1rem;">අලුත්ම මාසයේ ක්ෂේත්‍ර අනුව වැඩසටහන් ගණන</h4></div></div><div style="position:relative;height:300px;width:100%;"><canvas id="latestMonthSectorChart"></canvas></div>';c.appendChild(card);}var canvas=document.getElementById("latestMonthSectorChart");if(canvas&&typeof Chart!=="undefined"){var sortedSec=Object.entries(secCounts).sort(function(a,b){return b[1]-a[1];});var labels=sortedSec.map(function(x){return x[0];});var vals=sortedSec.map(function(x){return x[1];});var colors=["#10B981","#22D3EE","#A78BFA","#F87171","#EC4899","#34D399","#38BDF8","#C084FC","#FB7185","#14B8A6"];if(latestSecChart){try{latestSecChart.destroy();}catch(e){}}latestSecChart=new Chart(canvas.getContext("2d"),{type:"bar",data:{labels:labels,datasets:[{label:"වැඩසටහන් ගණන",data:vals,backgroundColor:labels.map(function(_,i){return colors[i%colors.length];}),borderRadius:8,borderSkipped:false}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,animation:{duration:1100,easing:"easeOutQuart"},plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(7,11,16,0.97)",titleColor:"#FFFFFF",bodyColor:"#F1F5F9",borderColor:"rgba(34,211,238,0.45)",borderWidth:1.5,padding:12,cornerRadius:10}},scales:{x:{beginAtZero:true,ticks:{color:"#CBD5E1",precision:0},grid:{color:"rgba(255,255,255,0.06)"}},y:{ticks:{color:"#F8FAFC",font:{size:11.5,weight:"600"}},grid:{display:false}}}}});}}function hook(){if(typeof PssApp!=="undefined"&&PssApp.prototype&&!PssApp.prototype._cdcLatestHooked){PssApp.prototype._cdcLatestHooked=true;var orig=PssApp.prototype.renderLatestMonthProgress;PssApp.prototype.renderLatestMonthProgress=function(){orig.apply(this,arguments);enhanceLatestMonth();};}enhanceLatestMonth();}document.addEventListener("DOMContentLoaded",function(){setTimeout(hook,450);setTimeout(hook,1400);});})();</script>\n</body>'''
-              idx = idx.replace('</body>', enhance_js, 1)
+          idx = idx.replace("js/app.js?v=38", "js/app.js?v=39")
+          idx = idx.replace("js/pptx-export.js?v=5", "js/pptx-export.js?v=6")
           ip.write_text(idx, encoding="utf-8")
           PYEOF
-      - name: Commit and push Latest Month enhancements
+      - name: Commit and push Iskoola Pota & complete headings fix
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add css/premium-3d-glass.css index.html
-          git diff --cached --quiet || (git commit -m "Wire Latest Month GN filter/dropdown, fix card shrink, and add Sector chart" && git push)
+          git add js/data.js js/pptx-export.js js/app.js index.html
+          git diff --cached --quiet || (git commit -m "Use Iskoola Pota in Word/PPTX and ensure complete Sinhala headings" && git push)
