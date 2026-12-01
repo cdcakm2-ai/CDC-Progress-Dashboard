@@ -434,7 +434,7 @@ class PssExportEngine {
     const startTime = Date.now();
     const selectedThemeMode = document.getElementById("reportPptxThemeSelect")?.value || "auto";
     const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
-    const FONT = "Noto Sans Sinhala";
+    const FONT = "Iskoola Pota";
     const failedImages = [];
 
     try {
@@ -542,7 +542,7 @@ class PssExportEngine {
         if (icons.doc) slide.addImage({ data: icons.doc, x: 0.55, y: 2.83, w: 0.30, h: 0.30 });
         slide.addText("වැඩසටහනේ විස්තරය", { x: 0.92, y: 2.80, w: 4.1, h: 0.36, align: "left", fontFace: FONT, fontSize: 12.5, bold: true, color: "FFFFFF" });
 
-        const titleText = String(a.titleSi || a.title || "ප්‍රජා සංවර්ධන වැඩසටහන").trim();
+        const titleText = (window.pssApp && typeof window.pssApp.buildBlogHeadline === "function") ? window.pssApp.buildBlogHeadline(a) : String(a.titleSi || a.title || "ප්‍රජා සංවර්ධන වැඩසටහන").trim();
         const descText = String(a.description || a.descriptionSi || titleText).trim();
         const descFontSize = descText.length > 420 ? 10.5 : (descText.length > 260 ? 11.5 : 12.5);
         slide.addShape(pptx.ShapeType.roundRect, { x: 0.46, y: 3.26, w: 4.67, h: 0.74, rectRadius: 0.1, fill: { color: t.cardTint, transparency: 15 }, line: { color: t.gold, width: 0.8 } });
@@ -639,7 +639,7 @@ class PssExportEngine {
       const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
       this.updateProgress(true, 45, `වැඩසටහන් ${acts.length} ඇතුළත් Word ලේඛනය සකසමින්...`, "තත්පර කිහිපයකින් බාගත වේ...", "Word (.DOC) ලේඛනය සකසමින්...");
       await new Promise(r => setTimeout(r, 80));
-      const wordHtml = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="si"><head><meta charset="UTF-8" /><title>${reportTitle}</title><style>@page Section1{size:595.3pt 841.9pt;margin:36pt 36pt 42pt 36pt;}div.Section1{page:Section1;}body{font-family:'Noto Sans Sinhala','Iskoola Pota',sans-serif;color:#0F172A;background:#FFFFFF;font-size:11pt;line-height:1.5;}h1,h2,h3,h4{color:#1E3A8A;font-weight:bold;}table{width:100%;border-collapse:collapse;margin:10pt 0;font-size:10pt;}thead th,th{background-color:#1E3A8A;color:#FFFFFF;border:1pt solid #1E3A8A;padding:5pt 7pt;font-weight:bold;}tbody td,td{background-color:#FFFFFF;color:#0F172A;border:1pt solid #94A3B8;padding:5pt 7pt;}.report-program-block{border:1pt solid #CBD5E1;padding:10pt;margin-bottom:12pt;page-break-inside:avoid;}img{max-width:220pt;height:auto;}</style></head><body><div class="Section1">${reportDoc.innerHTML}</div></body></html>`;
+      const wordHtml = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="si"><head><meta charset="UTF-8" /><title>${reportTitle}</title><style>@page Section1{size:595.3pt 841.9pt;margin:36pt 36pt 42pt 36pt;}div.Section1{page:Section1;}body{font-family:'Iskoola Pota','Noto Sans Sinhala',sans-serif;color:#0F172A;background:#FFFFFF;font-size:11pt;line-height:1.5;}body,h1,h2,h3,h4,p,td,th,div,span{font-family:'Iskoola Pota','Noto Sans Sinhala',sans-serif;}h1,h2,h3,h4{color:#1E3A8A;font-weight:bold;}table{width:100%;border-collapse:collapse;margin:10pt 0;font-size:10pt;}thead th,th{background-color:#1E3A8A;color:#FFFFFF;border:1pt solid #1E3A8A;padding:5pt 7pt;font-weight:bold;}tbody td,td{background-color:#FFFFFF;color:#0F172A;border:1pt solid #94A3B8;padding:5pt 7pt;}.report-program-block{border:1pt solid #CBD5E1;padding:10pt;margin-bottom:12pt;page-break-inside:avoid;}img{max-width:220pt;height:auto;}</style></head><body><div class="Section1">${reportDoc.innerHTML}</div></body></html>`;
       const blob = new Blob(["\uFEFF" + wordHtml], { type: "application/msword;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
