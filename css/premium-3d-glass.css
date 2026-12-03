@@ -299,3 +299,10 @@ h1, h2, h3, h4, h5, h6, .section-title, .module-title, .page-title, .hero-title,
 }
 
 .editorial-activity-card { flex-shrink: 0 !important; }
+
+/* Fix chart-canvas-wrap squishing on mobile when chart-header wraps */
+.chart-canvas-wrap { position: relative; width: 100%; min-height: 260px; flex: 1 1 auto; }
+@media (max-width: 768px) {
+  .chart-card { height: auto !important; min-height: 360px !important; display: flex !important; flex-direction: column !important; }
+  .chart-canvas-wrap { min-height: 310px !important; height: 310px !important; }
+}
