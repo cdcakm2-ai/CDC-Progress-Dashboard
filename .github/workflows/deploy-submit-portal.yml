@@ -11,20 +11,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Remove footer motto line from index.html
+      - name: Fix mobile chart-card and chart-canvas-wrap height in CSS
         run: |
           python3 - << 'PYEOF'
-          import re
           from pathlib import Path
 
-          p = Path("index.html")
-          idx = p.read_text(encoding="utf-8")
-          idx = re.sub(r'\s*<div class="pss-footer-motto">සංවර්ධිත අක්මීමනක් උදෙසා එක්ව ඉදිරියට</div>\s*', '\n          ', idx)
-          p.write_text(idx, encoding="utf-8")
+          cp = Path("css/premium-3d-glass.css")
+          css = cp.read_text(encoding="utf-8")
+          fix_css = """
+          /* Fix chart-canvas-wrap squishing on mobile when chart-header wraps */
+          .chart-canvas-wrap { position: relative; width: 100%; min-height: 260px; flex: 1 1 auto; }
+          @media (max-width: 768px) {
+            .chart-card { height: auto !important; min-height: 360px !important; display: flex !important; flex-direction: column !important; }
+            .chart-canvas-wrap { min-height: 310px !important; height: 310px !important; }
+          }
+          """
+          if "/* Fix chart-canvas-wrap squishing" not in css:
+              css += fix_css
+              cp.write_text(css, encoding="utf-8")
+
+          ip = Path("index.html")
+          idx = ip.read_text(encoding="utf-8")
+          idx = idx.replace("css/premium-3d-glass.css?v=6", "css/premium-3d-glass.css?v=7")
+          ip.write_text(idx, encoding="utf-8")
           PYEOF
-      - name: Commit and push index.html
+      - name: Commit and push mobile chart height fix
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          git diff --cached --quiet || (git commit -m "Remove footer motto text from index.html" && git push)
+          git add css/premium-3d-glass.css index.html
+          git diff --cached --quiet || (git commit -m "Fix mobile chart height squishing on Cumulative Growth Curve" && git push)
