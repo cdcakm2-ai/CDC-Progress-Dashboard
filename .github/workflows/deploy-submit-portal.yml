@@ -11,73 +11,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Sync explicit [Category] sectors in js/data.js and recalculate totals
+      - name: Remove footer motto line from index.html
         run: |
           python3 - << 'PYEOF'
-          import re, json, time
-          from datetime import datetime
+          import re
           from pathlib import Path
 
-          SECTOR_MAP = {
-              "ආගමික හා සංස්කෘතික": ("religious", "#f59e0b"),
-              "ඩෙංගු මර්ධන": ("dengue", "#ef4444"),
-              "පරිසර හා ශ්‍රමදාන": ("environment", "#10b981"),
-              "සෞඛ්‍ය සායන": ("health", "#ec4899"),
-              "අධ්‍යාපන/ළමා/ක්‍රීඩා": ("education", "#159C91"),
-              "කෘෂිකාර්මික/ගෙවතු": ("agriculture", "#84cc16"),
-              "ස්වයං රැකියා/ජීවනෝපාය": ("livelihood", "#8b5cf6"),
-              "යටිතල පහසුකම්": ("infrastructure", "#3b82f6"),
-              "සමාජ සුභසාධන": ("welfare", "#06b6d4"),
-              "ප්‍රජා දැනුවත් කිරීම්": ("awareness", "#6366f1"),
-          }
-
-          js_path = Path("js/data.js")
-          raw_js = js_path.read_text(encoding="utf-8")
-          m = re.search(r'(window\.PSS_DATA\s*=\s*)(\{.*\})(;[\s\S]*)$', raw_js, re.S)
-          if m:
-              prefix, body, suffix = m.group(1), m.group(2), m.group(3)
-              data = json.loads(body)
-              acts = data.get("activities", [])
-              cat_by_id = {}
-              for a in acts:
-                  txt = str(a.get("title", "") or a.get("description", ""))
-                  mc = re.search(r'\[([^\]]+)\]', txt)
-                  if mc:
-                      exp = mc.group(1).strip()
-                      for name_si, (sid, col) in SECTOR_MAP.items():
-                          if exp == name_si or exp in name_si or name_si in exp:
-                              a.update({
-                                  "category": sid, "categoryColor": col,
-                                  "categoryNameSi": name_si, "categoryName": name_si,
-                                  "categorySi": name_si, "sector": name_si,
-                                  "sectorSi": name_si, "analyticalCategory": name_si,
-                              })
-                              for p in a.get("photos", []):
-                                  p["category"] = sid
-                                  p["categoryNameSi"] = name_si
-                              cat_by_id[a.get("id")] = (sid, name_si)
-                              break
-              for p in data.get("photoGallery", []):
-                  if p.get("activityId") in cat_by_id:
-                      sid, name_si = cat_by_id[p["activityId"]]
-                      p["category"] = sid
-                      p["categoryNameSi"] = name_si
-              total_acts = len(acts)
-              cat_counts = {}
-              for a in acts:
-                  c = a.get("categoryNameSi") or a.get("sector") or "ප්‍රජා දැනුවත් කිරීම්"
-                  cat_counts[c] = cat_counts.get(c, 0) + 1
-              for key in ("categories", "analyticalCategories"):
-                  for cobj in data.get(key, []):
-                      cnt = cat_counts.get(cobj.get("nameSi"), 0)
-                      pct = round((cnt / total_acts) * 100, 1) if total_acts else 0
-                      cobj.update({"count": cnt, "total": cnt, "pct": pct, "percentage": pct, "share": pct})
-              js_path.write_text(prefix + json.dumps(data, ensure_ascii=False, indent=2) + suffix, encoding="utf-8")
-              Path("data_version.json").write_text(json.dumps({"version": int(time.time()), "lastSync": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"), "totalActivities": total_acts, "status": "fixed_sector_classification"}, indent=2), encoding="utf-8")
+          p = Path("index.html")
+          idx = p.read_text(encoding="utf-8")
+          idx = re.sub(r'\s*<div class="pss-footer-motto">සංවර්ධිත අක්මීමනක් උදෙසා එක්ව ඉදිරියට</div>\s*', '\n          ', idx)
+          p.write_text(idx, encoding="utf-8")
           PYEOF
-      - name: Commit and push updated js/data.js
+      - name: Commit and push index.html
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add js/data.js data_version.json
-          git diff --cached --quiet || (git commit -m "Fix Pinnaduwa program sector to පරිසර හා ශ්‍රමදාන" && git push)
+          git add index.html
+          git diff --cached --quiet || (git commit -m "Remove footer motto text from index.html" && git push)
