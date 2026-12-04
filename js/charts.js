@@ -8,6 +8,7 @@
  * - Modern dark glass tooltips
  * - Highly responsive, high contrast Sinhala typography
  */
+if (typeof Chart !== "undefined") { Chart.defaults.animation = false; }
 
 class PssCharts {
   constructor() {
@@ -390,7 +391,8 @@ class PssCharts {
           ]
         },
         options: {
-          responsive: true,
+          responsive: true, animation: false,
+          layout: { padding: { top: 6, right: 10, bottom: 14, left: 6 } },
           maintainAspectRatio: false,
           interaction: { mode: "index", intersect: false },
           plugins: {
@@ -437,7 +439,8 @@ class PssCharts {
         ]
       },
       options: {
-        responsive: true,
+        responsive: true, animation: false,
+        layout: { padding: { top: 6, right: 10, bottom: 14, left: 6 } },
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
         plugins: {
