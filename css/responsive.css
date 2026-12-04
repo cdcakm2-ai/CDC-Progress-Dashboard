@@ -477,3 +477,61 @@ body, button, input, select, textarea, .btn, .btn-gold, .filter-chip, .chip, .su
   flex-wrap: wrap !important;
   overflow-x: visible !important;
 }
+/* === Neat Button & Tab Alignment (Analytics, Activities & Sidebar) === */
+.sidebar-brand-sub {
+  font-size: 0.74rem !important;
+line-height: 1.3 !important;
+white-space: normal !important;
+}
+#view-analytics .subtabs-bar,
+#view-activities .subtabs-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  overflow-x: visible !important;
+  padding-bottom: 0.4rem !important;
+}
+#view-analytics .subtab-btn,
+#view-activities .subtab-btn,
+#view-activities .zone-chip,
+#view-activities .filter-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.4rem !important;
+  min-height: 38px !important;
+  padding: 0.45rem 0.9rem !important;
+  border-radius: 10px !important;
+  font-size: 0.82rem !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+.latest-gn-filter-btn {
+  min-height: 36px !important;
+  padding: 0.4rem 0.85rem !important;
+  border-radius: 10px !important;
+  transition: all 0.2s ease !important;
+}
+.editorial-card-title {
+  font-size: 1.05rem !important;
+  line-height: 1.45 !important;
+  font-weight: 700 !important;
+  margin-bottom: 0.7rem !important;
+}
+@media (max-width: 768px) {
+  #view-analytics .subtabs-bar,
+  #view-activities .subtabs-bar {
+    gap: 0.4rem !important;
+  }
+  #view-analytics .subtab-btn,
+  #view-activities .subtab-btn {
+    flex: 1 1 calc(50% - 0.4rem) !important;
+    min-width: 140px !important;
+    font-size: 0.78rem !important;
+    padding: 0.45rem 0.65rem !important;
+    white-space: normal !important;
+    text-align: center !important;
+  }
+}
