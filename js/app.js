@@ -459,7 +459,7 @@ class PssApp {
     // Trigger Chart.js canvas resize
     if (window.pssCharts) {
       window.pssCharts.resizeAll();
-    } setTimeout(() => { if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } }, 50);
+    } setTimeout(() => { try { if (tabId === "analytics") { window.pssCharts?.renderAllAnalyticsCharts(); } if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } } catch (e) {} }, 60);
   }
 
   bindSubtabs() {
@@ -497,7 +497,7 @@ class PssApp {
         // Resize charts if switching to chart subtabs
         if (window.pssCharts) {
           window.pssCharts.resizeAll();
-        } setTimeout(() => { if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } }, 50);
+        } setTimeout(() => { try { if (window.pssCharts) { if (target === "cumulative") window.pssCharts.renderAnCumulativeChart(); else if (target === "monthly") window.pssCharts.renderAnMonthlyTrendChart(); else if (target === "divisions") window.pssCharts.renderAnTopDivisionsChart(); else if (target === "sectors") window.pssCharts.renderAnSectorCharts(); else if (target === "timeline") window.pssCharts.renderAnTimelineCharts(); else if (target === "diversity") window.pssCharts.renderAnDiversityChart(); else if (target === "deepdive") window.pssCharts.renderAnDeepdiveFinChart(); } if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } } catch (e) {} }, 60);
       });
     });
   }
