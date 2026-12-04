@@ -4388,7 +4388,7 @@ downloadReportPDF() {
 
   // --- 3D Tilt Effect on Glass Cards ---
 
-  animateKpiCounters() {
+  animateKpiCounters() { return;
     if (typeof window === "undefined") return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     ["kpiTotalActivities", "kpiActiveDays", "kpiTotalPhotos"].forEach(id => {
