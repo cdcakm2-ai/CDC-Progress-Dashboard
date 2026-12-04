@@ -397,3 +397,23 @@ html, body {
     border-bottom: 1px solid #DDD !important;
   }
 }
+
+/* === CDC UI & Sinhala Font Fixes === */
+body, button, input, select, textarea, .btn, .btn-gold, .filter-chip, .chip, .subtab-btn, .tab-btn, .glass-badge, .pill {
+  font-family: 'Noto Sans Sinhala', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+  }
+.sidebar, aside.sidebar { overflow-x: hidden !important; }
+.topbar { flex-wrap: wrap !important; gap: 0.65rem !important; }
+.topbar-left, .breadcrumb, .current-view-title { white-space: nowrap !important; }
+.topbar-right { display: flex !important; align-items: center !important; flex-wrap: wrap !important; gap: 0.55rem !important; }
+.search-input-wrap { min-width: 235px !important; width: 260px !important; flex: 0 1 260px !important; }
+#topbarGlobalSearch { padding-right: 1rem !important; text-overflow: ellipsis !important; }
+.btn, .btn-gold, .btn-primary, .btn-secondary, .btn-outline, a.btn, button[class*="btn"] {
+display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 0.45rem !important; padding: 0.55rem 1.05rem !important;
+}
+@media (min-width: 1100px) {
+#view-overview .kpi-grid:first-of-type { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 1099px) and (min-width: 640px) {
+#view-overview .kpi-grid:first-of-type { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
