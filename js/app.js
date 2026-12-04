@@ -1190,7 +1190,8 @@ class PssApp {
         .filter(d => d && d !== "-" && d !== "N/A" && d !== "null" && d !== "undefined")
     ).size;
   }
-
+  getActivityPhotoCount(a) { if (!a) return 0; if (Array.isArray(a.photos) && a.photos.length) return a.photos.length; if (Array.isArray(a.images) && a.images.length) return a.images.length; if (Array.isArray(a.photoObjects) && a.photoObjects.length) return a.photoObjects.length; if (Array.isArray(a.photoThumbnails) && a.photoThumbnails.length) return a.photoThumbnails.length; return Number(a.photoCount) || 0; }
+  
   getFixedCategories() {
     return [
       { id: "religious", nameSi: "ආගමික හා සංස්කෘතික", icon: "bi-flower1" },
@@ -1370,7 +1371,7 @@ class PssApp {
       const [yStr, mStr] = ym.split("-");
       const sinhalaMonth = siMonths[mStr] || mStr;
       const fullSi = `${yStr} ${sinhalaMonth}`;
-      const photos = mActs.reduce((acc, a) => acc + (Array.isArray(a.photoObjects) ? a.photoObjects.length : (Array.isArray(a.photos) ? a.photos.length : (Array.isArray(a.images) ? a.images.length : (Array.isArray(a.photoUrls) ? a.photoUrls.length : 0)))), 0);
+      const photos = mActs.reduce((acc, a) => acc + this.getActivityPhotoCount(a), 0);
       const gns = new Set(mActs.map(a => a.gnNameSi || a.gnDivision || a.gnName).filter(Boolean)).size;
       const activeDays = this.getUniqueActiveDays(mActs);
       const count = mActs.length;
@@ -1403,12 +1404,13 @@ class PssApp {
     }
 
     const uniqueDays = this.getUniqueActiveDays(acts); document.querySelectorAll(".kpi-subtext").forEach(el => { if (el.textContent && el.textContent.includes("දින 206 ක් පුරා සක්‍රියයි")) { el.textContent = el.textContent.replace("දින 206 ක් පුරා සක්‍රියයි", `දින ${uniqueDays} ක් පුරා සක්‍රියයි`); } });
-    const totalPhotos = acts.reduce((acc, a) => acc + (Array.isArray(a.photos) ? a.photos.length : (Array.isArray(a.images) ? a.images.length : 0)), 0) || this.data.photoGallery?.length || 0;
+    const totalPhotos = acts.reduce((acc, a) => acc + this.getActivityPhotoCount(a), 0);
+    const _rebuiltGallery = []; acts.forEach(a => { a.photoCount = this.getActivityPhotoCount(a); const _pList = (Array.isArray(a.photos) && a.photos.length) ? a.photos : ((Array.isArray(a.images) && a.images.length) ? a.images : []); _pList.forEach(p => { if (typeof p === 'string') { _rebuiltGallery.push({ url: p, src: p, thumbnail: p, activityId: a.id, title: a.title || a.name || '', date: a.date || '', gnDivision: a.gnDivision || a.gnName || '' }); } else if (p && typeof p === 'object') { _rebuiltGallery.push({ ...p, activityId: p.activityId || a.id, title: p.title || a.title || a.name || '', date: p.date || a.date || '', gnDivision: p.gnDivision || a.gnDivision || a.gnName || '' }); } }); }); this.data.photoGallery = _rebuiltGallery; this.filteredGalleryItems = _rebuiltGallery;
 
     if (Array.isArray(this.data.gnDivisions)) {
       this.data.gnDivisions.forEach(g => {
         const gActs = acts.filter(a => (g.nameSi && a.gnNameSi === g.nameSi) || (g.name && (a.gnDivision === g.name || a.gnName === g.name)));
-        const gPhotos = gActs.reduce((acc, a) => acc + (a.images ? a.images.length : (a.photos ? a.photos.length : 0)), 0);
+        const gPhotos = gActs.reduce((acc, a) => acc + this.getActivityPhotoCount(a), 0);
         const catFreq = {};
         const catSet = new Set();
         const dateSet = new Set();
@@ -4646,7 +4648,7 @@ try { this.renderAnMonthlySubtab(e.target.value); } catch (e) { console.error(e)
       if (a.date) _monthMap[mk].days.add(a.date);
       const dk = a.gnId || a.gnNameSi || a.gnCode;
       if (dk) _monthMap[mk].divs.add(dk);
-      _monthMap[mk].photos += (Array.isArray(a.images) ? a.images.length : (Array.isArray(a.photos) ? a.photos.length : (a.photoCount || 0)));
+      _monthMap[mk].photos += this.getActivityPhotoCount(a);
     });
     let _runCum = 0;
     const monthlyStats = Object.keys(_monthMap).sort().map(mk => {
@@ -4685,7 +4687,7 @@ try { this.renderAnMonthlySubtab(e.target.value); } catch (e) { console.error(e)
       _divMap[_k].count++;
       if (a.date) _divMap[_k].days.add(a.date);
       if (a.category) _divMap[_k].cats.add(a.category);
-      _divMap[_k].photos += (Array.isArray(a.images) ? a.images.length : (Array.isArray(a.photos) ? a.photos.length : (a.photoCount || 0)));
+      _divMap[_k].photos += this.getActivityPhotoCount(a);
     });
     let divisions = [...(this.data.gnDivisions || [])];
     if (f.gn !== "all") divisions = divisions.filter(d => d.nameSi === f.gn || String(d.id) === f.gn);
@@ -5487,10 +5489,10 @@ try {
     }
 const acts = (filtered && Array.isArray(filtered.activities)) ? filtered.activities : (this.data.activities || []);
     const activeDaysSet = new Set();
-    let totalPhotos = 0;
+    const totalPhotos = (filtered && Array.isArray(filtered.activities)) ? acts.reduce((s, a) => s + this.getActivityPhotoCount(a), 0) : (this.data.overview?.totalPhotographs || this.data.summary?.totalPhotographs || 0);
     acts.forEach(a => {
       if (a.date) activeDaysSet.add(a.date);
-      if (Array.isArray(a.photos)) totalPhotos += a.photos.length;
+      
     });
     const elCompleted = document.getElementById("anDeepdiveCompletedText");
     if (elCompleted) elCompleted.textContent = `වැඩසටහන් ${acts.length} ම ක්ෂේත්‍ර මට්ටමින් සම්පූර්ණයි`;
