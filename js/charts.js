@@ -576,6 +576,7 @@ class PssCharts {
 
     const sorted = [...data].sort((a, b) => b.totalProjects - a.totalProjects).slice(0, 15);
     const labels = sorted.map(d => d.nameSi);
+    if (canvas.parentElement) canvas.parentElement.style.height = Math.max(320, labels.length * 32 + 60) + "px";
     const completed = sorted.map(d => d.totalProjects);
 
     const colors = sorted.map((d, idx) => {
@@ -612,7 +613,7 @@ class PssCharts {
           x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
           y: {
             grid: { display: false },
-            ticks: { color: "#FFFFFF", font: { family: this.defaultFont, size: 11.5, weight: "500" } }
+            ticks: { autoSkip: false, color: "#FFFFFF", font: { family: this.defaultFont, size: 11.5, weight: "500" } }
           }
         }
       }
@@ -696,7 +697,7 @@ class PssCharts {
             x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
             y: {
               grid: { display: false },
-              ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 10.5 } }
+              ticks: { autoSkip: false, color: "#E8EDF3", font: { family: this.defaultFont, size: 10.5 } }
             }
           }
         }
@@ -995,7 +996,7 @@ class PssCharts {
           x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 10.5 } } },
           y: {
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#AAB7C4" }
+            ticks: { autoSkip: false, color: "#AAB7C4" }
           }
         }
       }
