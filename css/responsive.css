@@ -535,3 +535,21 @@ white-space: normal !important;
     text-align: center !important;
   }
 }
+
+/* === Guarantee Non-Zero Chart Canvas Height on Mobile & Desktop === */
+.chart-canvas-wrap {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 290px !important;
+  height: 300px !important;
+  display: block !important;
+}
+.chart-canvas-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+#view-analytics .chart-card {
+  height: auto !important;
+  min-height: 360px !important;
+}
