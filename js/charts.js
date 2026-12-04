@@ -1314,5 +1314,5 @@ window.pssCharts = new PssCharts();
     }
   };
 
-  Chart.register(pss3dLivePlugin);
+  // Chart.register(pss3dLivePlugin);
 })();
