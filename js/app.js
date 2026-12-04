@@ -1403,7 +1403,7 @@ class PssApp {
     }
 
     const uniqueDays = this.getUniqueActiveDays(acts);
-    const totalPhotos = this.data.photoGallery?.length || acts.reduce((acc, a) => acc + (a.images ? a.images.length : (a.photos ? a.photos.length : 0)), 0);
+    const totalPhotos = acts.reduce((acc, a) => acc + (Array.isArray(a.photos) ? a.photos.length : (Array.isArray(a.images) ? a.images.length : 0)), 0) || this.data.photoGallery?.length || 0;
 
     if (Array.isArray(this.data.gnDivisions)) {
       this.data.gnDivisions.forEach(g => {
