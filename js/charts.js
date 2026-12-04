@@ -1054,7 +1054,7 @@ window.pssCharts = new PssCharts();
     afterInit(chart) {
       chart._pssLiveTime = performance.now() * 0.001;
       activeLiveCharts.add(chart);
-      ensureLoop();
+      // ensureLoop();
     },
 
     beforeDestroy(chart) {
