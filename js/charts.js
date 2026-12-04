@@ -349,11 +349,9 @@ class PssCharts {
    */
   renderAnCumulativeChart(monthlyData) {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnCumulativeChart"); return; }
+    const barCanvas = document.getElementById("anMonthlyBarOnlyChart");
     const canvas = document.getElementById("anCumulativeChart");
-    if (!canvas) return;
-    if (this.anCumulativeChart) this.anCumulativeChart.destroy();
-
-    const ctx = canvas.getContext("2d");
+    if (!barCanvas && !canvas) return;
     const data = monthlyData || this.data?.monthlyStats || this.data?.monthlySummary || [];
     if (!data.length) return;
 
@@ -372,28 +370,59 @@ class PssCharts {
       return m.cumulativeCount || m.cumulativeTotal || m.cumulative || _runCum;
     });
 
-    const barGrad = this.getVerticalGrad(ctx, "rgba(79, 70, 229, 0.85)", "rgba(37, 99, 235, 0.5)", 340);
-    const lineGrad = this.getVerticalGrad(ctx, "rgba(217, 119, 6, 0.35)", "rgba(217, 119, 6, 0.02)", 340);
-
-    this.anCumulativeChart = new Chart(canvas, {
-      type: "bar",
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: "මාසික වැඩසටහන් සංඛ්‍යාව",
-            data: monthlyCounts,
-            backgroundColor: barGrad,
-            borderColor: "#818CF8",
-            borderWidth: 1.5,
-            borderRadius: 7,
-            yAxisID: "y"
+    if (barCanvas) {
+      if (this.anMonthlyBarOnlyChart) this.anMonthlyBarOnlyChart.destroy();
+      const barCtx = barCanvas.getContext("2d");
+      const barGrad = this.getVerticalGrad(barCtx, "rgba(79, 70, 229, 0.85)", "rgba(37, 99, 235, 0.5)", 340);
+      this.anMonthlyBarOnlyChart = new Chart(barCanvas, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: "මාසික වැඩසටහන් සංඛ්‍යාව",
+              data: monthlyCounts,
+              backgroundColor: barGrad,
+              borderColor: "#818CF8",
+              borderWidth: 1.5,
+              borderRadius: 7
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              position: "top",
+              labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            },
+            tooltip: this.getTooltipConfig()
           },
-          {
+          scales: {
+            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4", font: { family: this.defaultFont, size: 10.5 } } },
+            y: {
+              grid: { color: "rgba(255, 255, 255, 0.08)" },
+              ticks: { color: "#AAB7C4" }
+            }
+          }
+        }
+      });
+    }
+
+    if (canvas) {
+      if (this.anCumulativeChart) this.anCumulativeChart.destroy();
+      const ctx = canvas.getContext("2d");
+      const lineGrad = this.getVerticalGrad(ctx, "rgba(217, 119, 6, 0.35)", "rgba(217, 119, 6, 0.02)", 340);
+      this.anCumulativeChart = new Chart(canvas, {
+        type: "line",
+        data: {
+          labels: labels,
+          datasets: [
+            {
             label: "සමුච්චිත ප්‍රගති වක්‍රය (මුළු එකතුව)",
             data: cumulativeCounts,
-            type: "line",
-            yAxisID: "y1",
             borderColor: "#F59E0B",
             backgroundColor: lineGrad,
             borderWidth: 3,
@@ -421,19 +450,14 @@ class PssCharts {
         scales: {
           x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4", font: { family: this.defaultFont, size: 10.5 } } },
           y: {
-            title: { display: true, text: "මාසික වැඩසටහන්", color: "#818CF8", font: { family: this.defaultFont, size: 11, weight: "600" } },
-            grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#AAB7C4" }
-          },
-          y1: {
-            position: "right",
             title: { display: true, text: "සමුච්චිත එකතුව", color: "#F59E0B", font: { family: this.defaultFont, size: 11, weight: "600" } },
-            grid: { drawOnChartArea: false },
+            grid: { color: "rgba(255, 255, 255, 0.08)" },
             ticks: { color: "#FDE68A" }
           }
         }
       }
     });
+    }
   }
 
   /**
