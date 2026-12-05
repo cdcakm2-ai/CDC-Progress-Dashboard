@@ -194,7 +194,7 @@
 
   const DEFAULT_TTS_STYLE_PROMPT =
 
-    "Native Sri Lankan Sinhala television news anchor reading a news bulletin. Clear and correct Sinhala pronunciation of every word. Steady, even speaking pace, the same speed from start to finish. Formal broadcast tone with brief natural pauses only at punctuation.";
+    "Native Sri Lankan female television news anchor reading a mainstream TV news bulletin. Warm, clear, bright and confident female broadcast voice. Correct Sinhala pronunciation of every word. Steady, even speaking pace, the same speed from start to finish. Formal news delivery with brief natural pauses only at punctuation.";
 
   function cleanSinhalaForTts(rawText) {
     let txt = String(rawText || "").trim();
@@ -955,7 +955,7 @@
     if (model === "gemini-2.5-flash-preview-tts" || model === "gemini-2.5-flash-tts" || model === "gemini-2.5-pro-preview-tts" || model === "gemini-2.5-pro-tts") {
       model = "gemini-3.8-flash-tts";
     }
-    const voiceName = opts.voiceName || "Kore";
+    const voiceName = opts.voiceName || "Leda";
     const cleanText = cleanSinhalaForTts(opts.text);
     const stylePrompt = (opts.stylePrompt || DEFAULT_TTS_STYLE_PROMPT).trim();
     const onStatus = opts.onStatus || (() => {});
@@ -1032,7 +1032,7 @@
       model = "gemini-3.8-flash-tts";
     }
 
-    const voiceName = opts.voiceName || "Kore";
+    const voiceName = opts.voiceName || "Leda";
 
     const cleanText = cleanSinhalaForTts(opts.text);
 
