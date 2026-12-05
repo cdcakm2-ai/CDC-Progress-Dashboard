@@ -1,0 +1,58 @@
+{
+  "month": "2026-11",
+  "voice": "Kore",
+  "model": "gemini-3.8-flash-tts",
+  "generatedAt": "2026-12-05T17:15:06.984848+00:00",
+  "divisions": [
+    {
+      "num": 1,
+      "slug": "110_c",
+      "gn": "110/ සී පින්නදූව ජනපදය",
+      "file": "01_110_c.wav",
+      "bytes": 403280,
+      "scriptHash": "31ee6cfc1566971b",
+      "voice": "Kore",
+      "model": "gemini-3.8-flash-tts"
+    },
+    {
+      "num": 2,
+      "slug": "112_c",
+      "gn": "112/සී කිරින්දගොඩ",
+      "file": "02_112_c.wav",
+      "bytes": 438320,
+      "scriptHash": "5128ca6a70722e22",
+      "voice": "Kore",
+      "model": "gemini-3.8-flash-tts"
+    },
+    {
+      "num": 3,
+      "slug": "112_main",
+      "gn": "112 මානවිල",
+      "file": "03_112_main.wav",
+      "bytes": 326960,
+      "scriptHash": "d11f370470a8837f",
+      "voice": "Kore",
+      "model": "gemini-3.8-flash-tts"
+    },
+    {
+      "num": 4,
+      "slug": "118_c",
+      "gn": "118 /සී අක්මීමන",
+      "file": "04_118_c.wav",
+      "bytes": 423920,
+      "scriptHash": "86a18d932277fa2e",
+      "voice": "Kore",
+      "model": "gemini-3.8-flash-tts"
+    },
+    {
+      "num": 5,
+      "slug": "152_a",
+      "gn": "152 ඒ අමුකොටුව",
+      "file": "05_152_a.wav",
+      "bytes": 581360,
+      "scriptHash": "68da4b277d0d765c",
+      "voice": "Kore",
+      "model": "gemini-3.8-flash-tts"
+    }
+  ]
+}
