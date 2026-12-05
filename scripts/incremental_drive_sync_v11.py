@@ -182,6 +182,8 @@ def _ai_polish_one(act, api_key, model, base_url):
     payload = {
         "division": act.get("gnNameSi") or act.get("gnDivision"),
         "date": act.get("date"),
+        "monthSi": act.get("monthSi"),
+        "day": int(str(act.get("date") or "")[8:10]) if len(str(act.get("date") or "")) >= 10 else None,
         "category": act.get("categorySi") or act.get("categoryNameSi"),
         "title": act.get("titleSi"),
         "description": act.get("descriptionSi"),
@@ -191,12 +193,14 @@ def _ai_polish_one(act, api_key, model, base_url):
         "photoCount": act.get("photoCount"),
     }
     prompt = (
-        "ඔබ සිංහල වාර්තා සංස්කාරකවරයෙකි. පහත වැඩසටහන් විස්තරය ලස්සන, සම්පූර්ණ සිංහල වාක්‍යවලින් නැවත ලියන්න. "
+        "ඔබ සිංහල වාර්තා සංස්කාරකවරයෙකි. පහත වැඩසටහන් විස්තරය කෙටි, ලස්සන සිංහලෙන් නැවත ලියන්න. "
+        "ආකෘතිය: titleSi එක \"{වසම} — {කෙටි මාතෘකාව}\" ලෙස වචන 8කට අඩුවෙන් තබන්න. "
+        "descriptionSi එක වාක්‍ය 1-2කින් ලියන්න: \"{වසම} වසමේදී {මාසය} {දිනය} වනදා {සිදුවීම කෙටියෙන්} සිදු කෙරුණා.\" "
+        "උදාහරණය: \"109/ඒ ඉහළගොඩ නැගෙනහිර වසමේදී ඔක්තෝබර් 10 වනදා නිල සෙවණ පරිශ්‍රය පිරිසිදු කිරීමේ ශ්‍රමදානයක් සිදු කෙරුණා.\" "
         "නීති: දී ඇති කරුණු පමණක් භාවිතා කරන්න; අලුත් නම්, ස්ථාන, දින, අංක හෝ සිදුවීම් හදන්න එපා; "
         "වසම, දිනය සහ අංශය වෙනස් කරන්න එපා; බාගෙට කැපුණු තොරතුරු සාමාන්‍ය ලෙස ලියන්න; "
-        "ප්‍රතිඵලය අංශයට ගැලපෙන ලෙස ලියන්න. "
-        "JSON පමණක් ලබා දෙන්න: {\"titleSi\": \"...\", \"descriptionSi\": \"...\", \"purposeSi\": \"...\", \"actionsSi\": \"...\", \"resultsSi\": \"...\"} "
-        "titleSi එක වසමෙන් ආරම්භ කර කෙටි මාතෘකාවක් ලෙස තබන්න.\n\n"
+        "ප්‍රතිඵලය අංශයට ගැලපෙන ලෙස කෙටියෙන් ලියන්න. "
+        "JSON පමණක් ලබා දෙන්න: {\"titleSi\": \"...\", \"descriptionSi\": \"...\", \"purposeSi\": \"...\", \"actionsSi\": \"...\", \"resultsSi\": \"...\"} \n\n"
         + json.dumps(payload, ensure_ascii=False)
     )
     r = requests.post(
@@ -222,6 +226,7 @@ def _ai_polish_one(act, api_key, model, base_url):
     act["title"] = fields["titleSi"]
     act["description"] = fields["descriptionSi"]
     act["aiPolished"] = True
+    act["aiPolishVersion"] = 2
     return True
 
 def polish_activities(all_acts):
@@ -243,7 +248,7 @@ def polish_activities(all_acts):
     def _num(a):
         m = re.search(r"(\d+)$", str(a.get("id") or ""))
         return int(m.group(1)) if m else 0
-    todo = [a for a in sorted(all_acts, key=_num, reverse=True) if not a.get("aiPolished")][:batch]
+    todo = [a for a in sorted(all_acts, key=_num, reverse=True) if a.get("aiPolishVersion") != 2][:batch]
     done = 0
     for act in todo:
         try:
