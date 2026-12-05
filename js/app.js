@@ -57,7 +57,7 @@ class PssApp {
     this.currentGalleryItems = [];
 
     // Tab 4: Activities Division Showcase State (Division-First by Default)
-    this.activitiesViewMode = "flat";
+    this.activitiesViewMode = "division";
     this.selectedActivitiesGnIndex = 0;
 
     // Tab titles map for breadcrumbs and header (7 Authentic Tabs)
@@ -2022,6 +2022,21 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       });
     }
 
+    const sortSel = document.getElementById("flatSortSelect");
+    if (sortSel) {
+      sortSel.value = this.flatSortMode || "date-desc";
+      sortSel.addEventListener("change", () => {
+        this.flatSortMode = sortSel.value;
+        this.flatVisibleCount = 30;
+        this.activitiesViewMode = "flat";
+        if (btnFlatMode) btnFlatMode.classList.add("active");
+        if (btnDivMode) btnDivMode.classList.remove("active");
+        if (divView) divView.style.display = "none";
+        if (flatView) flatView.style.display = "block";
+        this.renderFlatActivities();
+      });
+    }
+
     // 2. Zone Clusters Definitions
     this.gnZones = [
       { id: "all", name: "සියලු කලාප", label: "සියලු කලාප (63)", badge: "63" },
@@ -2522,7 +2537,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     if (!sortSel) {
       const wrap = document.createElement("div");
       wrap.style.cssText = "display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin:0 0 1rem 0;";
-      wrap.innerHTML = '<label for="flatSortSelect" style="font-size:0.85rem;font-weight:700;color:#CBD5E1;">පිළිවෙළ:</label>';
+      wrap.innerHTML = '<label for="flatSortSelect" style="font-size:0.85rem;font-weight:700;color:#243B64;">පිළිවෙළ:</label>';
       sortSel = document.createElement("select");
       sortSel.id = "flatSortSelect";
       sortSel.className = "glass-select";
@@ -2532,6 +2547,8 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       sortSel.addEventListener("change", () => { this.flatSortMode = sortSel.value; this.flatVisibleCount = 30; this.renderFlatActivities(); });
       wrap.appendChild(sortSel);
       grid.before(wrap);
+    } else {
+      sortSel.value = this.flatSortMode || "date-desc";
     }
     const subKey = (a) => String(a.submittedAt || a.timestamp || a.createdAt || "");
     const idNum = (a) => parseInt(String(a.id || "").replace(/\D/g, ""), 10) || 0;
