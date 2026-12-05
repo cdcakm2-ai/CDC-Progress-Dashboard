@@ -251,7 +251,7 @@ class PssApp {
           badge.innerHTML = `<span class="status-indicator-dot" style="background: #10B981;"></span> සක්‍රියයි (Connected)`;
         }
         if (connectBtn) connectBtn.style.display = "none";
-        if (disconnectBtn) disconnectBtn.style.display = "inline-flex";
+        if (disconnectBtn) disconnectBtn.style.setProperty("display", "inline-flex", "important");
         if (scanBtn) scanBtn.style.display = "inline-flex";
         if (topbarText) topbarText.textContent = "Google Connected";
         if (topbarPill) {
@@ -265,7 +265,7 @@ class PssApp {
           badge.innerHTML = `<span class="status-indicator-dot" style="background: #38BDF8;"></span> සූදානම් (Client ID Ready)`;
         }
         if (connectBtn) connectBtn.style.display = "inline-flex";
-        if (disconnectBtn) disconnectBtn.style.display = "none";
+        if (disconnectBtn) disconnectBtn.style.setProperty("display", "none", "important");
         if (scanBtn) scanBtn.style.display = "none";
         if (scanContainer) scanContainer.style.display = "none";
         if (topbarText) topbarText.textContent = "OAuth 2.0 Ready";
@@ -279,6 +279,8 @@ class PssApp {
         }
       }
     };
+
+    updateAuthUI(false);
 
     // Register auth state listener
     if (window.pssSheetsService) {
