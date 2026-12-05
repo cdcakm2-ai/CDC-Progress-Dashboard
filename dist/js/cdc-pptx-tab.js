@@ -567,11 +567,25 @@
         prevYM = ym;
       });
 
+      const info = resolveDivision4u(grp.gn);
+      const groupKey = state.sortBy === "division" ? info.key : `${info.key}__${gIdx}`;
+      const defaultVoiceover = sentences.join(" ");
+      const override = state.scriptOverrides && state.scriptOverrides[groupKey];
+      const suggestedFile = window.CDCPptxAudio
+        ? window.CDCPptxAudio.suggestAudioFileName(gIdx + 1, info)
+        : `${String(gIdx + 1).padStart(2, "0")}_${info.key}.wav`;
       return {
         num: gIdx + 1,
+        groupKey,
+        info,
+        gn: grp.gn,
         name: grp.gn,
+        items: sortedItems,
+        sentences,
         summary: summaryParts.join(" | "),
-        voiceover: sentences.join(" "),
+        defaultVoiceover,
+        voiceover: override !== undefined ? override : defaultVoiceover,
+        suggestedFile,
         programCount: sortedItems.length,
         aiCount: sortedItems.filter((x) => x.aiPolished).length
       };
@@ -700,6 +714,9 @@
     return appData || globalData || [];
   }
 
+  let _savedTtsKeys = "";
+  try { _savedTtsKeys = localStorage.getItem("cdc_gemini_tts_keys_v1") || ""; } catch (_) {}
+
   // State for the new tab
   const state = {
     mode: "month", // "month" | "range"
@@ -708,17 +725,42 @@
     endDate: "",
     selectedDivision: "__ALL__",
     searchText: "",
+    includeIntroBlackSlide: true,
     includeDivTitles: true,
+    includeTitleSwoosh: true,
     slideDurationSec: 8,
     sortBy: "division", // "division" | "date"
     maxPhotosPerSlide: 5,
     fileName: "",
     excludedIds: new Set(),
     edits: {}, // { [actId]: { subheading, newsline } }
+    scriptOverrides: {}, // { [groupKey]: customVoiceoverText }
+    audioMode: "upload", // "upload" | "auto"
+    divisionAudios: {}, // { [groupKey]: analyzedAudioEntry }
+    unmatchedAudios: [], // [{ id, fileName, arrayBuffer, size }]
+    ttsApiKeys: _savedTtsKeys,
+    ttsModel: "gemini-2.5-flash-preview-tts",
+    ttsVoice: "Kore",
+    ttsStylePrompt: "",
+    isTtsGenerating: false,
+    ttsCancelRequested: false,
     templateBuffer: null,
     isGenerating: false,
     cancelRequested: false
   };
+
+  let _audioUI = null;
+  function getAudioUI() {
+    if (!_audioUI && window.CDCPptxAudioUI) {
+      _audioUI = window.CDCPptxAudioUI.createController({
+        state,
+        getActiveGroups: () => buildNewsScriptItems(getFilteredActivities(false)),
+        refreshTabUI: () => refreshTabUI(),
+        loadJSZip
+      });
+    }
+    return _audioUI;
+  }
 
   function loadJSZip() {
     if (typeof window.JSZip === "function") return Promise.resolve(window.JSZip);
@@ -742,7 +784,7 @@
 
   async function loadTemplateBuffer() {
     if (state.templateBuffer) return state.templateBuffer;
-    const resp = await fetch(TEMPLATE_URL + "?v=4");
+    const resp = await fetch(TEMPLATE_URL + "?v=6");
     if (!resp.ok) throw new Error(`Template load failed (${resp.status})`);
     state.templateBuffer = await resp.arrayBuffer();
     return state.templateBuffer;
@@ -972,6 +1014,33 @@
       #cdcNewsScriptModal .cdc-sbtn-txt { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
       #cdcNewsScriptModal .cdc-sbtn-copy { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
       #cdcNewsScriptModal .cdc-sbtn-close { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; }
+      #view-cdc-pptx .cdc-audio-card { margin-bottom: 1rem; border-color: rgba(16, 185, 129, 0.28); }
+      #view-cdc-pptx .cdc-audio-dropzone { border: 2px dashed rgba(56, 189, 248, 0.38); border-radius: 14px; padding: 1rem 1.15rem; background: rgba(14, 165, 233, 0.06); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem; transition: all 0.2s; margin-bottom: 0.85rem; }
+      #view-cdc-pptx .cdc-audio-dropzone.dragover { border-color: #10b981; background: rgba(16, 185, 129, 0.14); }
+      #view-cdc-pptx .cdc-audio-btn { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border: none; border-radius: 10px; padding: 0.55rem 1rem; font-size: 0.83rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; }
+      #view-cdc-pptx .cdc-audio-btn.green { background: linear-gradient(135deg, #10b981, #059669); }
+      #view-cdc-pptx .cdc-audio-btn.purple { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+      #view-cdc-pptx .cdc-audio-btn.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+      #view-cdc-pptx .cdc-audio-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+      #view-cdc-pptx .cdc-audio-pill { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.58rem; border-radius: 999px; font-size: 0.73rem; font-weight: 700; white-space: nowrap; }
+      #view-cdc-pptx .cdc-audio-pill.ok { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+      #view-cdc-pptx .cdc-audio-pill.ai { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
+      #view-cdc-pptx .cdc-audio-pill.none { background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.22); }
+      #view-cdc-pptx .cdc-slide-sec-wrap { display: flex; flex-wrap: wrap; gap: 0.32rem; align-items: center; }
+      #view-cdc-pptx .cdc-slide-sec-chip { display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 8px; padding: 0.16rem 0.35rem; font-size: 0.72rem; color: #7dd3fc; }
+      #view-cdc-pptx .cdc-slide-sec-inp { width: 48px; background: transparent; border: none; color: #f8fafc; font-size: 0.74rem; font-weight: 700; text-align: right; outline: none; font-variant-numeric: tabular-nums; }
+      #view-cdc-pptx .cdc-mini-btn { background: rgba(30, 41, 59, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 8px; padding: 0.26rem 0.48rem; font-size: 0.74rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; }
+      #view-cdc-pptx .cdc-mini-btn:hover:not(:disabled) { border-color: #38bdf8; color: #fff; }
+      #view-cdc-pptx .cdc-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      #view-cdc-pptx .cdc-mini-btn.play { color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
+      #view-cdc-pptx .cdc-mini-btn.del { color: #fca5a5; border-color: rgba(248, 113, 113, 0.32); }
+      #view-cdc-pptx .cdc-fname-copy { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.69rem; color: #94a3b8; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 6px; padding: 0.1rem 0.4rem; cursor: pointer; margin-top: 0.2rem; font-family: monospace; }
+      #view-cdc-pptx .cdc-fname-copy:hover { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
+      #view-cdc-pptx .cdc-unmatched-box { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 0.75rem 0.9rem; margin-bottom: 0.85rem; }
+      #view-cdc-pptx .cdc-tts-bar-track { width: 100%; height: 8px; background: rgba(148, 163, 184, 0.2); border-radius: 999px; overflow: hidden; margin-top: 0.45rem; }
+      #view-cdc-pptx .cdc-tts-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8b5cf6, #0ea5e9, #10b981); transition: width 0.25s; }
+      #view-cdc-pptx textarea.cdc-keys-ta { width: 100%; min-height: 58px; resize: vertical; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.28); color: #f8fafc; border-radius: 10px; padding: 0.48rem 0.7rem; font-size: 0.8rem; font-family: monospace; box-sizing: border-box; }
+      #view-cdc-pptx textarea.cdc-keys-ta.masked { -webkit-text-security: disc; }
     `;
     document.head.appendChild(style);
   }
@@ -1103,8 +1172,14 @@
         (it, idx) => `
         <div class="cdc-script-card">
           <div class="cdc-script-card-head">
-            <div class="cdc-script-div">${it.num}. ${escapeXml(it.name)}</div>
-            <button type="button" class="cdc-sbtn cdc-sbtn-copy cdc-copy-one-btn" data-idx="${idx}" style="padding:0.3rem 0.65rem;font-size:0.75rem;"><i class="bi bi-clipboard"></i> Copy</button>
+            <div>
+              <div class="cdc-script-div">${it.num}. ${escapeXml(it.name)}</div>
+              <div style="font-size:0.7rem;color:#94a3b8;font-family:monospace;margin-top:0.15rem;">Audio ගොනු නම: <span style="color:#7dd3fc;">${escapeXml(it.suggestedFile)}</span></div>
+            </div>
+            <div style="display:flex;gap:0.4rem;align-items:center;">
+              <button type="button" class="cdc-sbtn cdc-sbtn-txt cdc-copy-fname-btn" data-fname="${escapeXml(it.suggestedFile)}" style="padding:0.28rem 0.55rem;font-size:0.72rem;" title="Audio ගොනු නම Copy කරන්න"><i class="bi bi-file-earmark-music"></i> නම Copy</button>
+              <button type="button" class="cdc-sbtn cdc-sbtn-copy cdc-copy-one-btn" data-idx="${idx}" style="padding:0.3rem 0.65rem;font-size:0.75rem;"><i class="bi bi-clipboard"></i> Copy</button>
+            </div>
           </div>
           <div class="cdc-script-sum">${escapeXml(it.summary)}</div>
           <textarea class="cdc-script-ta" data-idx="${idx}">${escapeXml(it.voiceover)}</textarea>
@@ -1116,7 +1191,22 @@
     body.querySelectorAll(".cdc-script-ta").forEach((ta) => {
       ta.addEventListener("input", () => {
         const i = parseInt(ta.getAttribute("data-idx"), 10);
-        if (_currentScriptItems[i]) _currentScriptItems[i].voiceover = ta.value;
+        if (_currentScriptItems[i]) {
+          _currentScriptItems[i].voiceover = ta.value;
+          state.scriptOverrides[_currentScriptItems[i].groupKey] = ta.value;
+        }
+      });
+    });
+
+    body.querySelectorAll(".cdc-copy-fname-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const fn = (b.getAttribute("data-fname") || "").replace(/\.wav$/i, "");
+        try {
+          await navigator.clipboard.writeText(fn);
+          const orig = b.innerHTML;
+          b.innerHTML = `<i class="bi bi-check2"></i> Copied`;
+          setTimeout(() => { b.innerHTML = orig; }, 1400);
+        } catch (_) {}
       });
     });
 
@@ -1155,6 +1245,8 @@
             <span class="cdc-spec-tag"><i class="bi bi-award"></i> 4u-Ananda 20pt වසම් Badge (වසම් 63ම)</span>
             <span class="cdc-spec-tag"><i class="bi bi-calendar-event"></i> 4u-Emanee 18pt දින පෙට්ටිය</span>
             <span class="cdc-spec-tag"><i class="bi bi-broadcast"></i> News Line 18pt + Crawl Animation</span>
+            <span class="cdc-spec-tag"><i class="bi bi-music-note-beamed"></i> Slide 1 කළු පසුබිම + BG සංගීතය + වසම් Woosh</span>
+            <span class="cdc-spec-tag"><i class="bi bi-mic-fill"></i> Auto TTS + Folder Upload Exact Sync</span>
           </div>
         </div>
       </div>
@@ -1215,10 +1307,18 @@
               <input type="text" id="cdcFileNameInput" class="cdc-input" placeholder="CDC_Presentation.pptx">
             </div>
           </div>
-          <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-top:0.35rem;">
+          <div style="display:flex;flex-direction:column;gap:0.45rem;margin-top:0.45rem;">
+            <label class="cdc-check-wrap">
+              <input type="checkbox" id="cdcIncludeIntroBlack" checked>
+              <span>මුල් කළු Slide එක + සම්පූර්ණ ඉදිරිපත් කිරීම පුරාම යන පසුබිම් සංගීතය (Slide 1)</span>
+            </label>
             <label class="cdc-check-wrap">
               <input type="checkbox" id="cdcIncludeDivTitles" checked>
               <span>වසම් නාම Title Slides එක් කරන්න (තත්පර 2)</span>
+            </label>
+            <label class="cdc-check-wrap" style="padding-left:1.35rem;">
+              <input type="checkbox" id="cdcIncludeTitleSwoosh" checked>
+              <span>වසම් නාම Slides වලට Woosh ශබ්දය එක් කරන්න</span>
             </label>
           </div>
         </div>
@@ -1229,6 +1329,112 @@
         <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiProgs">0</div><div class="cdc-kpi-lbl">තෝරාගත් වැඩසටහන්</div></div>
         <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiPhotos">0</div><div class="cdc-kpi-lbl">සත්‍ය ඡායාරූප ගණන</div></div>
         <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiSlides" style="color:#38bdf8;">0</div><div class="cdc-kpi-lbl">සෑදෙන මුළු Slides</div></div>
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiAudio" style="color:#34d399;">0/0</div><div class="cdc-kpi-lbl">සූදානම් Voiceover Audio</div></div>
+      </div>
+
+      <div class="cdc-card cdc-audio-card" id="cdcAudioStudioCard">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+          <h3 class="cdc-card-title" style="margin:0;">
+            <i class="bi bi-soundwave" style="color:#34d399;"></i>
+            <span>3. ප්‍රවෘත්ති Voiceover Audio &amp; Exact Timing Sync (ක්‍රම 2න්ම)</span>
+          </h3>
+          <div class="cdc-mode-pills" style="margin:0;">
+            <button type="button" class="cdc-mode-btn active" id="cdcAudioModeUploadBtn"><i class="bi bi-folder2-open"></i> Audio Folder / ගොනු Upload</button>
+            <button type="button" class="cdc-mode-btn" id="cdcAudioModeAutoBtn"><i class="bi bi-stars"></i> AI Auto-Generate (Gemini TTS)</button>
+          </div>
+        </div>
+
+        <div id="cdcAudioUploadPane">
+          <div class="cdc-audio-dropzone" id="cdcAudioDropzone">
+            <div style="flex:1;min-width:240px;">
+              <div style="font-weight:700;color:#f8fafc;font-size:0.88rem;">වසම් අනුව සැකසූ Audio ෆෝල්ඩරයම හෝ ගොනු සියල්ල එකවර Upload කරන්න</div>
+              <div style="font-size:0.76rem;color:#94a3b8;margin-top:0.2rem;line-height:1.45;">
+                <code>.wav</code> / <code>.mp3</code> / <code>.m4a</code> ගොනු වසම් අංකය (<code>109</code>, <code>109A</code>, <code>109/ඒ</code>), වසමේ නම (<code>Ihalagoda</code>, <code>පිලාන</code>) හෝ අනුක්‍රමික අංකය (<code>01.wav</code>) අනුව ස්වයංක්‍රීයව හඳුනාගෙන, එක් එක් slide එකේ කාලය (<code>advTm</code>) හා News Line වේගය exact sync කරයි.
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+              <button type="button" class="cdc-audio-btn green" id="cdcAudioFolderBtn"><i class="bi bi-folder-plus"></i> Audio ෆෝල්ඩරයම තෝරන්න</button>
+              <button type="button" class="cdc-audio-btn" id="cdcAudioFilesBtn"><i class="bi bi-file-earmark-music"></i> Audio ගොනු තෝරන්න</button>
+              <input type="file" id="cdcAudioFolderInput" webkitdirectory directory multiple style="display:none;">
+              <input type="file" id="cdcAudioFilesInput" multiple accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.aac,.flac" style="display:none;">
+            </div>
+          </div>
+          <div id="cdcUnmatchedWrap" style="display:none;" class="cdc-unmatched-box"></div>
+        </div>
+
+        <div id="cdcAudioAutoPane" style="display:none;">
+          <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.28);border-radius:14px;padding:0.9rem 1rem;margin-bottom:0.85rem;">
+            <div class="cdc-field-row" style="margin-bottom:0.65rem;">
+              <div style="grid-column:span 2;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
+                  <label class="cdc-lbl" style="margin:0;" for="cdcTtsKeysInput">Google AI Studio Gemini API Key(s) <span id="cdcTtsKeyCount" style="color:#34d399;margin-left:0.35rem;"></span></label>
+                  <div style="display:flex;gap:0.4rem;">
+                    <button type="button" class="cdc-mini-btn" id="cdcToggleKeysBtn"><i class="bi bi-eye"></i> පෙන්වන්න</button>
+                    <button type="button" class="cdc-mini-btn del" id="cdcClearKeysBtn"><i class="bi bi-trash"></i> මකන්න</button>
+                  </div>
+                </div>
+                <textarea id="cdcTtsKeysInput" class="cdc-keys-ta masked" placeholder="ඔබේ Gemini API Key එක මෙහි paste කරන්න (Keys කිහිපයක් ඇත්නම් පේළි වෙන්කර දෙන්න — එකක් limit වුණොත් ඊළඟ Key එකට ස්වයංක්‍රීයව මාරු වේ. Keys ඔබේ browser එකේ පමණක් සුරැකේ)."></textarea>
+              </div>
+            </div>
+            <div class="cdc-field-row" style="margin-bottom:0.75rem;">
+              <div>
+                <label class="cdc-lbl" for="cdcTtsVoiceSelect">නිවේදන හඬ (Voice)</label>
+                <select id="cdcTtsVoiceSelect" class="cdc-select">
+                  <option value="Kore" selected>Kore — කාන්තා ප්‍රවෘත්ති නිවේදිකා (නිර්දේශිත)</option>
+                  <option value="Aoede">Aoede — කාන්තා (මෘදු ප්‍රවෘත්ති හඬ)</option>
+                  <option value="Leda">Leda — කාන්තා (පැහැදිලි නිවේදන හඬ)</option>
+                  <option value="Zephyr">Zephyr — කාන්තා (ප්‍රබෝධමත් හඬ)</option>
+                  <option value="Charon">Charon — පිරිමි (ගැඹුරු ප්‍රවෘත්ති හඬ)</option>
+                  <option value="Puck">Puck — පිරිමි (ස්වභාවික හඬ)</option>
+                </select>
+              </div>
+              <div>
+                <label class="cdc-lbl" for="cdcTtsModelSelect">Gemini TTS මොඩලය</label>
+                <select id="cdcTtsModelSelect" class="cdc-select">
+                  <option value="gemini-2.5-flash-preview-tts" selected>Gemini 2.5 Flash TTS (වේගවත් / Free Limit වැඩියි)</option>
+                  <option value="gemini-2.5-pro-preview-tts">Gemini 2.5 Pro TTS (Studio Quality)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.65rem;">
+              <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+                <button type="button" class="cdc-audio-btn purple" id="cdcTtsGenAllBtn"><i class="bi bi-mic-fill"></i> ඉතිරි වසම් සඳහා Auto Voiceover සාදන්න</button>
+                <button type="button" class="cdc-audio-btn danger" id="cdcTtsStopBtn" style="display:none;"><i class="bi bi-stop-circle"></i> නවත්වන්න</button>
+              </div>
+              <span style="font-size:0.74rem;color:#cbd5e1;">එක Key එකකදී Auto-Delay + 429 Retry මගින් Limit වීම අවම කරයි. දැනටමත් සැකසූ වසම් නැවත නොසාදා ඉතිරි ඒවා පමණක් සාදයි.</span>
+            </div>
+            <div id="cdcTtsProgressWrap" style="display:none;margin-top:0.7rem;">
+              <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#e2e8f0;">
+                <span id="cdcTtsStatusText">සූදානම් වෙමින්...</span>
+                <span id="cdcTtsPctText" style="font-weight:700;color:#38bdf8;">0%</span>
+              </div>
+              <div class="cdc-tts-bar-track"><div class="cdc-tts-bar-fill" id="cdcTtsBarFill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
+          <div style="font-size:0.8rem;color:#cbd5e1;font-weight:600;" id="cdcAudioSummaryText">වසම් අනුව Audio සහ Slide කාල සැකැස්ම:</div>
+          <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+            <button type="button" class="cdc-sec-btn" id="cdcAudioDownloadZipBtn" disabled><i class="bi bi-file-zip"></i> සියලුම Audio (.ZIP) බාගත කරන්න</button>
+            <button type="button" class="cdc-sec-btn" id="cdcAudioClearAllBtn" style="color:#fca5a5;"><i class="bi bi-x-circle"></i> සියලු Audio ඉවත් කරන්න</button>
+          </div>
+        </div>
+        <div class="cdc-table-wrap" style="max-height:310px;">
+          <table class="cdc-tbl">
+            <thead>
+              <tr>
+                <th style="width:34px;">#</th>
+                <th style="width:210px;">වසම (වැඩසටහන්)</th>
+                <th style="width:205px;">Voiceover Audio තත්ත්වය</th>
+                <th style="min-width:210px;">Slide කාලයන් (Exact Sync තත්.)</th>
+                <th style="width:155px;">ක්‍රියා</th>
+              </tr>
+            </thead>
+            <tbody id="cdcAudioMapTbody"></tbody>
+          </table>
+        </div>
+        <input type="file" id="cdcAudioSingleInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.aac,.flac" style="display:none;">
       </div>
 
       <div class="cdc-action-bar">
@@ -1250,7 +1456,7 @@
 
       <div class="cdc-card">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.8rem;">
-          <h3 class="cdc-card-title" style="margin:0;"><i class="bi bi-list-check" style="color:#f59e0b;"></i> 3. ඇතුළත් වන වැඩසටහන් පෙරදසුන (Preview &amp; Quick Edit)</h3>
+          <h3 class="cdc-card-title" style="margin:0;"><i class="bi bi-list-check" style="color:#f59e0b;"></i> 4. ඇතුළත් වන වැඩසටහන් පෙරදසුන (Preview &amp; Quick Edit)</h3>
           <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
             <input type="text" id="cdcSearchInput" class="cdc-input" style="width:220px;padding:0.38rem 0.65rem;font-size:0.8rem;" placeholder="වසම හෝ වැඩසටහන සොයන්න...">
             <button type="button" class="cdc-sec-btn" id="cdcCheckAllBtn">සියල්ල තෝරන්න</button>
@@ -1403,16 +1609,24 @@
       totalPhotos += Math.min(state.maxPhotosPerSlide, pArr.length);
     });
 
-    const totalSlides = activeMatched.length + (state.includeDivTitles ? divSet.size : 0);
+    const divGroups = buildNewsScriptItems(activeMatched);
+    const aui = getAudioUI();
+    const audioReadyCount = aui ? divGroups.filter((g) => Boolean(aui.getDivisionAudio(g))).length : 0;
+    const totalSlides =
+      activeMatched.length +
+      (state.includeDivTitles ? divGroups.length : 0) +
+      (state.includeIntroBlackSlide && activeMatched.length > 0 ? 1 : 0);
 
     const setTxt = (id, v) => {
       const el = document.getElementById(id);
       if (el) el.textContent = String(v);
     };
-    setTxt("cdcKpiDivs", divSet.size);
+    setTxt("cdcKpiDivs", divGroups.length);
     setTxt("cdcKpiProgs", activeMatched.length);
     setTxt("cdcKpiPhotos", totalPhotos);
     setTxt("cdcKpiSlides", totalSlides);
+    setTxt("cdcKpiAudio", `${audioReadyCount}/${divGroups.length}`);
+    if (aui) aui.renderAudioMappingTable(divGroups);
 
     const fnInput = document.getElementById("cdcFileNameInput");
     if (fnInput && !state.fileName) {
@@ -1424,7 +1638,7 @@
       if (activeMatched.length === 0) {
         summaryEl.textContent = "තෝරාගත් කාල සීමාවට වැඩසටහන් හමු නොවීය — වෙනත් කාල සීමාවක් තෝරන්න.";
       } else {
-        summaryEl.textContent = `වසම් ${divSet.size} ක වැඩසටහන් ${activeMatched.length} ක් (සමස්ත Slides ${totalSlides} ක්) සෑදීමට සූදානම්.`;
+        summaryEl.textContent = `වසම් ${divGroups.length} ක වැඩසටහන් ${activeMatched.length} ක් (සමස්ත Slides ${totalSlides} ක්${audioReadyCount > 0 ? ` • 🎙️ Sync Voiceover ${audioReadyCount}/${divGroups.length}` : ""}) සෑදීමට සූදානම්.`;
       }
     }
 
@@ -1588,6 +1802,8 @@
     sec.querySelector("#cdcGenerateScriptBtn").addEventListener("click", () => {
       openNewsScriptModal();
     });
+    const aui = getAudioUI();
+    if (aui) aui.bindAudioEvents(sec);
   }
 
   async function generateCdcPptx() {
@@ -1615,6 +1831,11 @@
       const origPresRels = await tplZip.file("ppt/_rels/presentation.xml.rels").async("string");
       const origContentTypes = await tplZip.file("[Content_Types].xml").async("string");
 
+      const AudioEngine = window.CDCPptxAudio;
+      const aui = getAudioUI();
+      const useIntroBlack = Boolean(state.includeIntroBlackSlide && AudioEngine);
+      const useSwoosh = Boolean(state.includeDivTitles && state.includeTitleSwoosh && AudioEngine);
+
       // Build clean output zip copying all shared non-slide files from template
       const outZip = new JSZip();
       const copyTasks = [];
@@ -1622,57 +1843,58 @@
         if (entry.dir) return;
         if (relPath.startsWith("ppt/slides/")) return;
         if (relPath === "ppt/media/image6.jpg") return;
+        if (!useIntroBlack && relPath === "ppt/media/cdc_bg_music.mp3") return;
+        if (!useSwoosh && relPath === "ppt/media/cdc_title_swoosh.mp3") return;
         if (relPath === "ppt/presentation.xml" || relPath === "ppt/_rels/presentation.xml.rels" || relPath === "[Content_Types].xml" || relPath === "docProps/app.xml") return;
         copyTasks.push(entry.async("uint8array").then((bytes) => outZip.file(relPath, bytes)));
       });
       await Promise.all(copyTasks);
 
-      // Group activities by division while respecting selected sort order
-      const groups = [];
-      const groupMap = new Map();
-      activities.forEach((act) => {
-        const gn = String(act.gnNameSi || act.gnDivision || "වෙනත්").trim();
-        if (state.sortBy === "division") {
-          if (!groupMap.has(gn)) {
-            const g = { gn, info: resolveDivision4u(gn), items: [] };
-            groupMap.set(gn, g);
-            groups.push(g);
-          }
-          groupMap.get(gn).items.push(act);
-        } else {
-          // Date order: emit a title slide whenever division changes
-          const last = groups[groups.length - 1];
-          if (last && last.gn === gn) {
-            last.items.push(act);
-          } else {
-            groups.push({ gn, info: resolveDivision4u(gn), items: [act] });
-          }
-        }
-      });
-
-      const durSec = state.slideDurationSec || 8;
-      const durMs = Math.round(durSec * 1000);
-      const crawlStartX = (CRAWL_END_X + CRAWL_SPEED * durSec).toFixed(5);
+      // Unified division grouping (exact same order as News Script & Audio Mapping Table!)
+      const groups = buildNewsScriptItems(activities);
 
       let slideNum = 0;
       let doneProgs = 0;
       const totalProgs = activities.length;
 
+      // 0. Optional Slide 1: Pure Black Opening Slide + Full-Presentation Background Music (NO video slide!)
+      if (useIntroBlack) {
+        slideNum++;
+        outZip.file(`ppt/slides/slide${slideNum}.xml`, AudioEngine.buildIntroBlackSlideXml());
+        outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, AudioEngine.buildIntroBlackSlideRels());
+      }
+
       for (const grp of groups) {
         if (state.cancelRequested) throw new Error("__CANCELLED__");
 
-        // 1. Optional Division Title Slide
+        // 1. Optional Division Title Slide (+ optional Woosh sound!)
         if (state.includeDivTitles) {
           slideNum++;
           let sXml = tplTitleXml
             .replace("{{DIV_TITLE_L1}}", escapeXml(grp.info.l1))
             .replace("{{DIV_TITLE_L2}}", escapeXml(grp.info.l2));
+          let sRels = tplTitleRels;
+          if (useSwoosh) {
+            const injected = AudioEngine.injectTitleSwooshXml(sXml, sRels);
+            sXml = injected.xml;
+            sRels = injected.rels;
+          }
           outZip.file(`ppt/slides/slide${slideNum}.xml`, sXml);
-          outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, tplTitleRels);
+          outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, sRels);
         }
 
+        // Lookup attached / auto-generated division voiceover audio & exact synced per-slide timings
+        const divAudio = aui ? aui.getDivisionAudio(grp) : null;
+        if (divAudio && aui) aui.ensureSlideDurationsMatchCount(divAudio, grp);
+
         // 2. Program Slides
-        for (const act of grp.items) {
+        for (let pIdx = 0; pIdx < grp.items.length; pIdx++) {
+          const act = grp.items[pIdx];
+          const durSec = (divAudio && Array.isArray(divAudio.slideDurations) && divAudio.slideDurations[pIdx])
+            ? divAudio.slideDurations[pIdx]
+            : (state.slideDurationSec || 8);
+          const durMs = Math.round(durSec * 1000);
+          const crawlStartX = (CRAWL_END_X + CRAWL_SPEED * durSec).toFixed(5);
           if (state.cancelRequested) throw new Error("__CANCELLED__");
           slideNum++;
           doneProgs++;
@@ -1806,6 +2028,22 @@
           // Build clean slide rels (remove placeholder rId7, add new real photo rels)
           let pRels = tplProgRels.replace(/<Relationship[^>]*Id="rId7"[^>]*\/>/g, "");
           pRels = pRels.replace("</Relationships>", `${extraRels.join("")}</Relationships>`);
+
+          // Embed division Voiceover Audio on the FIRST program slide of this division (plays across all slides of this division!)
+          if (pIdx === 0 && divAudio && divAudio.bytes && AudioEngine) {
+            const voExt = divAudio.ext || "wav";
+            const voMediaName = `cdc_vo_${String(grp.num).padStart(2, "0")}_${grp.info.key}.${voExt}`;
+            outZip.file(`ppt/media/${voMediaName}`, divAudio.bytes);
+            const injectedVo = AudioEngine.injectVoiceoverAudioXml(
+              pXml,
+              pRels,
+              voMediaName,
+              divAudio.name || voMediaName,
+              grp.items.length
+            );
+            pXml = injectedVo.xml;
+            pRels = injectedVo.rels;
+          }
 
           outZip.file(`ppt/slides/slide${slideNum}.xml`, pXml);
           outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, pRels);

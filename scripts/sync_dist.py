@@ -12,6 +12,8 @@ files_to_sync = [
     'js/charts.js',
     'js/data.js',
     'js/sheets-service.js',
+    'js/cdc-pptx-audio.js',
+    'js/cdc-pptx-audio-ui.js',
     'js/cdc-pptx-tab.js',
     'assets/cdc-pptx-template.pptx'
 ]
