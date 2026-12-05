@@ -3863,6 +3863,26 @@ downloadReportPDF() {
     if (_rawMeta) _rawMeta.textContent = `සටහන් ${rawCount}කින් (අනුපිටපත් ${dupsCount}ක් ඉවත් කළ පසු)`;
     const _photoMeta = document.getElementById("statusPhotoMeta");
     if (_photoMeta) _photoMeta.textContent = `ඡායාරූප ${_totPhotosNow.toLocaleString()} සහ තොරතුරු සම්මිශ්‍රණය කර සුරක්ෂිත කළා`;
+    const _srcCounts = {};
+    this.data.activities.forEach(a => { const k = a.sourceSheet || "වෙනත්"; _srcCounts[k] = (_srcCounts[k] || 0) + 1; });
+    const _srcMap = [["ප්‍රජා සංවර්ධන සභා වැඩසටහන්", "Main Cumulative"], ["June Monthly Responses", "June Monthly"], ["July Monthly Responses", "July Monthly"], ["August Monthly Responses", "August Monthly"], ["September Monthly Responses", "September Monthly"], ["October Monthly Responses", "Dynamic Import: sheet_dynamic_1f9fiM-V"]];
+    const _driveGrid = document.querySelector('[data-content="drive"] > div > div');
+    if (_driveGrid) {
+      _driveGrid.querySelectorAll(":scope > div").forEach(card => {
+        const t = card.textContent || "";
+        const m = _srcMap.find(([label]) => t.includes(label));
+        if (m) { const line = card.querySelectorAll("div")[2]; if (line) line.textContent = `වැඩසටහන්: ${_srcCounts[m[1]] || 0}`; }
+      });
+      if (!_driveGrid.querySelector('[data-nov-card]')) {
+        const nov = document.createElement("div");
+        nov.setAttribute("data-nov-card", "1");
+        nov.style.cssText = "background: rgba(255,255,255,0.02); padding: 1.4rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);";
+        nov.innerHTML = `<div style="font-size: 0.8rem; color: #49C5D6; font-weight: 700; margin-bottom: 0.4rem;">නොවැම්බර් මාසික පත්‍රිකාව</div><div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">November Monthly Responses</div><div style="font-size: 0.8rem; color: #94A3B8; word-break: break-all; margin-bottom: 0.8rem;">වැඩසටහන්: ${_srcCounts["Incremental Sync: sheet_dynamic_1KzDHDiA"] || 0}</div><a href="https://docs.google.com/spreadsheets/d/1KzDHDiARe-3JAPKrOxJditq4MJjT4J9_OUY2g1wAK9w" target="_blank" class="btn-glass" style="display: inline-block; font-size: 0.8rem; padding: 0.45rem 1rem; text-decoration: none;"><i class="bi bi-file-earmark-spreadsheet"></i> November Sheet</a>`;
+        _driveGrid.appendChild(nov);
+      }
+      const _driveBtn = document.querySelector('[data-subtab="drive"]');
+      if (_driveBtn) _driveBtn.innerHTML = `<i class="bi bi-google"></i> Google Drive මූලාශ්‍ර විස්තර (${_driveGrid.querySelectorAll(":scope > div").length})`;
+    }
     const _discBtn = document.getElementById("btnGoogleAuthDisconnect");
     if (_discBtn && !(window.pssSheetsService && window.pssSheetsService.accessToken)) _discBtn.style.display = "none";
 
