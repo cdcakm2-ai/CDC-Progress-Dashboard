@@ -2316,3 +2316,13 @@ body {
   border: 1px solid rgba(212, 175, 55, 0.4);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
+
+/* CDC bug-fix pass */
+.app-sidebar{overflow-x:hidden}
+.sidebar-nav-container{overflow-x:hidden}
+.nav-tab-btn{box-sizing:border-box}
+.nav-tab-btn>span:last-child{white-space:normal;word-break:break-word;min-width:0}
+.stat-icon-wrap,.kpi-icon-wrap{flex:0 0 auto;width:48px;height:48px;min-width:48px;display:inline-flex;align-items:center;justify-content:center}
+.progress-fill{min-height:100%}
+.glass-select,select{max-width:100%}
+.kpi-grid>.kpi-card,.kpi-grid>.stat-card-3d{min-width:0}
