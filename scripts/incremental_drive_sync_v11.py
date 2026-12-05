@@ -199,7 +199,7 @@ def _ai_polish_one(act, api_key, model, base_url):
         "උදාහරණය: \"109/ඒ ඉහළගොඩ නැගෙනහිර වසමේදී ඔක්තෝබර් 10 වනදා නිල සෙවණ පරිශ්‍රය පිරිසිදු කිරීමේ ශ්‍රමදානයක් සිදු කෙරුණා.\" "
         "නීති: දී ඇති කරුණු පමණක් භාවිතා කරන්න; අලුත් නම්, ස්ථාන, දින, අංක හෝ සිදුවීම් හදන්න එපා; "
         "වසම, දිනය සහ අංශය වෙනස් කරන්න එපා; බාගෙට කැපුණු තොරතුරු සාමාන්‍ය ලෙස ලියන්න; "
-        "ප්‍රතිඵලය අංශයට ගැලපෙන ලෙස කෙටියෙන් ලියන්න. "
+        "ප්‍රතිඵලය අංශයට ගැලපෙන ලෙස කෙටියෙන් ලියන්න. මාතෘකාවේ වැඩසටහනම නම් කරන්න; 'සහය දැක්වීම' වැනි වචන මාතෘකාවට දාන්න එපා. "
         "JSON පමණක් ලබා දෙන්න: {\"titleSi\": \"...\", \"descriptionSi\": \"...\", \"purposeSi\": \"...\", \"actionsSi\": \"...\", \"resultsSi\": \"...\"} \n\n"
         + json.dumps(payload, ensure_ascii=False)
     )
@@ -226,7 +226,7 @@ def _ai_polish_one(act, api_key, model, base_url):
     act["title"] = fields["titleSi"]
     act["description"] = fields["descriptionSi"]
     act["aiPolished"] = True
-    act["aiPolishVersion"] = 4
+    act["aiPolishVersion"] = 5
     return True
 
 def polish_activities(all_acts):
@@ -249,7 +249,7 @@ def polish_activities(all_acts):
     def _num(a):
         m = re.search(r"(\d+)$", str(a.get("id") or ""))
         return int(m.group(1)) if m else 0
-    todo = [a for a in sorted(scoped, key=_num, reverse=True) if a.get("aiPolishVersion") != 4][:batch]
+    todo = [a for a in sorted(scoped, key=_num, reverse=True) if a.get("aiPolishVersion") != 5][:batch]
     done = 0
     for act in todo:
         try:
