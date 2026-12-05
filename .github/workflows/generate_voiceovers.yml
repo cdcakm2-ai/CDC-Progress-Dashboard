@@ -129,7 +129,7 @@ jobs:
               slug = div_code_slug(gn)
               groups.setdefault(slug, {"gn": gn, "slug": slug, "items": []})["items"].append(a)
 
-          style_prompt = "Native Sri Lankan female television news anchor reading a mainstream TV news bulletin. Warm, clear, bright and confident female broadcast voice. Correct Sinhala pronunciation of every word. Steady, even speaking pace, the same speed from start to finish. Formal news delivery with brief natural pauses only at punctuation."
+          style_prompt = "Native Sri Lankan female television news anchor reading a mainstream TV news bulletin. Warm, clear, bright and confident female broadcast voice. Brisk, energetic television-news pace, lively and forward-moving, never slow or dragging, but never rushed. Pronounce every Sinhala word carefully and correctly, with clear syllables, correct long and short vowels, and natural reading of place names and numbers. Keep the same lively pace from start to finish, with brief natural pauses only at punctuation."
 
           voice = os.environ.get("TTS_VOICE", "Leda").strip() or "Leda"
           req_model = os.environ.get("TTS_MODEL", "gemini-3.8-flash-tts").strip() or "gemini-3.8-flash-tts"
@@ -171,9 +171,31 @@ jobs:
               )
               return res.returncode == 0 and mp3_path.exists() and mp3_path.stat().st_size > 500
 
+          def sinhala_number_words(n):
+              ones = ["බින්දුව", "එක", "දෙක", "තුන", "හතර", "පහ", "හය", "හත", "අට", "නවය", "දහය", "එකොළහ", "දොළහ", "දහතුන", "දාහතර", "පහළොව", "දාසය", "දාහත", "දහඅට", "දහනවය"]
+              tens_word = {2: "විස්ස", 3: "තිහ", 4: "හතළිහ", 5: "පනහ", 6: "හැට", 7: "හැත්තෑව", 8: "අසූව", 9: "අනූව"}
+              tens_prefix = {2: "විසි", 3: "තිස්", 4: "හතළිස්", 5: "පනස්", 6: "හැට", 7: "හැත්තෑ", 8: "අසූ", 9: "අනූ"}
+              if n < 20:
+                  return ones[n]
+              if n < 100:
+                  t, r = divmod(n, 10)
+                  return tens_word[t] if r == 0 else tens_prefix[t] + ones[r]
+              if n < 1000:
+                  h, r = divmod(n, 100)
+                  hw = "එකසිය" if h == 1 else ones[h] + "සිය"
+                  return hw + "ය" if r == 0 else hw + " " + sinhala_number_words(r)
+              if n < 10000:
+                  th, r = divmod(n, 1000)
+                  tw = "එකදහස" if th == 1 else ones[th] + "දහස්"
+                  return tw if r == 0 else tw + " " + sinhala_number_words(r)
+              return str(n)
+
           def call_tts(text):
               clean_text = re.sub(r"(\d+)\s*/\s*([\u0D80-\u0DFFa-zA-Z])", r"\1 \2", text)
+              clean_text = re.sub(r"\d+", lambda m: sinhala_number_words(int(m.group(0))), clean_text)
               clean_text = re.sub(r"\s+", " ", clean_text).strip()
+              if clean_text and clean_text[-1] not in ".!?":
+                  clean_text += "."
               payload = {
                   "contents": [{"role": "user", "parts": [{"text": clean_text, "speechMetadata": {"style": style_prompt}}]}],
                   "generationConfig": {
