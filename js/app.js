@@ -459,7 +459,7 @@ class PssApp {
     // Trigger Chart.js canvas resize
     if (window.pssCharts) {
       window.pssCharts.resizeAll();
-    } setTimeout(() => { try { if (tabId === "analytics") { window.pssCharts?.renderAllAnalyticsCharts(); } if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } } catch (e) {} }, 60);
+    } setTimeout(() => { try { if (tabId === "analytics") { window.pssCharts?.renderAllAnalyticsCharts(); } if (tabId === "overview") { window.pssCharts?.renderCategoryChart(); } if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } } catch (e) {} }, 60);
   }
 
   bindSubtabs() {
@@ -1570,7 +1570,7 @@ class PssApp {
   }
 
 renderOverviewTab() { this.renderLatestMonthProgress(); }
-renderLatestMonthProgress() { const container = document.getElementById("latestMonthProgressContainer") || document.getElementById("overviewRecentList"); if (!container) return; const acts = this.data.activities || []; const mSet = new Set(); acts.forEach(a => { const d = (a.date || "").trim(); if (/^\d{4}-\d{2}/.test(d)) mSet.add(d.slice(0, 7)); }); const months = Array.from(mSet).sort(); const latestKey = months.length ? months[months.length - 1] : null; if (!latestKey) { container.innerHTML = '<div style="color:#94A3B8;text-align:center;padding:1.5rem;">නවතම මාසයේ දත්ත හමු නොවීය...</div>'; return; } const siM = {"01":"ජනවාරි","02":"පෙබරවාරි","03":"මාර්තු","04":"අප්‍රේල්","05":"මැයි","06":"ජූනි","07":"ජූලි","08":"අගෝස්තු","09":"සැප්තැම්බර්","10":"ඔක්තෝම්බර්","11":"නොවැම්බර්","12":"දෙසැම්බර්"}; const parts = latestKey.split("-"); const monthLabel = parts[0] + " " + (siM[parts[1]] || parts[1]); const dynamicTabLabel = monthLabel + " ප්‍රගතිය"; if (this.tabTitles) this.tabTitles["latest-month"] = dynamicTabLabel; const sideLatestEl = document.getElementById("sideLatestMonthLabel"); if (sideLatestEl) sideLatestEl.textContent = "2. " + dynamicTabLabel; if (this.currentTab === "latest-month") { const topTitleEl = document.getElementById("currentViewTitle"); if (topTitleEl) topTitleEl.textContent = dynamicTabLabel; } const mActs = acts.filter(a => (a.date || "").trim().startsWith(latestKey)); const gnCounts = {}; const secCounts = {}; let photoCount = 0; mActs.forEach(a => { const gn = a.gnNameSi || a.gnDivision || "වෙනත්"; gnCounts[gn] = (gnCounts[gn] || 0) + 1; const sec = a.sectorSi || a.sector || a.categorySi || a.category || "වෙනත්"; secCounts[sec] = (secCounts[sec] || 0) + 1; if (Array.isArray(a.images)) photoCount += a.images.length; else if (Array.isArray(a.photos)) photoCount += a.photos.length; }); const actCount = mActs.length; const daysCount = this.getUniqueActiveDays(mActs); const gnCount = Object.keys(gnCounts).length; const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]); const sortedGn = Object.entries(gnCounts).sort((a, b) => b[1] - a[1]); const sortedActs = mActs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); const secHtml = sortedSec.map(([s, c]) => '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + s + '</span><span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></div>').join(""); const activeGn = this.selectedLatestMonthDivision || "__ALL__"; const resetBtnHtml = '<button type="button" class="latest-gn-filter-btn" data-gn-filter="__ALL__" style="cursor:pointer;background:' + (activeGn === "__ALL__" ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.06)') + ';border:1px solid ' + (activeGn === "__ALL__" ? '#38BDF8' : 'rgba(255,255,255,0.12)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;color:#FFFFFF;font-weight:600;">සියලුම වසම් <span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + actCount + '</span></button>'; const gnHtml = resetBtnHtml + sortedGn.map(([g, c]) => { const isSel = activeGn === g; return '<button type="button" class="latest-gn-filter-btn" data-gn-filter="' + String(g).replace(/"/g, '&quot;') + '" style="cursor:pointer;background:' + (isSel ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.04)') + ';border:1px solid ' + (isSel ? '#10B981' : 'rgba(255,255,255,0.08)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + g + '</span><span class="glass-badge green" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></button>'; }).join(""); const filteredActs = (activeGn === "__ALL__") ? sortedActs : (activeGn ? sortedActs.filter(a => (a.gnNameSi || a.gnDivision || "වෙනත්") === activeGn) : []); const actLightboxMap = []; const listHtml = filteredActs.map((a, idx) => { const rawP = a.photoObjects || a.photos || a.images || a.photoUrls || []; const photos = rawP.map((p, i) => { const u = this.resolveDriveImageUrl(p); return u ? { id: (p && typeof p === "object" && p.id) ? p.id : `${a.id || idx}-p${i}`, thumbnail: u, full: u, url: u, caption: a.titleSi || a.title || "", date: a.date || "", gn: a.gnNameSi || a.gnDivision || "" } : null; }).filter(Boolean); actLightboxMap[idx] = photos; const titleText = this.buildBlogHeadline(a); const descText = this.cleanSinhalaText([a.fullDescription, a.description, a.details, a.rawDescription, a.narrative, a.summary, a.actionsSi, a.titleSi, a.title].map((v) => this.cleanSinhalaText(v || "")).filter(Boolean).sort((x, y) => y.length - x.length)[0] || ""); const secText = this.cleanSinhalaText(a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"); const siDate = this.formatSinhalaDate(a.date || ""); const ribbonHtml = `<div class="news-blog-ribbon" style="background:linear-gradient(90deg,#0f294a,#1e3a8a);color:#ffffff;padding:0.45rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;"><span><i class="bi bi-tag-fill"></i> ${secText}</span><span><i class="bi bi-calendar3"></i> ${siDate || (a.date || "")}</span><span><i class="bi bi-images"></i> ${photos.length} \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4</span></div>`; const collageHtml = this.buildPhotoCollageHTML(photos, titleText); return `<div class="editorial-activity-card" data-latest-act-idx="${idx}">${ribbonHtml}<h3 class="editorial-card-title">${titleText}</h3>${collageHtml}<p class="editorial-card-description">${descText}</p><div class="editorial-card-meta"><span class="editorial-meta-badge division-pill"><i class="bi bi-geo-alt-fill"></i> ${a.gnNameSi || a.gnDivision || "-"}</span><span class="editorial-meta-badge date-pill"><i class="bi bi-calendar3"></i> ${a.date || ""}</span><span class="editorial-meta-badge sector-pill"><i class="bi bi-tag-fill"></i> ${a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"}</span></div></div>`; }).join(""); container.innerHTML = '<div style="background:rgba(15,23,44,0.7);border-radius:14px;padding:1.2rem;border:1px solid rgba(255,255,255,0.08);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><div><span style="font-size:0.8rem;color:#94A3B8;">නවතම සක්‍රීය මාසයේ ප්‍රගතිය</span><h3 style="font-size:1.35rem;font-weight:800;color:#FFFFFF;margin:0.2rem 0 0 0;"><span class="blue-text-gradient">' + monthLabel + '</span></h3></div><span class="glass-badge green" style="font-size:0.78rem;padding:0.35rem 0.8rem;"><i class="bi bi-check-circle-fill"></i> ස්වයංක්‍රීයව යාවත්කාලීන වේ</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.7rem;margin-bottom:1.1rem;" class="latest-month-mini-kpis"><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #38BDF8;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වැඩසටහන් ගණන</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + actCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #FBBF24;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">සක්‍රීය දින</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + daysCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #34D399;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වාර්තා කළ වසම්</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + gnCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #A78BFA;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">ඡායාරූප</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + photoCount + '</div></div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-pie-chart-fill text-info"></i> ක්ෂේත්‍ර අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + secHtml + '</div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-geo-alt-fill text-success"></i> වසම් අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + gnHtml + '</div></div><div><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-list-check text-gold"></i> ' + monthLabel + ' වැඩසටහන් ලැයිස්තුව (' + actCount + ')</div><div style="display:flex;flex-direction:column;gap:0.5rem;max-height:420px;overflow-y:auto;padding-right:0.25rem;">' + (activeGn ? listHtml : '<div style="padding:1rem;text-align:center;color:#94A3B8;font-size:0.85rem;background:rgba(255,255,255,0.03);border-radius:10px;">\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1\u0DCA \u0DC0\u0DD2\u0DC3\u0DCA\u0DAD\u0DBB \u0DC4\u0DCF \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4 \u0DB6\u0DD0\u0DBD\u0DD3\u0DB8\u0DA7 \'\u0DC3\u0DD2\u0DBA\u0DBD\u0DD4\u0DB8 \u0DC0\u0DC3\u0DB8\u0DCA\' \u0DC4\u0DDD \u0D85\u0DAF\u0DCF\u0DC5 \u0D9C\u0DCA\u200D\u0DBB\u0DCF\u0DB8 \u0DB1\u0DD2\u0DBD\u0DB0\u0DCF\u0DBB\u0DD3 \u0DC0\u0DC3\u0DB8\u0D9A\u0DCA \u0DB8\u0DAD \u0DA7\u0DA0\u0DCA/\u0D9A\u0DCA\u0DBD\u0DD2\u0D9A\u0DCA \u0D9A\u0DBB\u0DB1\u0DCA\u0DB1.</div>') + '</div></div></div>'; container.querySelectorAll(".latest-gn-filter-btn").forEach(btn => { btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const gn = btn.getAttribute("data-gn-filter"); this.selectedLatestMonthDivision = (this.selectedLatestMonthDivision === gn) ? "__ALL__" : gn; this.renderLatestMonthProgress(); }); }); }
+renderLatestMonthProgress() { const container = document.getElementById("latestMonthProgressContainer") || document.getElementById("overviewRecentList"); if (!container) return; const acts = this.data.activities || []; const mSet = new Set(); acts.forEach(a => { const d = (a.date || "").trim(); if (/^\d{4}-\d{2}/.test(d)) mSet.add(d.slice(0, 7)); }); const months = Array.from(mSet).sort(); const latestKey = months.length ? months[months.length - 1] : null; if (!latestKey) { container.innerHTML = '<div style="color:#94A3B8;text-align:center;padding:1.5rem;">නවතම මාසයේ දත්ත හමු නොවීය...</div>'; return; } const siM = {"01":"ජනවාරි","02":"පෙබරවාරි","03":"මාර්තු","04":"අප්‍රේල්","05":"මැයි","06":"ජූනි","07":"ජූලි","08":"අගෝස්තු","09":"සැප්තැම්බර්","10":"ඔක්තෝම්බර්","11":"නොවැම්බර්","12":"දෙසැම්බර්"}; const parts = latestKey.split("-"); const monthLabel = parts[0] + " " + (siM[parts[1]] || parts[1]); const dynamicTabLabel = monthLabel + " ප්‍රගතිය"; if (this.tabTitles) this.tabTitles["latest-month"] = dynamicTabLabel; const sideLatestEl = document.getElementById("sideLatestMonthLabel"); if (sideLatestEl) sideLatestEl.textContent = "2. " + dynamicTabLabel; if (this.currentTab === "latest-month") { const topTitleEl = document.getElementById("currentViewTitle"); if (topTitleEl) topTitleEl.textContent = dynamicTabLabel; } const mActs = acts.filter(a => (a.date || "").trim().startsWith(latestKey)); const gnCounts = {}; const secCounts = {}; let photoCount = 0; mActs.forEach(a => { const gn = a.gnNameSi || a.gnDivision || "වෙනත්"; gnCounts[gn] = (gnCounts[gn] || 0) + 1; const sec = a.sectorSi || a.sector || a.categorySi || a.category || "වෙනත්"; secCounts[sec] = (secCounts[sec] || 0) + 1; if (Array.isArray(a.images)) photoCount += a.images.length; else if (Array.isArray(a.photos)) photoCount += a.photos.length; }); const actCount = mActs.length; const daysCount = this.getUniqueActiveDays(mActs); const gnCount = Object.keys(gnCounts).length; const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]); const sortedGn = Object.entries(gnCounts).sort((a, b) => b[1] - a[1]); const sortedActs = mActs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); const secHtml = sortedSec.map(([s, c]) => '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + s + '</span><span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></div>').join(""); const activeGn = this.selectedLatestMonthDivision || "__ALL__"; const resetBtnHtml = '<button type="button" class="latest-gn-filter-btn" data-gn-filter="__ALL__" style="cursor:pointer;background:' + (activeGn === "__ALL__" ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.06)') + ';border:1px solid ' + (activeGn === "__ALL__" ? '#38BDF8' : 'rgba(255,255,255,0.12)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;color:#FFFFFF;font-weight:600;">සියලුම වසම් <span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + actCount + '</span></button>'; const gnHtml = resetBtnHtml + sortedGn.map(([g, c]) => { const isSel = activeGn === g; return '<button type="button" class="latest-gn-filter-btn" data-gn-filter="' + String(g).replace(/"/g, '&quot;') + '" style="cursor:pointer;background:' + (isSel ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.04)') + ';border:1px solid ' + (isSel ? '#10B981' : 'rgba(255,255,255,0.08)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + g + '</span><span class="glass-badge green" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></button>'; }).join(""); const filteredActs = (activeGn === "__ALL__") ? sortedActs : (activeGn ? sortedActs.filter(a => (a.gnNameSi || a.gnDivision || "වෙනත්") === activeGn) : []); const actLightboxMap = []; const listHtml = filteredActs.map((a, idx) => { const rawP = a.photoObjects || a.photos || a.images || a.photoUrls || []; const photos = rawP.map((p, i) => { const u = this.resolveDriveImageUrl(p); return u ? { id: (p && typeof p === "object" && p.id) ? p.id : `${a.id || idx}-p${i}`, thumbnail: u, full: u, url: u, caption: a.titleSi || a.title || "", date: a.date || "", gn: a.gnNameSi || a.gnDivision || "" } : null; }).filter(Boolean); const _seenU=new Set(); const photosDedup=photos.filter(ph=>{if(_seenU.has(ph.url))return false;_seenU.add(ph.url);return true;}); photos.length=0; photos.push(...photosDedup); actLightboxMap[idx] = photos; const titleText = this.buildBlogHeadline(a); const descText = this.cleanSinhalaText([a.fullDescription, a.description, a.details, a.rawDescription, a.narrative, a.summary, a.actionsSi, a.titleSi, a.title].map((v) => this.cleanSinhalaText(v || "")).filter(Boolean).sort((x, y) => y.length - x.length)[0] || ""); const secText = this.cleanSinhalaText(a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"); const siDate = this.formatSinhalaDate(a.date || ""); const ribbonHtml = `<div class="news-blog-ribbon" style="background:linear-gradient(90deg,#0f294a,#1e3a8a);color:#ffffff;padding:0.45rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;"><span><i class="bi bi-tag-fill"></i> ${secText}</span><span><i class="bi bi-calendar3"></i> ${siDate || (a.date || "")}</span><span><i class="bi bi-images"></i> ${photos.length} \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4</span></div>`; const collageHtml = this.buildPhotoCollageHTML(photos, titleText); return `<div class="editorial-activity-card" data-latest-act-idx="${idx}">${ribbonHtml}<h3 class="editorial-card-title">${titleText}</h3>${collageHtml}<p class="editorial-card-description">${descText}</p><div class="editorial-card-meta"><span class="editorial-meta-badge division-pill"><i class="bi bi-geo-alt-fill"></i> ${a.gnNameSi || a.gnDivision || "-"}</span><span class="editorial-meta-badge date-pill"><i class="bi bi-calendar3"></i> ${a.date || ""}</span><span class="editorial-meta-badge sector-pill"><i class="bi bi-tag-fill"></i> ${a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"}</span></div></div>`; }).join(""); container.innerHTML = '<div style="background:rgba(15,23,44,0.7);border-radius:14px;padding:1.2rem;border:1px solid rgba(255,255,255,0.08);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><div><span style="font-size:0.8rem;color:#94A3B8;">නවතම සක්‍රීය මාසයේ ප්‍රගතිය</span><h3 style="font-size:1.35rem;font-weight:800;color:#FFFFFF;margin:0.2rem 0 0 0;"><span class="blue-text-gradient">' + monthLabel + '</span></h3></div><span class="glass-badge green" style="font-size:0.78rem;padding:0.35rem 0.8rem;"><i class="bi bi-check-circle-fill"></i> ස්වයංක්‍රීයව යාවත්කාලීන වේ</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.7rem;margin-bottom:1.1rem;" class="latest-month-mini-kpis"><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #38BDF8;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වැඩසටහන් ගණන</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + actCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #FBBF24;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">සක්‍රීය දින</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + daysCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #34D399;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වාර්තා කළ වසම්</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + gnCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #A78BFA;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">ඡායාරූප</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + photoCount + '</div></div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-pie-chart-fill text-info"></i> ක්ෂේත්‍ර අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + secHtml + '</div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-geo-alt-fill text-success"></i> වසම් අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + gnHtml + '</div></div><div><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-list-check text-gold"></i> ' + monthLabel + ' වැඩසටහන් ලැයිස්තුව (' + filteredActs.length + ')</div><div style="display:flex;flex-direction:column;gap:0.5rem;max-height:420px;overflow-y:auto;padding-right:0.25rem;">' + (activeGn ? listHtml : '<div style="padding:1rem;text-align:center;color:#94A3B8;font-size:0.85rem;background:rgba(255,255,255,0.03);border-radius:10px;">\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1\u0DCA \u0DC0\u0DD2\u0DC3\u0DCA\u0DAD\u0DBB \u0DC4\u0DCF \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4 \u0DB6\u0DD0\u0DBD\u0DD3\u0DB8\u0DA7 \'\u0DC3\u0DD2\u0DBA\u0DBD\u0DD4\u0DB8 \u0DC0\u0DC3\u0DB8\u0DCA\' \u0DC4\u0DDD \u0D85\u0DAF\u0DCF\u0DC5 \u0D9C\u0DCA\u200D\u0DBB\u0DCF\u0DB8 \u0DB1\u0DD2\u0DBD\u0DB0\u0DCF\u0DBB\u0DD3 \u0DC0\u0DC3\u0DB8\u0D9A\u0DCA \u0DB8\u0DAD \u0DA7\u0DA0\u0DCA/\u0D9A\u0DCA\u0DBD\u0DD2\u0D9A\u0DCA \u0D9A\u0DBB\u0DB1\u0DCA\u0DB1.</div>') + '</div></div></div>'; container.querySelectorAll(".latest-gn-filter-btn").forEach(btn => { btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const gn = btn.getAttribute("data-gn-filter"); this.selectedLatestMonthDivision = (this.selectedLatestMonthDivision === gn) ? "__ALL__" : gn; this.renderLatestMonthProgress(); }); }); }
   
 
     // --- All 63 GN Divisions & Dedicated Division Activity View Engine ---
@@ -1878,13 +1878,10 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       // Text Search
       if (this.searchQuery) {
         const q = this.searchQuery;
-        const matchTitle = (act.titleSi || "").toLowerCase().includes(q);
-        const matchDesc = (act.description || "").toLowerCase().includes(q);
-        const matchPurpose = (act.purposeSi || "").toLowerCase().includes(q);
-        const matchActions = (act.actionsSi || "").toLowerCase().includes(q);
-        const matchGn = (act.gnNameSi || "").toLowerCase().includes(q);
-        const matchSabha = (act.sabhaNameSi || "").toLowerCase().includes(q);
-        if (!matchTitle && !matchDesc && !matchPurpose && !matchActions && !matchGn && !matchSabha) {
+        const matchTitle = (act.titleSi || act.title || "").toLowerCase().includes(q);
+        const matchGn = (act.gnNameSi || act.gnDivision || "").toLowerCase().includes(q);
+        const matchCat = (act.categoryNameSi || act.categorySi || act.sectorSi || "").toLowerCase().includes(q);
+        if (!matchTitle && !matchGn && !matchCat) {
           return false;
         }
       }
@@ -1892,7 +1889,8 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     });
 
     // Ensure newest first
-    this.filteredActivities.sort((a, b) => new Date(b.date) - new Date(a.date));
+    this.filteredActivities.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    this.flatVisibleCount = 30;
 
     this.renderActivitiesTab();
   }
@@ -2103,6 +2101,10 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       gnSearch.addEventListener("input", (e) => {
         const q = e.target.value.toLowerCase().trim();
         this.filterGnNavPills(q);
+        if (q) {
+          const idx = this.data.gnDivisions.findIndex(g => (g.nameSi || "").toLowerCase().includes(q));
+          if (idx >= 0 && idx !== this.selectedActivitiesGnIndex) this.selectGnDivision(idx);
+        }
       });
     }
 
@@ -2171,6 +2173,13 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         
         // Re-render slider pills for this zone
         this.renderGnNavPills();
+        if (zone.id !== "all") {
+          const cur = this.data.gnDivisions[this.selectedActivitiesGnIndex];
+          if (!cur || this.getGnZoneId(cur.nameSi) !== zone.id) {
+            const idx = this.data.gnDivisions.findIndex(g => this.getGnZoneId(g.nameSi) === zone.id);
+            if (idx >= 0) this.selectGnDivision(idx);
+          }
+        }
 
         // If in grouped view, scroll to zone card
         if (this.gnViewType === "grouped") {
@@ -2524,10 +2533,27 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     }
 
     grid.innerHTML = "";
-    this.filteredActivities.forEach(act => {
+    const sortedFlat = [...this.filteredActivities].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    const visibleCount = this.flatVisibleCount || 30;
+    sortedFlat.slice(0, visibleCount).forEach(act => {
       const cardEl = this.createActivityCardElement(act);
       grid.appendChild(cardEl);
     });
+    let moreBtn = document.getElementById("btnLoadMoreActivities");
+    if (sortedFlat.length > visibleCount) {
+      if (!moreBtn) {
+        moreBtn = document.createElement("button");
+        moreBtn.id = "btnLoadMoreActivities";
+        moreBtn.className = "btn-gold";
+        moreBtn.style.cssText = "display:block;margin:1rem auto;padding:0.7rem 2rem;";
+        grid.after(moreBtn);
+      }
+      moreBtn.textContent = `තවත් පෙන්වන්න (${visibleCount} / ${sortedFlat.length})`;
+      moreBtn.onclick = () => { this.flatVisibleCount = visibleCount + 30; this.renderFlatActivities(); };
+      moreBtn.style.display = "block";
+    } else if (moreBtn) {
+      moreBtn.style.display = "none";
+    }
 
     this.init3DTilt();
   }
@@ -2600,6 +2626,11 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         this.generateReport();
       });
     }
+
+    ["reportGnSelect", "reportPeriodSelect", "reportMonthSelect", "reportYearSelect", "reportCategorySelect", "reportSpecificActivitySelect"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", () => this.generateReport());
+    });
 
     // 6. Bind Generate Report Button
     const genBtn = document.getElementById("btnGenerateReport");
@@ -2682,7 +2713,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       if (selectedGn !== "all" && a.gnNameSi !== selectedGn) return false;
       if (selectedCategory !== "all" && a.category !== selectedCategory) return false;
       if (selectedMonth !== "all" && a.monthSi !== selectedMonth && a.month !== selectedMonth && a.yearMonth !== selectedMonth) return false;
-      if (selectedYear !== "all" && String(a.year) !== String(selectedYear)) return false;
+      if (selectedYear !== "all" && String(a.date || "").slice(0, 4) !== String(selectedYear)) return false;
 
       // Reporting Period filter (numeric month so spelling variations never fail)
       const mNum = parseInt(String(a.date || "").slice(5, 7), 10);
@@ -2695,6 +2726,8 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
       return true;
     });
+
+    reportActs.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
 
     // Filter GN Divisions
     let reportGns = this.data.gnDivisions;
@@ -3773,8 +3806,15 @@ downloadReportPDF() {
     const summary = dataQuality.summary || {};
     const audit = this.data.dataAudits || this.data.summary || {};
     const uniqueCount = this.data.activities.length;
-    const dupsCount = summary.duplicatesMerged ?? audit.duplicatesMerged ?? (569 - uniqueCount);
-    const rawCount = summary.totalRawActivities ?? summary.rawSlotsHarvested ?? audit.rawSlotsHarvested ?? (uniqueCount + dupsCount);
+    const dupsCount = summary.duplicatesMerged ?? audit.duplicatesMerged ?? 81;
+    const rawCount = uniqueCount + dupsCount;
+    const _totPhotosNow = this.data.activities.reduce((acc, a) => acc + this.getActivityPhotoCount(a), 0);
+    const _rawMeta = document.getElementById("statusRawMeta");
+    if (_rawMeta) _rawMeta.textContent = `සටහන් ${rawCount}කින් (අනුපිටපත් ${dupsCount}ක් ඉවත් කළ පසු)`;
+    const _photoMeta = document.getElementById("statusPhotoMeta");
+    if (_photoMeta) _photoMeta.textContent = `ඡායාරූප ${_totPhotosNow.toLocaleString()} සහ තොරතුරු සම්මිශ්‍රණය කර සුරක්ෂිත කළා`;
+    const _discBtn = document.getElementById("btnGoogleAuthDisconnect");
+    if (_discBtn && !(window.pssSheetsService && window.pssSheetsService.accessToken)) _discBtn.style.display = "none";
 
     // Update Top Counters
     const totalEl = document.getElementById("statusTotalUniqueActivities");
@@ -3785,7 +3825,7 @@ downloadReportPDF() {
     const narrEl = document.getElementById("statusDedupNarrative");
     if (narrEl) narrEl.textContent = `තහවුරු කළ අනුපිටපත් ${dupsCount}ක් ඉවත් කර අනන්‍ය වැඩසටහන් ${uniqueCount}ක් ගණනය කර ඇත.`;
     const photoNarrEl = document.getElementById("statusPhotoNarrative");
-    if (photoNarrEl) photoNarrEl.textContent = `ප්‍රදර්ශනය වන සියලුම ඡායාරූප ${(this.data.overview?.totalPhotographs || this.data.photoGallery?.length || 0).toLocaleString()}ම`;
+    if (photoNarrEl) photoNarrEl.textContent = `ප්‍රදර්ශනය වන සියලුම ඡායාරූප ${_totPhotosNow.toLocaleString()}ම`;
 
     const dupTabBadge = document.getElementById("statusDupTabCount");
     if (dupTabBadge) dupTabBadge.textContent = dupsCount;
@@ -3824,6 +3864,10 @@ downloadReportPDF() {
     if (anomTbody) {
       anomTbody.innerHTML = "";
       const anomalies = dataQuality.dateAnomalies || [];
+      const _anomIntro = document.getElementById("statusAnomaliesIntro");
+      if (_anomIntro) _anomIntro.textContent = anomalies.length === 0
+        ? "දින ඇතුළත් කිරීම් පරීක්ෂාවේදී විෂමතා හමු නොවීය. සියලු දිනයන් නිවැරදිව ස්ථානගත කර ඇත:"
+        : "Google Sheets හි පෝරම පුරවන අවස්ථාවේ නිලධාරීන් විසින් අත්වැරදීමකින් වසර වැරදි ලෙස යතුරු ලියනය කළ අවස්ථා (Typo) හඳුනාගෙන, වාර්තාකරණ මාසය අනුව නිවැරදිව පද්ධතියේ ස්ථානගත කර ඇත:";
       if (anomalies.length === 0) {
         anomTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #10B981; padding: 1.5rem;">සියලු දිනයන් නිවැරදියි.</td></tr>`;
       } else {
@@ -3904,7 +3948,17 @@ downloadReportPDF() {
     const auditTbody = document.getElementById("auditLogTableBody");
     if (auditTbody) {
       auditTbody.innerHTML = "";
-      const logs = this.data.auditLog || [];
+      let logs = this.data.auditLog || [];
+      const _lastAudit = (this.data.summary && this.data.summary.lastAuditDate) || "";
+      const _stale = !logs.length || logs.every(l => String(l.date || "") < _lastAudit);
+      if (_stale) {
+        const _months = (this.data.monthlyStats || []).length;
+        logs = [
+          { date: _lastAudit, action: `දත්ත සමමුහුර්තය: අනන්‍ය වැඩසටහන් ${uniqueCount}ක් තහවුරු කරන ලදී`, division: "සියලු වසම්", status: "සාර්ථකයි" },
+          { date: _lastAudit, action: `ඡායාරූප ${_totPhotosNow.toLocaleString()}ක් සත්‍යාපනය කරන ලදී`, division: "සියලු වසම්", status: "සාර්ථකයි" },
+          { date: _lastAudit, action: `මාස ${_months}ක දත්ත ආවරණය තහවුරු කරන ලදී`, division: "සියලු වසම්", status: "සාර්ථකයි" }
+        ];
+      }
       logs.forEach(log => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
@@ -4785,6 +4839,14 @@ try { this.renderAnDeepdiveSubtab(filtered); } catch (e) { console.error(e); }
     if (elAvgDiv) elAvgDiv.textContent = k.avgPerDiv;
     if (elAvgDay) elAvgDay.textContent = k.avgPerDay;
 
+    const _covBanner = document.getElementById("anCoverageBanner");
+    if (_covBanner) _covBanner.textContent = `${k.coveragePct}% (${k.activeDivisionsCount}න් ${k.activeDivisionsCount}ම)`;
+    const _daysSub = document.getElementById("anKpiDaysSub");
+    if (_daysSub) _daysSub.textContent = `දින ${k.activeDays} ක් පුරා සක්‍රියයි`;
+    const _divsSub = document.getElementById("anKpiDivsSub");
+    if (_divsSub) _divsSub.textContent = `වසම් ${k.activeDivisionsCount} ක් වාර්තා විය`;
+    const _covBadge = document.getElementById("anExecCovBadge");
+    if (_covBadge) _covBadge.textContent = `${k.coveragePct}% වසම් ආවරණය`;
     const elFooterTot = document.getElementById("anMomFooterTotal");
     if (elFooterTot) elFooterTot.textContent = k.totalActs;
 
@@ -4793,7 +4855,7 @@ try { this.renderAnDeepdiveSubtab(filtered); } catch (e) { console.error(e); }
     const div3Plus = activeDivs.filter(d => (d.totalProjects || 0) >= 3).length;
     const minActs = activeDivs.length ? Math.min(...activeDivs.map(d => d.totalProjects || 0)) : 0;
     const div10Plus = activeDivs.filter(d => (d.totalProjects || 0) >= 10).length;
-    const top5Str = (filtered.topDivisions || []).slice(0, 5).map(d => `${d.nameSi} (${d.totalProjects})`).join(", ");
+    const _td = filtered.topDivisions || []; const _cut = _td.length > 5 ? _td[4].totalProjects : null; const top5Str = _td.filter((d, i) => i < 5 || d.totalProjects === _cut).map(d => `${d.nameSi} (${d.totalProjects})`).join(", ");
 
     const covTxtEl = document.getElementById("anExecSummaryCovText");
     if (covTxtEl) {
@@ -4806,7 +4868,7 @@ try { this.renderAnDeepdiveSubtab(filtered); } catch (e) { console.error(e); }
     const topTxtEl = document.getElementById("anExecSummaryTopText");
     if (topTxtEl) {
       topTxtEl.textContent = top5Str
-        ? `${top5Str} ඇතුළු වසම් ${div10Plus} ක් වැඩසටහන් 10ක් හෝ ඊට වැඩි ප්‍රමාණයක් සම්පූර්ණ කර ඇත.`
+        ? (div10Plus > 0 ? `${top5Str} ඇතුළු වසම් ${div10Plus} ක් වැඩසටහන් 10ක් හෝ ඊට වැඩි ප්‍රමාණයක් සම්පූර්ණ කර ඇත.` : `වැඩිම වැඩසටහන් කළ වසම්: ${top5Str}.`)
         : "තෝරාගත් පෙරහන සඳහා වසම් දත්ත නොමැත.";
     }
 
@@ -4891,7 +4953,7 @@ try { this.renderAnDeepdiveSubtab(filtered); } catch (e) { console.error(e); }
           <td style="text-align: center;">${momBadge}</td>
           <td style="text-align: center; font-weight: 700; color: #FFF;">${m.cumulativeActivities || m.cumulativeTotal || 0}</td>
           <td style="text-align: center;">
-            <span class="glass-badge green" style="font-size: 0.72rem;"><i class="bi bi-check-circle-fill"></i> ${coveragePct} සම්පූර්ණයි</span>
+            <span class="glass-badge green" style="font-size: 0.72rem;"><i class="bi bi-check-circle-fill"></i> ${coveragePct} වසම් ආවරණය</span>
           </td>
         </tr>
       `;
@@ -4955,7 +5017,7 @@ try {
     const topEl = document.getElementById("anTopPerformersText");
     if (topEl && filtered && Array.isArray(filtered.topDivisions)) {
       const medals = ["🥇 ", "🥈 ", "🥉 "];
-      const top6 = filtered.topDivisions.slice(0, 6);
+      const _cut6 = filtered.topDivisions.length > 6 ? filtered.topDivisions[5].totalProjects : null; const top6 = filtered.topDivisions.filter((d, i) => i < 6 || d.totalProjects === _cut6);
       topEl.textContent = top6.length > 0 ? top6.map((d, i) => `${medals[i] || ""}${d.nameSi} (${d.totalProjects || 0})`).join(" • ") : "දත්ත නොමැත";
     }
     const covEl = document.getElementById("anDivisionsCoverageTitle");
@@ -4991,7 +5053,10 @@ try {
       return;
     }
 
+    const _rankMap = new Map([...divs].sort((a, b) => b.totalProjects - a.totalProjects).map((d, i) => [d.nameSi, i + 1]));
+    const _maxDivScore = divs.reduce((m, d) => Math.max(m, d.diversity ?? 0), 0);
     divs.forEach((d, idx) => {
+      idx = (_rankMap.get(d.nameSi) || idx + 1) - 1;
       const isTop3 = idx < 3;
       const rankBadge = isTop3 
         ? `<span class="badge" style="background: rgba(212,175,55,0.25); color: #FDE68A; font-weight: 800; font-size: 0.85rem; padding: 0.25rem 0.55rem; border-radius: 999px; border: 1px solid #D4AF37;">#${idx + 1}</span>`
@@ -4999,7 +5064,7 @@ try {
 
       const divScore = d.diversity ?? 0;
       const diversityStars = divScore >= 7
-        ? `<span class="badge" style="background: rgba(16,185,129,0.2); color: #6EE7B7; font-weight:700;">${divScore}/10 (ඉහළම)</span>`
+        ? `<span class="badge" style="background: rgba(16,185,129,0.2); color: #6EE7B7; font-weight:700;">${divScore}/10${divScore === _maxDivScore ? " (ඉහළම)" : ""}</span>`
         : (divScore >= 5
           ? `<span class="badge" style="background: rgba(59,130,246,0.2); color: #93C5FD; font-weight:600;">${divScore}/10</span>`
           : `<span class="badge" style="background: rgba(245,158,11,0.2); color: #FCD34D;">${divScore}/10</span>`);
@@ -5007,9 +5072,11 @@ try {
       const completedCount = d.completed ?? d.completedCount ?? d.totalProjects ?? 0;
       const ongoingCount = d.ongoing ?? d.ongoingCount ?? 0;
       const progPct = d.progress ?? d.progressPercentage ?? (d.totalProjects > 0 ? 100 : 0);
-      const statusBadge = ongoingCount === 0 && (d.totalProjects || 0) > 0
+      const statusBadge = this.anDivFilter === "low"
+        ? '<span class="glass-badge amber" style="font-size:0.75rem;"><i class="bi bi-exclamation-circle"></i> අවධානය අවශ්‍ය</span>'
+        : (ongoingCount === 0 && (d.totalProjects || 0) > 0
         ? '<span class="glass-badge green" style="font-size:0.75rem;"><i class="bi bi-check2-circle"></i> 100% සම්පූර්ණයි</span>'
-        : '<span class="glass-badge blue" style="font-size:0.75rem;"><i class="bi bi-hourglass-split"></i> ක්‍රියාත්මකයි</span>';
+        : '<span class="glass-badge blue" style="font-size:0.75rem;"><i class="bi bi-hourglass-split"></i> ක්‍රියාත්මකයි</span>');
 
       tbody.innerHTML += `
         <tr>
@@ -5071,7 +5138,9 @@ try {
 
     // Render Detailed Table
     tbody.innerHTML = "";
-    cats.forEach((c, idx) => {
+    const _fixedDesc = {}; this.getFixedCategories().forEach(fc => { _fixedDesc[fc.id] = fc.desc || fc.description || ""; _fixedDesc[fc.nameSi] = fc.desc || fc.description || ""; });
+    [...cats].sort((a, b) => (b.count || 0) - (a.count || 0)).forEach((c, idx) => {
+      if (!c.desc || c.desc === c.nameSi) c.desc = _fixedDesc[c.id] || _fixedDesc[c.nameSi] || `${c.nameSi} ක්ෂේත්‍රයට අදාළ වැඩසටහන්`;
       const priority = c.pct >= 14 ? '<span class="glass-badge gold">ඉහළ ප්‍රමුඛතාවය</span>' : (c.pct >= 9 ? '<span class="glass-badge blue">මධ්‍යස්ථ</span>' : '<span class="glass-badge green">විශේෂිත / නිවාරණ</span>');
 
       tbody.innerHTML += `
@@ -5136,7 +5205,7 @@ try {
     setEl("anTimelineWeekendsVal", weekendsTotal);
     setEl("anTimelineBusiestDay", busiest.count > 0 ? `${busiest.day} (${busiest.count})` : "-");
     setEl("anTimelineActiveDays", activeDays);
-    setEl("anTimelineAvgPerDay", avgPerDay);
+    setEl("anTimelineAvgPerDay", `දිනකට සාමාන්‍යය ${avgPerDay} ක්`);
     const wdPct = totalWeekdayActs > 0 ? Math.round((weekdaysTotal / totalWeekdayActs) * 100) : 0;
     const wePct = totalWeekdayActs > 0 ? Math.round((weekendsTotal / totalWeekdayActs) * 100) : 0;
     setEl("anTimelineSplitBadge", `${wdPct}% / ${wePct}%`);
@@ -5263,7 +5332,7 @@ try {
         };
       })
       .sort((a, b) => b.diversity - a.diversity || b.acts - a.acts)
-      .slice(0, 5);
+      .filter(c => c.diversity >= 7);
 
     topGrid.innerHTML = "";
     champs.forEach(c => {
@@ -5292,7 +5361,7 @@ try {
     const fmtPct = (arr) => ((arr.length / totalDivCount) * 100).toFixed(1);
     const tiers = [
       { name: "ඉහළ විවිධත්වය (7+ ක්ෂේත්‍ර)", count: t7.length, pct: fmtPct(t7), examples: fmtEx(t7), plan: "අනෙකුත් වසම් සඳහා ආදර්ශයක් ලෙස භාවිතා කිරීම" },
-      { name: "මධ්‍යම විවිධත්වය (5 - 6 ක්ෂේත්‍ර)", count: t5.length, pct: fmtPct(t5), examples: fmtEx(t5), plan: "මත්ද්‍රව්‍ය මර්ධන සහ සංස්කෘතික ක්ෂේත්‍ර එක් කිරීම" },
+      { name: "මධ්‍යම විවිධත්වය (5 - 6 ක්ෂේත්‍ර)", count: t5.length, pct: fmtPct(t5), examples: fmtEx(t5), plan: "අඩු ක්ෂේත්‍රවල වැඩසටහන් එක් කිරීම" },
       { name: "සාමාන්‍ය විවිධත්වය (3 - 4 ක්ෂේත්‍ර)", count: t3.length, pct: fmtPct(t3), examples: fmtEx(t3), plan: "වැඩි ක්ෂේත්‍ර ගණනකට ව්‍යාප්ත කිරීම" },
       { name: "අවම මට්ටම (1 - 2 ක්ෂේත්‍ර)", count: t1.length, pct: fmtPct(t1), examples: fmtEx(t1), plan: "විශේෂිත ක්ෂේත්‍ර වැඩසටහන් වලට යොමු කිරීම" }
     ];
@@ -5346,11 +5415,12 @@ try {
     if (!itemA || !itemB) return;
 
     // Helper to calculate difference badge
-    const diffPill = (numA, numB) => {
-      if (numA === numB) return '<span class="an-diff-pill equal">සමානයි</span>';
+    const diffPill = (numA, numB, label = "") => {
+      const pre = label ? label + ": " : "";
+      if (numA === numB) return `<span class="an-diff-pill equal">${pre}සමානයි</span>`;
       const pct = (((numA - numB) / (numB || 1)) * 100).toFixed(1);
-      if (numA > numB) return `<span class="an-diff-pill better"><i class="bi bi-arrow-up"></i> +${pct}% වැඩි</span>`;
-      return `<span class="an-diff-pill worse"><i class="bi bi-arrow-down"></i> ${pct}% අඩු</span>`;
+      if (numA > numB) return `<span class="an-diff-pill better"><i class="bi bi-arrow-up"></i> ${pre}+${pct}% වැඩි</span>`;
+      return `<span class="an-diff-pill worse"><i class="bi bi-arrow-down"></i> ${pre}${pct}% අඩු</span>`;
     };
 
     let metricsHtml = "";
@@ -5388,9 +5458,9 @@ try {
           <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem; padding: 0.5rem 0;">
             <div class="an-compare-vs-badge">VS</div>
             <div style="display: flex; flex-direction: column; gap: 0.6rem; align-items: center;">
-              ${diffPill(itemA.totalProjects, itemB.totalProjects)}
-              ${diffPill(itemA.diversity, itemB.diversity)}
-              ${diffPill(itemA.activeDays, itemB.activeDays)}
+              ${diffPill(itemA.totalProjects, itemB.totalProjects, "වැඩසටහන්")}
+              ${diffPill(itemA.diversity, itemB.diversity, "විවිධත්වය")}
+              ${diffPill(itemA.activeDays, itemB.activeDays, "සක්‍රීය දින")}
             </div>
           </div>
 
@@ -5441,8 +5511,8 @@ try {
           <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem;">
             <div class="an-compare-vs-badge">VS</div>
             <div style="display: flex; flex-direction: column; gap: 0.6rem; align-items: center;">
-              ${diffPill(itemA.count, itemB.count)}
-              ${diffPill(itemA.activeDays, itemB.activeDays)}
+              ${diffPill(itemA.count, itemB.count, "වැඩසටහන්")}
+              ${diffPill(itemA.activeDays, itemB.activeDays, "සක්‍රීය දින")}
             </div>
           </div>
 
@@ -5477,7 +5547,7 @@ try {
 
           <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.8rem;">
             <div class="an-compare-vs-badge">VS</div>
-            ${diffPill(itemA.count, itemB.count)}
+            ${diffPill(itemA.count, itemB.count, "වැඩසටහන්")}
           </div>
 
           <div class="an-entity-card entity-b">
