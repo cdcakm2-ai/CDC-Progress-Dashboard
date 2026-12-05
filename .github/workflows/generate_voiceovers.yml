@@ -129,17 +129,11 @@ jobs:
               slug = div_code_slug(gn)
               groups.setdefault(slug, {"gn": gn, "slug": slug, "items": []})["items"].append(a)
 
-          style_prompt = (
-              "Native Sri Lankan Sinhala television news anchor, formal authoritative broadcast delivery, "
-              "authentic clear Sinhala pronunciation, crisp energetic newsroom pacing with brief natural pauses"
-          )
+          style_prompt = "Native Sri Lankan Sinhala television news anchor reading a news bulletin. Clear and correct Sinhala pronunciation of every word. Steady, even speaking pace, the same speed from start to finish. Formal broadcast tone with brief natural pauses only at punctuation."
 
           voice = os.environ.get("TTS_VOICE", "Kore").strip() or "Kore"
           req_model = os.environ.get("TTS_MODEL", "gemini-3.8-flash-tts").strip() or "gemini-3.8-flash-tts"
           tts_models = [req_model]
-          for fb in ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"):
-              if fb not in tts_models:
-                  tts_models.append(fb)
 
           out_dir = Path("voiceovers_out")
           out_dir.mkdir(exist_ok=True)
@@ -183,6 +177,7 @@ jobs:
               payload = {
                   "contents": [{"role": "user", "parts": [{"text": clean_text, "speechMetadata": {"style": style_prompt}}]}],
                   "generationConfig": {
+                      "temperature": 0,
                       "responseModalities": ["AUDIO"],
                       "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
                   },
