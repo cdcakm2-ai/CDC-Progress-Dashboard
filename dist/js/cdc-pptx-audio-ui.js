@@ -2013,11 +2013,15 @@
 
 
 
+      if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+
       const clearAllBtn = sec.querySelector("#cdcAudioClearAllBtn");
 
       if (clearAllBtn) {
 
         clearAllBtn.addEventListener("click", () => {
+
+          if (!confirm("සුරැකි audio සියල්ල සම්පූර්ණයෙන්ම අයින් කරන්නද? Server එකට publish කරපු audio තියෙනවා නම් ඒවා වෙනම අයින් කරන්න ඕනේ.")) return;
 
           stopPreviewPlayback();
 
