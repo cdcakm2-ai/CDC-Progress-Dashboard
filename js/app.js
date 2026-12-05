@@ -1243,7 +1243,7 @@ class PssApp {
       "05": "මැයි", "06": "ජූනි", "07": "ජූලි", "08": "අගෝස්තු",
       "09": "සැප්තැම්බර්", "10": "ඔක්තෝම්බර්", "11": "නොවැම්බර්", "12": "දෙසැම්බර්"
     };
-    const explicitSwaps = { "2026-12-10": "2026-10-12", "2026-11-10": "2026-10-11", "2026-11-08": "2026-08-11" };
+    const explicitSwaps = {};
     acts.forEach(a => {
       let raw = (a.date || a.activityDate || "").toString().trim().slice(0, 10);
       if (explicitSwaps[raw]) raw = explicitSwaps[raw];
