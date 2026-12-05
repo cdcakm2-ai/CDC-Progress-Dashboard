@@ -458,7 +458,7 @@
         const totalDur = groups.reduce((acc, g) => {
           const a = getDivisionAudio(g);
           return acc + (a ? a.durationSec : g.items.length * (state.slideDurationSec || 8));
-        }, 0);
+        }, 0) + (state.includeDivTitles ? groups.length * 2 : 0);
         const min = Math.floor(totalDur / 60);
         const sec = Math.round(totalDur % 60);
         sumEl.textContent = `වසම් ${groups.length} න් ${readyCount} කට Voiceover Audio සූදානම් (මුළු වැඩසටහන් ධාවන කාලය ~${min} මිනි. ${sec} තත්.)`;
@@ -466,6 +466,8 @@
 
       const zipBtn = document.getElementById("cdcAudioDownloadZipBtn");
       if (zipBtn) zipBtn.disabled = readyCount === 0;
+      const clearBtn = document.getElementById("cdcAudioClearAllBtn");
+      if (clearBtn) clearBtn.disabled = readyCount === 0 && !(state.unmatchedAudios && state.unmatchedAudios.length);
 
       if (!groups.length) {
         tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:1.4rem;color:#94a3b8;">වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.</td></tr>`;
