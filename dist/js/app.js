@@ -126,6 +126,7 @@ class PssApp {
         });
       });
 
+      this.data.activities.forEach((a, i) => { a._seq = i; });
       this.data.activities.sort((a, b) => new Date(b.date) - new Date(a.date));
     }
     this.filteredActivities = [...this.data.activities];
@@ -1254,30 +1255,12 @@ class PssApp {
       if (raw === "2026-01-10" && (gnStr.includes("පැදින්නෝරුව") || txtStr.includes("ලෝක ළමා දිනය"))) raw = "2026-09-29";
       const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (m) {
-        let y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
-        if (y > 2026 || y < 2025) y = 2026;
-        const ymStr = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        if (ymStr < "2025-11-01") y = 2026;
-        const tsRaw = (a.timestamp || a.submittedAt || a.createdAt || "").toString().trim().slice(0, 10);
-        const tsM = tsRaw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        if (tsM) {
-          const ty = parseInt(tsM[1], 10), tm = parseInt(tsM[2], 10);
-          if (y > ty) y = ty <= 2026 ? ty : 2026;
-          if (y === ty && mo > tm) {
-            if (d >= 1 && d <= tm && d <= 12 && mo <= 31) {
-              const tmp = mo; mo = d; d = tmp;
-            } else {
-              mo = tm;
-              if (d > 28) d = 28;
-            }
-          }
-        }
-        const fixed = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        a.date = fixed;
-        a.activityDate = fixed;
-        a.year = String(y);
-        a.month = fixed.slice(0, 7);
-        a.yearMonth = fixed.slice(0, 7);
+        // Keep the submitted programme date exactly as entered; never swap or clamp it.
+        a.date = raw;
+        a.activityDate = raw;
+        a.year = m[1];
+        a.month = raw.slice(0, 7);
+        a.yearMonth = raw.slice(0, 7);
       }
       const dateFixes = [
         ["පින්නදූව", "ජනපදය", { "2026-07-07": "2026-06-07", "2026-07-24": "2026-06-24", "2026-09-25": "2026-08-25" }],
@@ -2535,7 +2518,29 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     }
 
     grid.innerHTML = "";
-    const sortedFlat = [...this.filteredActivities].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    let sortSel = document.getElementById("flatSortSelect");
+    if (!sortSel) {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin:0 0 1rem 0;";
+      wrap.innerHTML = '<label for="flatSortSelect" style="font-size:0.85rem;font-weight:700;color:#CBD5E1;">පිළිවෙළ:</label>';
+      sortSel = document.createElement("select");
+      sortSel.id = "flatSortSelect";
+      sortSel.className = "glass-select";
+      sortSel.style.cssText = "padding:0.5rem 0.8rem;font-size:0.85rem;max-width:340px;";
+      sortSel.innerHTML = '<option value="date-desc">වැඩසටහන් දිනය: අලුත්ම මුලින්</option><option value="date-asc">වැඩසටහන් දිනය: පැරණිතම මුලින්</option><option value="submitted-desc">එවූ දිනය: අලුත්ම මුලින්</option><option value="submitted-asc">එවූ දිනය: පැරණිතම මුලින්</option>';
+      sortSel.value = this.flatSortMode || "date-desc";
+      sortSel.addEventListener("change", () => { this.flatSortMode = sortSel.value; this.flatVisibleCount = 30; this.renderFlatActivities(); });
+      wrap.appendChild(sortSel);
+      grid.before(wrap);
+    }
+    const subKey = (a) => String(a.submittedAt || a.timestamp || a.createdAt || "");
+    const sortMode = this.flatSortMode || "date-desc";
+    const sortedFlat = [...this.filteredActivities].sort((a, b) => {
+      if (sortMode === "date-asc") return String(a.date || "").localeCompare(String(b.date || ""));
+      if (sortMode === "submitted-desc") return subKey(b).localeCompare(subKey(a)) || ((b._seq || 0) - (a._seq || 0));
+      if (sortMode === "submitted-asc") return subKey(a).localeCompare(subKey(b)) || ((a._seq || 0) - (b._seq || 0));
+      return String(b.date || "").localeCompare(String(a.date || ""));
+    });
     const visibleCount = this.flatVisibleCount || 30;
     sortedFlat.slice(0, visibleCount).forEach(act => {
       const cardEl = this.createActivityCardElement(act);
