@@ -194,7 +194,31 @@
 
   const DEFAULT_TTS_STYLE_PROMPT =
 
-    "Native Sri Lankan female television news anchor reading a mainstream TV news bulletin. Warm, clear, bright and confident female broadcast voice. Correct Sinhala pronunciation of every word. Steady, even speaking pace, the same speed from start to finish. Formal news delivery with brief natural pauses only at punctuation.";
+    "Native Sri Lankan female television news anchor reading a mainstream TV news bulletin. Warm, clear, bright and confident female broadcast voice. Brisk, energetic television-news pace, lively and forward-moving, never slow or dragging, but never rushed. Pronounce every Sinhala word carefully and correctly, with clear syllables, correct long and short vowels, and natural reading of place names and numbers. Keep the same lively pace from start to finish, with brief natural pauses only at punctuation.";
+
+
+  function sinhalaNumberWords(n) {
+    const ones = ["බින්දුව", "එක", "දෙක", "තුන", "හතර", "පහ", "හය", "හත", "අට", "නවය", "දහය", "එකොළහ", "දොළහ", "දහතුන", "දාහතර", "පහළොව", "දාසය", "දාහත", "දහඅට", "දහනවය"];
+    const tensWord = { 2: "විස්ස", 3: "තිහ", 4: "හතළිහ", 5: "පනහ", 6: "හැට", 7: "හැත්තෑව", 8: "අසූව", 9: "අනූව" };
+    const tensPrefix = { 2: "විසි", 3: "තිස්", 4: "හතළිස්", 5: "පනස්", 6: "හැට", 7: "හැත්තෑ", 8: "අසූ", 9: "අනූ" };
+    if (!Number.isFinite(n) || n < 0) return String(n);
+    if (n < 20) return ones[n];
+    if (n < 100) {
+      const t = Math.floor(n / 10), r = n % 10;
+      return r === 0 ? tensWord[t] : tensPrefix[t] + ones[r];
+    }
+    if (n < 1000) {
+      const h = Math.floor(n / 100), r = n % 100;
+      const hw = h === 1 ? "එකසිය" : ones[h] + "සිය";
+      return r === 0 ? hw + "ය" : hw + " " + sinhalaNumberWords(r);
+    }
+    if (n < 10000) {
+      const th = Math.floor(n / 1000), r = n % 1000;
+      const tw = th === 1 ? "එකදහස" : ones[th] + "දහස්";
+      return r === 0 ? tw : tw + " " + sinhalaNumberWords(r);
+    }
+    return String(n);
+  }
 
   function cleanSinhalaForTts(rawText) {
     let txt = String(rawText || "").trim();
@@ -213,7 +237,11 @@
     for (const [bad, good] of rakPairs) txt = txt.split(bad).join(good);
     txt = txt.replace(/(\d+)\s*\/\s*([\u0D80-\u0DFFa-zA-Z])/g, "$1 $2");
     txt = txt.replace(/[*#_`]+/g, " ");
-    return txt.replace(/\s+/g, " ").trim();
+    txt = txt.replace(/[\u2013\u2014]/g, ", ");
+    txt = txt.replace(/\d+/g, (m) => sinhalaNumberWords(parseInt(m, 10)));
+    txt = txt.replace(/\s+/g, " ").trim();
+    if (txt && !/[.!?]$/.test(txt)) txt += ".";
+    return txt;
   }
 
 
