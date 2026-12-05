@@ -202,10 +202,14 @@ def _call_ai_json(prompt, api_key, model, base_url, gemini_key):
     last_err = None
     keys = _parse_gemini_keys(gemini_key)
     if keys:
-        g_models = [model] if "gemini" in str(model or "").lower() else ["gemini-2.5-flash", "gemini-2.0-flash"]
-        for fb in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite"):
-            if fb not in g_models:
-                g_models.append(fb)
+        m_norm = str(model or "").strip()
+        if not m_norm or "gemini" not in m_norm.lower() or m_norm in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite", "gemini-1.5-flash"):
+            g_models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.6-flash", "gemini-flash-lite-latest", "gemini-flash-latest"]
+        else:
+            g_models = [m_norm]
+            for fb in ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.6-flash", "gemini-flash-lite-latest", "gemini-flash-latest"):
+                if fb not in g_models:
+                    g_models.append(fb)
         body = {
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.25, "responseMimeType": "application/json"},
@@ -233,13 +237,15 @@ def _call_ai_json(prompt, api_key, model, base_url, gemini_key):
             _GEMINI_KEY_STATE["idx"] = (chosen + 1) % len(keys)
 
             pref = _GEMINI_KEY_STATE["mode"].get(chosen)
-            modes = ["vertex_v1", "vertex_v1b", "aistudio"] if k.startswith("AQ.") else ["aistudio", "vertex_v1"]
+            modes = ["aistudio", "vertex_v1"]
             if pref in modes:
                 modes = [pref] + [m for m in modes if m != pref]
+            pref_model = _GEMINI_KEY_STATE.get("model", {}).get(chosen)
+            run_models = ([pref_model] + [gm for gm in g_models if gm != pref_model]) if pref_model in g_models else g_models
 
             rate_limited = False
             for md in modes:
-                for gm in g_models:
+                for gm in run_models:
                     if md == "vertex_v1":
                         url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{gm}:generateContent"
                         hdrs = {"Content-Type": "application/json", "x-goog-api-key": k}
@@ -258,7 +264,10 @@ def _call_ai_json(prompt, api_key, model, base_url, gemini_key):
                             last_err = RuntimeError(f"Gemini key #{chosen + 1} HTTP 429")
                             rate_limited = True
                             break
-                        if r.status_code in (400, 401, 403, 404):
+                        if r.status_code in (401, 403) and md.startswith("vertex"):
+                            last_err = RuntimeError(f"Gemini {md}/{gm} HTTP {r.status_code}")
+                            break
+                        if r.status_code in (400, 401, 403, 404, 503):
                             last_err = RuntimeError(f"Gemini {md}/{gm} HTTP {r.status_code}")
                             continue
                         r.raise_for_status()
@@ -267,6 +276,7 @@ def _call_ai_json(prompt, api_key, model, base_url, gemini_key):
                         if txt_parts:
                             content = "\n".join(txt_parts)
                             _GEMINI_KEY_STATE["mode"][chosen] = md
+                            _GEMINI_KEY_STATE.setdefault("model", {})[chosen] = gm
                             break
                     except Exception as e:
                         last_err = e
@@ -375,11 +385,22 @@ def polish_activities(all_acts):
         if str(act.get("date") or "") >= "2026-11-01" and act.get("aiPolishVersion") != AI_POLISH_VERSION:
             if clean_display_fields(act):
                 changed = True
-    api_key = os.environ.get("AI_API_KEY", "").strip()
-    gemini_key = "\n".join([os.environ.get("GEMINI_API_KEY", ""), os.environ.get("GEMINI_API_KEYS", "")]).strip()
+    raw_ai_key = os.environ.get("AI_API_KEY", "").strip()
+    gemini_parts = [os.environ.get("GEMINI_API_KEY", ""), os.environ.get("GEMINI_API_KEYS", "")]
+    non_gemini_keys = []
+    for part in re.split(r"[\r\n,;\s]+", raw_ai_key):
+        k = part.strip()
+        if not k:
+            continue
+        if k.startswith(("AQ.", "AIza")):
+            gemini_parts.append(k)
+        else:
+            non_gemini_keys.append(k)
+    api_key = non_gemini_keys[0] if non_gemini_keys else ""
+    gemini_key = "\n".join(p for p in gemini_parts if p and p.strip()).strip()
     if not api_key and not gemini_key:
         return changed
-    model = os.environ.get("AI_MODEL", "").strip() or ("gemini-2.5-flash" if gemini_key else "gpt-4o-mini")
+    model = os.environ.get("AI_MODEL", "").strip() or ("gemini-3.5-flash-lite" if gemini_key else "gpt-4o-mini")
     print(f"AI Polish config: gemini_keys={len(_parse_gemini_keys(gemini_key))}, has_ai_api_key={bool(api_key)}, model={model}")
     base_url = os.environ.get("AI_BASE_URL", "").strip() or "https://api.openai.com/v1"
     try:
@@ -394,7 +415,11 @@ def polish_activities(all_acts):
         if a.get("aiPolishVersion") != AI_POLISH_VERSION
     ][:batch]
     done = 0
+    t_start = time.time()
     for act in todo:
+        if time.time() - t_start > 300:
+            print(f"AI polish 5-minute budget reached after {done} activities; saving progress now.")
+            break
         try:
             if _ai_polish_one(act, api_key, model, base_url, gemini_key):
                 done += 1

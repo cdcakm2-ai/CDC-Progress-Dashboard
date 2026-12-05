@@ -2355,3 +2355,22 @@ input::placeholder{text-overflow:ellipsis}
 /* Remaining verification fixes */
 .nav-tab-btn>span.tab-badge{white-space:nowrap;word-break:normal;flex:0 0 auto;min-width:2.6rem;text-align:center}
 .progress-fill{background:linear-gradient(90deg,#2563eb,#38bdf8)!important}
+
+/* === Comprehensive audit fixes === */
+.kpi-grid{display:grid}
+.hero-banner-card{padding:1.8rem}
+.hero-content{display:grid;grid-template-columns:1.35fr 1fr;gap:1.5rem;align-items:start}
+.hero-tag{padding-left:.1rem;line-height:1.5}
+.hp-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+#activeGnShowcaseBanner{padding:1.8rem}
+#categoryBreakdownChart{max-width:540px!important;margin:0 auto;display:block}
+.editorial-activity-card{padding:.4rem .2rem 1rem}
+.editorial-card-description{white-space:normal;overflow:visible;max-height:none;line-height:1.65;word-break:break-word}
+.filter-grid{grid-template-columns:2.6fr 1fr 1fr 1fr auto}
+.search-input-wrap{width:100%}
+.search-input-wrap input{width:100%}
+.an-sector-card{min-width:0}
+.an-sector-card .badge{white-space:nowrap;flex:0 0 auto}
+.report-filter-grid select{font-size:.82rem;min-width:0}
+#view-cdc-pptx .tab-subtitle{white-space:normal;overflow:visible;max-height:none;line-height:1.65}
+@media(max-width:900px){.hero-content{grid-template-columns:1fr}}
