@@ -195,7 +195,7 @@ def _ai_polish_one(act, api_key, model, base_url):
     prompt = (
         "ඔබ සිංහල වාර්තා සංස්කාරකවරයෙකි. පහත වැඩසටහන් විස්තරය කෙටි, ලස්සන සිංහලෙන් නැවත ලියන්න. "
         "ආකෘතිය: titleSi එක \"{වසම} — {කෙටි මාතෘකාව}\" ලෙස වචන 8කට අඩුවෙන් තබන්න. "
-        "descriptionSi එක වාක්‍ය 1-2කින් ලියන්න: \"{වසම} වසමේදී {මාසය} {දිනය} වනදා {සිදුවීම කෙටියෙන්} සිදු කෙරුණා.\" "
+        "descriptionSi එක වාක්‍ය 1-2කින් ලියන්න: \"{වසම} වසමේදී {මාසය} {දිනය} වනදා {අංශය} අංශය යටතේ {සිදුවීම කෙටියෙන්} සිදු කෙරුණා.\" වසම, අංශය, දිනය සහ විස්තරය යන කරුණු හතරම අනිවාර්යයෙන් තිබිය යුතුය. "
         "උදාහරණය: \"109/ඒ ඉහළගොඩ නැගෙනහිර වසමේදී ඔක්තෝබර් 10 වනදා නිල සෙවණ පරිශ්‍රය පිරිසිදු කිරීමේ ශ්‍රමදානයක් සිදු කෙරුණා.\" "
         "නීති: දී ඇති කරුණු පමණක් භාවිතා කරන්න; අලුත් නම්, ස්ථාන, දින, අංක හෝ සිදුවීම් හදන්න එපා; "
         "වසම, දිනය සහ අංශය වෙනස් කරන්න එපා; බාගෙට කැපුණු තොරතුරු සාමාන්‍ය ලෙස ලියන්න; "
@@ -226,14 +226,15 @@ def _ai_polish_one(act, api_key, model, base_url):
     act["title"] = fields["titleSi"]
     act["description"] = fields["descriptionSi"]
     act["aiPolished"] = True
-    act["aiPolishVersion"] = 2
+    act["aiPolishVersion"] = 3
     return True
 
 def polish_activities(all_acts):
     """Clean every activity; AI-polish a limited batch when AI_API_KEY is set.
     Returns True if anything changed."""
     changed = False
-    for act in all_acts:
+    scoped = [a for a in all_acts if str(a.get("date") or "") >= "2026-11-01"]
+    for act in scoped:
         if clean_display_fields(act):
             changed = True
     api_key = os.environ.get("AI_API_KEY", "").strip()
@@ -248,7 +249,7 @@ def polish_activities(all_acts):
     def _num(a):
         m = re.search(r"(\d+)$", str(a.get("id") or ""))
         return int(m.group(1)) if m else 0
-    todo = [a for a in sorted(all_acts, key=_num, reverse=True) if a.get("aiPolishVersion") != 2][:batch]
+    todo = [a for a in sorted(scoped, key=_num, reverse=True) if a.get("aiPolishVersion") != 3][:batch]
     done = 0
     for act in todo:
         try:
