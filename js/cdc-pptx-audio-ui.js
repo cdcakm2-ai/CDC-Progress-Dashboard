@@ -173,6 +173,8 @@
 
         state.divisionAudios[grp.groupKey] = entry;
 
+        if (state.excludedAudioKeys) state.excludedAudioKeys.delete(grp.groupKey);
+
         if (entry.bytes) {
           const b = entry.bytes;
           _idbPut({ key: _persistKey(grp), name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "", bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), savedAt: Date.now() });
@@ -1168,7 +1170,9 @@
 
 
 
-      const readyCount = groups.filter((g) => Boolean(getDivisionAudio(g))).length;
+      const loadedCount = groups.filter((g) => Boolean(getDivisionAudio(g))).length;
+
+      const readyCount = groups.filter((g) => Boolean(getDivisionAudio(g)) && !(state.excludedAudioKeys && state.excludedAudioKeys.has(g.groupKey))).length;
 
       const sumEl = document.getElementById("cdcAudioSummaryText");
 
@@ -1178,7 +1182,7 @@
 
           const a = getDivisionAudio(g);
 
-          return acc + (a ? a.durationSec : g.items.length * (state.slideDurationSec || 8));
+          return acc + (a && !(state.excludedAudioKeys && state.excludedAudioKeys.has(g.groupKey)) ? a.durationSec : g.items.length * (state.slideDurationSec || 8));
 
         }, 0) + (state.includeDivTitles ? groups.length * 2 : 0);
 
@@ -1186,11 +1190,15 @@
 
         const sec = Math.round(totalDur % 60);
 
-        sumEl.textContent = `වසම් ${groups.length} න් ${readyCount} කට Voiceover Audio සූදානම් (මුළු වැඩසටහන් ධාවන කාලය ~${min} මිනි. ${sec} තත්.)`;
+        sumEl.textContent = `වසම් ${groups.length} න් ${readyCount} කට Voiceover Audio PPTX එකට දානවා${loadedCount > readyCount ? ` (තව ${loadedCount - readyCount} ක් load කරලා තිබුණත් දාන්නේ නෑ)` : ""} (මුළු වැඩසටහන් ධාවන කාලය ~${min} මිනි. ${sec} තත්.)`;
 
       }
 
 
+
+      const inclAll = document.getElementById("cdcAudioIncludeAllChk");
+
+      if (inclAll) { inclAll.checked = loadedCount > 0 && readyCount === loadedCount; inclAll.indeterminate = readyCount > 0 && readyCount < loadedCount; }
 
       const zipBtn = document.getElementById("cdcAudioDownloadZipBtn");
 
@@ -1204,7 +1212,7 @@
 
       if (!groups.length) {
 
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:1.4rem;color:#94a3b8;">වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:1.4rem;color:#94a3b8;">වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.</td></tr>`;
 
         return;
 
@@ -1250,7 +1258,7 @@
 
           let timingHtml = `<span style="font-size:0.74rem;color:#94a3b8;">Slide ${g.items.length} × ${state.slideDurationSec}s</span>`;
 
-          if (audio && Array.isArray(audio.slideDurations)) {
+          if (audio && Array.isArray(audio.slideDurations) && !(state.excludedAudioKeys && state.excludedAudioKeys.has(g.groupKey))) {
 
             const chips = audio.slideDurations
 
@@ -1310,6 +1318,8 @@
 
               <td>${statusHtml}</td>
 
+              <td>${audio ? `<label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-size:0.78rem;color:#e2e8f0;"><input type="checkbox" class="cdc-audio-include-chk" data-gkey="${esc(g.groupKey)}" ${state.excludedAudioKeys && state.excludedAudioKeys.has(g.groupKey) ? "" : "checked"}> දාන්න</label>` : '<span style="font-size:0.74rem;color:#64748b;">—</span>'}</td>
+
               <td>${timingHtml}</td>
 
               <td>
@@ -1359,6 +1369,26 @@
             setTimeout(() => { b.innerHTML = old; }, 1200);
 
           } catch (_) {}
+
+        });
+
+      });
+
+
+
+      tbody.querySelectorAll(".cdc-audio-include-chk").forEach((chk) => {
+
+        chk.addEventListener("change", () => {
+
+          const gk = chk.getAttribute("data-gkey");
+
+          if (!state.excludedAudioKeys) state.excludedAudioKeys = new Set();
+
+          if (chk.checked) state.excludedAudioKeys.delete(gk);
+
+          else state.excludedAudioKeys.add(gk);
+
+          refreshTabUI();
 
         });
 
@@ -2014,6 +2044,32 @@
 
 
       if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+
+      const inclAllBtn = sec.querySelector("#cdcAudioIncludeAllChk");
+
+      if (inclAllBtn) {
+
+        inclAllBtn.addEventListener("change", () => {
+
+          if (!state.excludedAudioKeys) state.excludedAudioKeys = new Set();
+
+          getActiveGroups().forEach((g) => {
+
+            if (!getDivisionAudio(g)) return;
+
+            if (inclAllBtn.checked) state.excludedAudioKeys.delete(g.groupKey);
+
+            else state.excludedAudioKeys.add(g.groupKey);
+
+          });
+
+          refreshTabUI();
+
+        });
+
+      }
+
+
 
       const clearAllBtn = sec.querySelector("#cdcAudioClearAllBtn");
 
