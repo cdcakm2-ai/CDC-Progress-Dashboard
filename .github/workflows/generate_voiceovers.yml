@@ -14,7 +14,7 @@ on:
       voice:
         description: 'නිවේදන හඬ (Gemini TTS Voice)'
         required: false
-        default: 'Kore'
+        default: 'Leda'
         type: choice
         options:
           - Kore
@@ -65,7 +65,7 @@ jobs:
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           TARGET_MONTH: ${{ github.event.inputs.month }}
           TARGET_DIVISION: ${{ github.event.inputs.division }}
-          TTS_VOICE: ${{ github.event.inputs.voice || 'Kore' }}
+          TTS_VOICE: ${{ github.event.inputs.voice || 'Leda' }}
           TTS_MODEL: ${{ github.event.inputs.model || 'gemini-3.8-flash-tts' }}
           FORCE_REGEN: ${{ github.event.inputs.force_regen || 'false' }}
         run: |
@@ -129,9 +129,9 @@ jobs:
               slug = div_code_slug(gn)
               groups.setdefault(slug, {"gn": gn, "slug": slug, "items": []})["items"].append(a)
 
-          style_prompt = "Native Sri Lankan Sinhala television news anchor reading a news bulletin. Clear and correct Sinhala pronunciation of every word. Steady, even speaking pace, the same speed from start to finish. Formal broadcast tone with brief natural pauses only at punctuation."
+          style_prompt = "Native Sri Lankan female television news anchor reading a mainstream TV news bulletin. Warm, clear, bright and confident female broadcast voice. Correct Sinhala pronunciation of every word. Steady, even speaking pace, the same speed from start to finish. Formal news delivery with brief natural pauses only at punctuation."
 
-          voice = os.environ.get("TTS_VOICE", "Kore").strip() or "Kore"
+          voice = os.environ.get("TTS_VOICE", "Leda").strip() or "Leda"
           req_model = os.environ.get("TTS_MODEL", "gemini-3.8-flash-tts").strip() or "gemini-3.8-flash-tts"
           tts_models = [req_model]
 
