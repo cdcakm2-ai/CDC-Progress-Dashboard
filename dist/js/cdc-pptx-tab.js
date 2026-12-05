@@ -8,6 +8,8 @@
   "use strict";
 
   if (window.__CDC_PPTX_TAB_LOADED__) return;
+  const IS_ADMIN = new URLSearchParams(window.location.search).get("admin") === "1";
+  if (!IS_ADMIN) return;
   window.__CDC_PPTX_TAB_LOADED__ = true;
 
   const TAB_ID = "cdc-pptx";
@@ -158,27 +160,39 @@
       .trim();
   }
 
-  function cleanProgramTitleAndNews(act) {
+  function extractCoreDescription(act) {
     const gn = String(act.gnNameSi || act.gnDivision || "").trim();
-    let rawTitle = String(act.actionsSi || act.titleSi || act.title || "").trim();
-    if (gn && rawTitle.startsWith(gn)) {
-      rawTitle = rawTitle.slice(gn.length).replace(/^\s*[—–\-:]+\s*/, "");
+    let desc = String(act.descriptionSi || "").trim();
+    // Strip standard dashboard boilerplate prefix/suffix to get the FULL untruncated officer description
+    if (desc) {
+      desc = desc.replace(/^අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාසයේ[\s\S]*?මෙහෙයවීමෙන්\s*/, "");
+      desc = desc.replace(/\s*වැඩසටහන\s+\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+පැවැත්විණි\.?\s*$/, "");
+      desc = desc.replace(/^\[[^\]]+\]\s*/, "");
+      desc = stripEmojis(desc).replace(/\s*\n+\s*/g, " ").replace(/^[\s.,\-–—:]+/, "").trim();
     }
-    rawTitle = rawTitle.replace(/^\[[^\]]+\]\s*/, "");
-    rawTitle = stripEmojis(rawTitle).replace(/^[\s.,\-–—:]+/, "").trim();
-
-    let rawDesc = String(act.actionsSi || "").trim();
-    if (!rawDesc || rawDesc.length < 10) {
-      rawDesc = String(act.descriptionSi || act.description || rawTitle).trim();
+    let actText = String(act.actionsSi || act.titleSi || act.title || "").trim();
+    if (gn && actText.startsWith(gn)) {
+      actText = actText.slice(gn.length).replace(/^\s*[—–\-:]+\s*/, "");
     }
-    rawDesc = stripEmojis(rawDesc).replace(/^\[[^\]]+\]\s*/, "").trim();
+    actText = stripEmojis(actText.replace(/^\[[^\]]+\]\s*/, "")).replace(/\s*\n+\s*/g, " ").replace(/^[\s.,\-–—:]+/, "").trim();
+    // Prefer full untruncated descriptionSi whenever available and longer than truncated actionsSi
+    return desc && desc.length >= actText.length ? desc : (actText || desc);
+  }
 
-    // Concise 1-line subheading (~42 chars max so it fits Parallelogram 10 cleanly in 20pt)
+  function cleanProgramTitleAndNews(act) {
+    const rawFull = extractCoreDescription(act);
+    const rawTitle = rawFull;
+    const rawDesc = rawFull;
+
+    // Concise 1-line subheading (~28 chars max so it fits cleanly inside red Parallelogram 10 at 20pt)
     let sub = rawTitle.split(/[.!?\n]/)[0].trim();
-    if (sub.length > 44) {
-      const cut = sub.slice(0, 44);
+    if (sub.length > 29) {
+      const cut = sub.slice(0, 29);
       const sp = cut.lastIndexOf(" ");
-      sub = (sp > 20 ? cut.slice(0, sp) : cut).replace(/[,;:\-–]+$/, "").trim();
+      sub = (sp > 14 ? cut.slice(0, sp) : cut)
+        .replace(/[,;:\-–]+$/, "")
+        .replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|පිළිබඳ|තුළ|වල|වන|මගින්|මඟින්|අසල|සමග|සමඟ|යටතේ|මත|පමණ|විසින්)$/u, "")
+        .trim();
     }
     if (!sub) sub = act.categoryNameSi || "ප්‍රජා සංවර්ධන වැඩසටහන";
 
@@ -204,6 +218,324 @@
     const [y, m] = String(ym || "").split("-");
     if (!y || !m) return ym;
     return `${y} ${MONTH_NAMES_SI[m] || m}`;
+  }
+
+  // Measures exact rendered width of Sinhala text in Iskoola Pota Bold and fits it strictly inside red Parallelogram 10
+  let _measureCtx = null;
+  function measureBoldSinhalaPt(text, fontPt) {
+    try {
+      if (!_measureCtx) {
+        const c = document.createElement("canvas");
+        _measureCtx = c.getContext("2d");
+      }
+      const pxSize = (fontPt * 96) / 72;
+      _measureCtx.font = `700 ${pxSize.toFixed(2)}px "Iskoola Pota", "Nirmala UI", "Noto Sans Sinhala", sans-serif`;
+      const pxW = _measureCtx.measureText(String(text || "")).width;
+      // 1.12x safety buffer accounts for slight bold Iskoola Pota shaping width differences in Microsoft PowerPoint
+      return pxW * 0.75 * 1.12;
+    } catch (_) {
+      return String(text || "").length * fontPt * 0.62;
+    }
+  }
+
+  function fitSubheadingToRedBar(rawText) {
+    let text = String(rawText || "").replace(/\s+/g, " ").trim();
+    if (!text) text = "ප්‍රජා සංවර්ධන වැඩසටහන";
+    const MAX_RED_BAR_PT = 304; // Safe inner width inside red Parallelogram 10 (330pt box minus slanted edge padding)
+    const MAX_PT = 20;
+    const MIN_PT = 12;
+
+    let chosenPt = MAX_PT;
+    const w20 = measureBoldSinhalaPt(text, MAX_PT);
+    if (w20 > MAX_RED_BAR_PT) {
+      chosenPt = Math.max(MIN_PT, Math.floor((MAX_PT * MAX_RED_BAR_PT) / w20));
+      while (chosenPt > MIN_PT && measureBoldSinhalaPt(text, chosenPt) > MAX_RED_BAR_PT) {
+        chosenPt -= 0.5;
+      }
+    }
+
+    // If user typed an extremely long custom subheading that still exceeds MAX_RED_BAR_PT even at 12pt, trim cleanly at word boundary
+    if (measureBoldSinhalaPt(text, chosenPt) > MAX_RED_BAR_PT) {
+      const words = text.split(" ");
+      let acc = "";
+      for (const w of words) {
+        const cand = acc ? `${acc} ${w}` : w;
+        if (measureBoldSinhalaPt(cand + "…", chosenPt) <= MAX_RED_BAR_PT) {
+          acc = cand;
+        } else {
+          break;
+        }
+      }
+      if (acc) {
+        text = acc.replace(/[,;:\-–]+$/, "").trim() + "…";
+      } else {
+        while (text.length > 6 && measureBoldSinhalaPt(text + "…", chosenPt) > MAX_RED_BAR_PT) {
+          text = text.slice(0, -1);
+        }
+        text = text.trim() + "…";
+      }
+    }
+
+    return { text, szHundredths: Math.round(chosenPt * 100) };
+  }
+
+  function computePeriodLabelSi() {
+    if (state.mode === "month") {
+      const ms = Array.from(state.selectedMonths).sort();
+      if (ms.length === 1) return formatMonthSi(ms[0]);
+      if (ms.length > 1) return `${formatMonthSi(ms[0])} – ${formatMonthSi(ms[ms.length - 1])}`;
+      return "සමස්ත කාල සීමාව";
+    }
+    const s = state.startDate || "";
+    const e = state.endDate || "";
+    if (s && e) return `${s} සිට ${e} දක්වා`;
+    return s || e || "තෝරාගත් කාල සීමාව";
+  }
+
+  function formatDateSiShort(dateStr) {
+    const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return String(dateStr || "");
+    const monthName = MONTH_NAMES_SI[m[2]] || m[2];
+    return `${monthName} ${m[3]}`;
+  }
+
+  function formatDateSiSpoken(dateStr) {
+    const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return String(dateStr || "");
+    const monthName = MONTH_NAMES_SI[m[2]] || m[2];
+    const dayNum = parseInt(m[3], 10);
+    if (dayNum === 1) return `${monthName} පළමුවනදා`;
+    return `${monthName} ${dayNum} වනදා`;
+  }
+
+  function polishBroadcastClause(rawText, endingIdx) {
+    let txt = stripEmojis(String(rawText || ""))
+      .replace(/^\[[^\]]+\]\s*/, "")
+      .replace(/\s*\n+\s*/g, " ")
+      .replace(/^[✦•\-*\s.,:;–—]+/, "")
+      .replace(/[.!?]+$/, "")
+      .trim();
+    if (!txt) return "ප්‍රජා සංවර්ධන වැඩසටහනක් සාර්ථකව පැවැත්වුණා.";
+
+    const alreadyFinite = /(පැවැත්වුණා|පැවැත්වුනා|පැවැත්වූවා|පැවැත්විය|කෙරුණා|කෙරුනා|ලැබුවා|ලදී|කළා|කලා|සිදුවිය|විය|පවත්වන\s*ලදී|සිදු\s*කරන\s*ලදී|ක්‍රියාත්මක\s*විය|ප්‍රදානය\s*කෙරුණා|ලබා\s*දෙන\s*ලදී|සිටිමු|කරමු|කරයි|පවතී|කෙරේ|වේ)$/;
+    if (alreadyFinite.test(txt)) {
+      return txt + ".";
+    }
+
+    const endings = [
+      "සාර්ථකව පැවැත්වුණා.",
+      "සාර්ථකව ක්‍රියාත්මක කෙරුණා.",
+      "සාර්ථකව සංවිධානය කරනු ලැබුවා.",
+      "ප්‍රජා සහභාගිත්වයෙන් සාර්ථකව පවත්වන ලදී."
+    ];
+    const ending = endings[endingIdx % endings.length];
+
+    if (/(පැවැත්වීම|පැවැත්විම|සංවිධානය\s*කිරීම|සංවිධානය\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/.test(txt)) {
+      return txt.replace(/(පැවැත්වීම|පැවැත්විම|සංවිධානය\s*කිරීම|සංවිධානය\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/, "").trim() + " " + ending;
+    }
+    if (/(ලබාදීම|ලබා\s*දීම|බෙදාදීම|බෙදා\s*දීම|පිරිනැමීම|ප්‍රදානය\s*කිරීම|පිරිසිදු\s*කිරීම|දැනුවත්\s*කිරීම|සිදු\s*කිරීම|සිදුකිරීම|ඉදිකිරීම|පිළිසකර\s*කිරීම)$/.test(txt)) {
+      return `${txt} සාර්ථකව සිදු කෙරුණා.`;
+    }
+    return `${txt} ${ending}`;
+  }
+
+  function buildNewsScriptItems(activities) {
+    const groups = [];
+    const groupMap = new Map();
+    activities.forEach((act) => {
+      const gn = String(act.gnNameSi || act.gnDivision || "වෙනත්").trim();
+      if (state.sortBy === "division") {
+        if (!groupMap.has(gn)) {
+          const g = { gn, items: [] };
+          groupMap.set(gn, g);
+          groups.push(g);
+        }
+        groupMap.get(gn).items.push(act);
+      } else {
+        const last = groups[groups.length - 1];
+        if (last && last.gn === gn) last.items.push(act);
+        else groups.push({ gn, items: [act] });
+      }
+    });
+
+    const connectors = ["මීට අමතරව", "එමෙන්ම", "තවද"];
+
+    return groups.map((grp, gIdx) => {
+      const summaryParts = [];
+      const sentences = [];
+      let prevDate = "";
+
+      grp.items.forEach((act, pIdx) => {
+        const defaults = cleanProgramTitleAndNews(act);
+        const edit = state.edits[act.id] || defaults;
+        const dStr = String(act.date || act.activityDate || "").trim();
+        const shortDate = formatDateSiShort(dStr);
+        const spokenDate = formatDateSiSpoken(dStr);
+
+        summaryParts.push(`${shortDate ? shortDate + " – " : ""}${edit.subheading}`);
+
+        const userEdited = Boolean(state.edits[act.id] && state.edits[act.id].newsline);
+        let body = userEdited
+          ? String(state.edits[act.id].newsline).trim()
+          : extractCoreDescription(act);
+        if (grp.gn && body.startsWith(grp.gn)) {
+          body = body.slice(grp.gn.length).replace(/^[\s.,\-–—:]+/, "").trim();
+        }
+        if (body.length > 260) {
+          const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
+          let acc = "";
+          for (const s of sents) {
+            if (!acc || (acc.length + s.length + 1) <= 270) acc = acc ? `${acc} ${s}` : s;
+            else break;
+          }
+          if (acc && acc.length >= 30 && acc.length <= 280) {
+            body = acc;
+          } else {
+            const cut = body.slice(0, 255);
+            const sp = cut.lastIndexOf(" ");
+            body = (sp > 120 ? cut.slice(0, sp) : cut).replace(/[,;:\-–]+$/, "").trim();
+          }
+        }
+        const clause = polishBroadcastClause(body, gIdx + pIdx);
+
+        const divDisplay = grp.gn.endsWith("වසම") ? grp.gn : `${grp.gn} වසම`;
+        if (pIdx === 0) {
+          const datePart = spokenDate ? ` ${spokenDate}` : "";
+          sentences.push(`${divDisplay}ේදී${datePart} ${clause}`);
+        } else if (dStr && dStr === prevDate) {
+          sentences.push(`එදිනම ${clause}`);
+        } else {
+          const conn = connectors[(pIdx - 1) % connectors.length];
+          const datePart = spokenDate ? ` ${spokenDate}` : "";
+          sentences.push(`${conn}${datePart} ${clause}`);
+        }
+        prevDate = dStr;
+      });
+
+      return {
+        num: gIdx + 1,
+        name: grp.gn,
+        summary: summaryParts.join(" | "),
+        voiceover: sentences.join(" "),
+        programCount: grp.items.length
+      };
+    });
+  }
+
+  async function downloadNewsScriptDocx(periodLabel, scriptItems) {
+    const JSZip = await loadJSZip();
+    const zip = new JSZip();
+
+    const docTitle = `CDC ${periodLabel} — ප්‍රවෘත්ති නිවේදන පිටපත් (News Voiceover Scripts)`;
+    const docSub = "අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය | ප්‍රජා සංවර්ධන සභා (CDC) වැඩසටහන් | ප්‍රවෘත්ති නිවේදන ශෛලිය";
+
+    const makePara = (text, opts) => {
+      const align = opts.align ? `<w:jc w:val="${opts.align}"/>` : "";
+      const spacing = `<w:spacing w:before="${opts.before || 0}" w:after="${opts.after || 120}"${opts.line ? ` w:line="${opts.line}" w:lineRule="auto"` : ""}/>`;
+      const bold = opts.bold ? "<w:b/><w:bCs/>" : "";
+      const italic = opts.italic ? "<w:i/><w:iCs/>" : "";
+      const color = opts.color ? `<w:color w:val="${opts.color}"/>` : "";
+      const sz = opts.sz || 24;
+      return (
+        `<w:p>` +
+        `<w:pPr>${align}${spacing}</w:pPr>` +
+        `<w:r>` +
+        `<w:rPr><w:rFonts w:ascii="Iskoola Pota" w:hAnsi="Iskoola Pota" w:cs="Iskoola Pota"/>${bold}${italic}${color}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>` +
+        `<w:t xml:space="preserve">${escapeXml(text)}</w:t>` +
+        `</w:r>` +
+        `</w:p>`
+      );
+    };
+
+    const bodyParts = [
+      makePara(docTitle, { align: "center", sz: 40, bold: true, color: "0F172A", before: 0, after: 100 }),
+      makePara(docSub, { align: "center", sz: 24, italic: true, color: "475569", before: 0, after: 260 })
+    ];
+
+    scriptItems.forEach((item) => {
+      bodyParts.push(
+        makePara(`${item.num}. ${item.name}`, { sz: 26, bold: true, color: "0E7490", before: 200, after: 60 }),
+        makePara(item.summary, { sz: 21, bold: true, color: "64748B", before: 0, after: 80 }),
+        makePara(item.voiceover, { sz: 24, color: "1E293B", before: 40, after: 220, line: 300 })
+      );
+    });
+
+    const contentTypesXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+      `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+      `<Default Extension="xml" ContentType="application/xml"/>` +
+      `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
+      `</Types>`;
+
+    const rootRelsXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>` +
+      `</Relationships>`;
+
+    const docRelsXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>`;
+
+    const documentXml =
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
+      `<w:body>` +
+      bodyParts.join("") +
+      `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>` +
+      `</w:body>` +
+      `</w:document>`;
+
+    zip.file("[Content_Types].xml", contentTypesXml);
+    zip.file("_rels/.rels", rootRelsXml);
+    zip.file("word/_rels/document.xml.rels", docRelsXml);
+    zip.file("word/document.xml", documentXml);
+
+    const blob = await zip.generateAsync({
+      type: "blob",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      compression: "DEFLATE"
+    });
+
+    const baseName = computeSuggestedFileName().replace(/\.pptx$/i, "").replace(/^CDC_Presentation_/, "CDC_News_Script_");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${baseName}.docx`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 2000);
+  }
+
+  function downloadNewsScriptTxt(periodLabel, scriptItems) {
+    const lines = [
+      `CDC ${periodLabel} — ප්‍රවෘත්ති නිවේදන පිටපත් (News Voiceover Scripts)`,
+      `අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය | ප්‍රජා සංවර්ධන සභා (CDC) වැඩසටහන්`,
+      "=".repeat(64),
+      ""
+    ];
+    scriptItems.forEach((item) => {
+      lines.push(`${item.num}. ${item.name}`);
+      lines.push(`[${item.summary}]`);
+      lines.push(item.voiceover);
+      lines.push("");
+    });
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const baseName = computeSuggestedFileName().replace(/\.pptx$/i, "").replace(/^CDC_Presentation_/, "CDC_News_Script_");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${baseName}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 2000);
   }
 
   function getActivities() {
@@ -254,7 +586,7 @@
 
   async function loadTemplateBuffer() {
     if (state.templateBuffer) return state.templateBuffer;
-    const resp = await fetch(TEMPLATE_URL + "?v=2");
+    const resp = await fetch(TEMPLATE_URL + "?v=3");
     if (!resp.ok) throw new Error(`Template load failed (${resp.status})`);
     state.templateBuffer = await resp.arrayBuffer();
     return state.templateBuffer;
@@ -463,6 +795,27 @@
       #cdcPptxProgressModal .cdc-modal-box { width: 100%; max-width: 480px; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; padding: 1.5rem; color: #f8fafc; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
       #cdcPptxProgressModal .cdc-bar-track { width: 100%; height: 12px; background: rgba(148, 163, 184, 0.18); border-radius: 999px; overflow: hidden; margin: 1rem 0 0.6rem 0; }
       #cdcPptxProgressModal .cdc-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981, #f59e0b); border-radius: 999px; transition: width 0.22s ease; }
+      #view-cdc-pptx .cdc-action-btns { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
+      #view-cdc-pptx .cdc-script-btn { background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; border: none; border-radius: 12px; padding: 0.78rem 1.3rem; font-size: 0.92rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); transition: transform 0.15s, opacity 0.15s; }
+      #view-cdc-pptx .cdc-script-btn:hover:not(:disabled) { transform: translateY(-1px); }
+      #view-cdc-pptx .cdc-script-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      #cdcNewsScriptModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(8px); z-index: 99998; display: none; align-items: center; justify-content: center; padding: 1rem; }
+      #cdcNewsScriptModal.open { display: flex; }
+      #cdcNewsScriptModal .cdc-script-dialog { width: 100%; max-width: 920px; max-height: 88vh; display: flex; flex-direction: column; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; color: #f8fafc; box-shadow: 0 24px 64px rgba(0,0,0,0.7); overflow: hidden; }
+      #cdcNewsScriptModal .cdc-script-head { padding: 1.1rem 1.35rem; border-bottom: 1px solid rgba(148, 163, 184, 0.18); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+      #cdcNewsScriptModal .cdc-script-toolbar { padding: 0.75rem 1.35rem; background: rgba(15, 23, 42, 0.65); border-bottom: 1px solid rgba(148, 163, 184, 0.15); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+      #cdcNewsScriptModal .cdc-script-body { padding: 1.1rem 1.35rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.9rem; }
+      #cdcNewsScriptModal .cdc-script-card { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 14px; padding: 0.9rem 1rem; }
+      #cdcNewsScriptModal .cdc-script-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
+      #cdcNewsScriptModal .cdc-script-div { font-weight: 700; color: #38bdf8; font-size: 0.94rem; }
+      #cdcNewsScriptModal .cdc-script-sum { font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.5rem; }
+      #cdcNewsScriptModal textarea.cdc-script-ta { width: 100%; min-height: 82px; resize: vertical; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 10px; color: #f1f5f9; padding: 0.65rem 0.8rem; font-size: 0.88rem; line-height: 1.55; font-family: inherit; box-sizing: border-box; }
+      #cdcNewsScriptModal textarea.cdc-script-ta:focus { outline: none; border-color: #10b981; }
+      #cdcNewsScriptModal .cdc-sbtn { border: none; border-radius: 10px; padding: 0.5rem 0.95rem; font-size: 0.82rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
+      #cdcNewsScriptModal .cdc-sbtn-docx { background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff; }
+      #cdcNewsScriptModal .cdc-sbtn-txt { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+      #cdcNewsScriptModal .cdc-sbtn-copy { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+      #cdcNewsScriptModal .cdc-sbtn-close { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; }
     `;
     document.head.appendChild(style);
   }
@@ -504,13 +857,136 @@
     if (detail !== undefined) m.querySelector("#cdcPptxDetail").textContent = detail;
   }
 
+  let _currentScriptItems = [];
+  let _currentScriptPeriod = "";
+
+  function openNewsScriptModal() {
+    const activities = getFilteredActivities(false);
+    if (!activities.length) return;
+
+    _currentScriptPeriod = computePeriodLabelSi();
+    _currentScriptItems = buildNewsScriptItems(activities);
+
+    let modal = document.getElementById("cdcNewsScriptModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "cdcNewsScriptModal";
+      modal.innerHTML = `
+        <div class="cdc-script-dialog">
+          <div class="cdc-script-head">
+            <div>
+              <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
+                <i class="bi bi-mic-fill" style="color:#10b981;"></i>
+                <span id="cdcScriptModalTitle">ප්‍රවෘත්ති නිවේදන පිටපත (News Script)</span>
+              </h3>
+              <div id="cdcScriptModalMeta" style="font-size:0.78rem;color:#94a3b8;margin-top:0.2rem;"></div>
+            </div>
+            <button type="button" class="cdc-sbtn cdc-sbtn-close" id="cdcScriptCloseBtn"><i class="bi bi-x-lg"></i> වසන්න</button>
+          </div>
+          <div class="cdc-script-toolbar">
+            <span style="font-size:0.78rem;color:#cbd5e1;">අවශ්‍ය නම් ඕනෑම වසමක වාක්‍ය මෙහි සංස්කරණය කර Word / Text බාගත හෝ Copy කරගන්න.</span>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+              <button type="button" class="cdc-sbtn cdc-sbtn-docx" id="cdcScriptDocxBtn"><i class="bi bi-file-earmark-word-fill"></i> Word (.DOCX) බාගත කරන්න</button>
+              <button type="button" class="cdc-sbtn cdc-sbtn-txt" id="cdcScriptTxtBtn"><i class="bi bi-file-earmark-text"></i> Text (.TXT)</button>
+              <button type="button" class="cdc-sbtn cdc-sbtn-copy" id="cdcScriptCopyAllBtn"><i class="bi bi-clipboard-check"></i> සම්පූර්ණ Script Copy</button>
+            </div>
+          </div>
+          <div class="cdc-script-body" id="cdcScriptBody"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      modal.querySelector("#cdcScriptCloseBtn").addEventListener("click", () => modal.classList.remove("open"));
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("open");
+      });
+
+      modal.querySelector("#cdcScriptDocxBtn").addEventListener("click", async () => {
+        const btn = modal.querySelector("#cdcScriptDocxBtn");
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<i class="bi bi-hourglass-split"></i> සකසමින්...`;
+        try {
+          await downloadNewsScriptDocx(_currentScriptPeriod, _currentScriptItems);
+        } catch (err) {
+          alert("Word ගොනුව සෑදීමේදී දෝෂයක් ඇතිවිය: " + (err ? err.message : err));
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      });
+
+      modal.querySelector("#cdcScriptTxtBtn").addEventListener("click", () => {
+        downloadNewsScriptTxt(_currentScriptPeriod, _currentScriptItems);
+      });
+
+      modal.querySelector("#cdcScriptCopyAllBtn").addEventListener("click", async () => {
+        const btn = modal.querySelector("#cdcScriptCopyAllBtn");
+        const fullText = _currentScriptItems.map((it) => `${it.num}. ${it.name}\n${it.voiceover}`).join("\n\n");
+        try {
+          await navigator.clipboard.writeText(fullText);
+          const orig = btn.innerHTML;
+          btn.innerHTML = `<i class="bi bi-check2-circle"></i> Copy වුණා!`;
+          setTimeout(() => { btn.innerHTML = orig; }, 1800);
+        } catch (_) {
+          alert("Copy කිරීමට නොහැකි විය.");
+        }
+      });
+    }
+
+    const totalWords = _currentScriptItems.reduce((acc, it) => acc + it.voiceover.split(/\s+/).filter(Boolean).length, 0);
+    const estSec = Math.max(5, Math.round((totalWords / 115) * 60));
+    const estMinTxt = estSec >= 60 ? `${Math.floor(estSec / 60)} මිනි. ${estSec % 60} තත්.` : `${estSec} තත්.`;
+
+    modal.querySelector("#cdcScriptModalTitle").textContent = `CDC ${_currentScriptPeriod} — ප්‍රවෘත්ති නිවේදන පිටපත`;
+    modal.querySelector("#cdcScriptModalMeta").textContent = `වසම් ${_currentScriptItems.length} | වැඩසටහන් ${activities.length} | වචන ~${totalWords} | ඇස්තමේන්තු කියවීමේ කාලය: ~${estMinTxt}`;
+
+    const body = modal.querySelector("#cdcScriptBody");
+    body.innerHTML = _currentScriptItems
+      .map(
+        (it, idx) => `
+        <div class="cdc-script-card">
+          <div class="cdc-script-card-head">
+            <div class="cdc-script-div">${it.num}. ${escapeXml(it.name)}</div>
+            <button type="button" class="cdc-sbtn cdc-sbtn-copy cdc-copy-one-btn" data-idx="${idx}" style="padding:0.3rem 0.65rem;font-size:0.75rem;"><i class="bi bi-clipboard"></i> Copy</button>
+          </div>
+          <div class="cdc-script-sum">${escapeXml(it.summary)}</div>
+          <textarea class="cdc-script-ta" data-idx="${idx}">${escapeXml(it.voiceover)}</textarea>
+        </div>
+      `
+      )
+      .join("");
+
+    body.querySelectorAll(".cdc-script-ta").forEach((ta) => {
+      ta.addEventListener("input", () => {
+        const i = parseInt(ta.getAttribute("data-idx"), 10);
+        if (_currentScriptItems[i]) _currentScriptItems[i].voiceover = ta.value;
+      });
+    });
+
+    body.querySelectorAll(".cdc-copy-one-btn").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const i = parseInt(b.getAttribute("data-idx"), 10);
+        if (!_currentScriptItems[i]) return;
+        try {
+          await navigator.clipboard.writeText(_currentScriptItems[i].voiceover);
+          const orig = b.innerHTML;
+          b.innerHTML = `<i class="bi bi-check2"></i> Copied`;
+          setTimeout(() => { b.innerHTML = orig; }, 1500);
+        } catch (_) {}
+      });
+    });
+
+    modal.classList.add("open");
+  }
+
   function renderViewShell() {
     const reportsView = document.getElementById("view-reports") || document.querySelector(".tab-view");
     if (!reportsView || !reportsView.parentElement) return false;
     if (document.getElementById(`view-${TAB_ID}`)) return true;
 
     const section = document.createElement("section");
-    section.className = "tab-view";
+    section.className = "tab-view admin-only";
     section.id = `view-${TAB_ID}`;
     section.innerHTML = `
       <div class="tab-header-box">
@@ -604,10 +1080,16 @@
           <div style="font-weight:700;color:#f8fafc;font-size:0.92rem;" id="cdcSummaryLine">වැඩසටහන් තෝරා Generate click කරන්න</div>
           <div style="font-size:0.78rem;color:#94a3b8;margin-top:0.15rem;">පහත වගුවෙන් අවශ්‍ය නම් ඕනෑම වැඩසටහනක Subheading / News Line වෙනස් කර හෝ ඉවත් කර Generate කළ හැක.</div>
         </div>
-        <button type="button" class="cdc-gen-btn" id="cdcGeneratePptxBtn">
-          <i class="bi bi-file-earmark-slides-fill"></i>
-          <span>CDC Format PPTX සාදා බාගත කරන්න</span>
-        </button>
+        <div class="cdc-action-btns">
+          <button type="button" class="cdc-script-btn" id="cdcGenerateScriptBtn">
+            <i class="bi bi-mic-fill"></i>
+            <span>News Script සාදන්න (DOCX)</span>
+          </button>
+          <button type="button" class="cdc-gen-btn" id="cdcGeneratePptxBtn">
+            <i class="bi bi-file-earmark-slides-fill"></i>
+            <span>CDC Format PPTX සාදා බාගත කරන්න</span>
+          </button>
+        </div>
       </div>
 
       <div class="cdc-card">
@@ -653,7 +1135,7 @@
     if (!nav) return false;
 
     const btn = document.createElement("button");
-    btn.className = "nav-tab-btn";
+    btn.className = "nav-tab-btn admin-only";
     btn.setAttribute("data-tab", TAB_ID);
     btn.id = "navBtnCdcPptx";
     btn.innerHTML = `
@@ -792,6 +1274,8 @@
 
     const genBtn = document.getElementById("cdcGeneratePptxBtn");
     if (genBtn) genBtn.disabled = activeMatched.length === 0 || state.isGenerating;
+    const scriptBtn = document.getElementById("cdcGenerateScriptBtn");
+    if (scriptBtn) scriptBtn.disabled = activeMatched.length === 0;
 
     const tbody = document.getElementById("cdcPreviewTbody");
     if (!tbody) return;
@@ -944,6 +1428,9 @@
 
     sec.querySelector("#cdcGeneratePptxBtn").addEventListener("click", () => {
       generateCdcPptx();
+    });
+    sec.querySelector("#cdcGenerateScriptBtn").addEventListener("click", () => {
+      openNewsScriptModal();
     });
   }
 
@@ -1123,13 +1610,23 @@
             }
           }
 
+          // Fit Subheading strictly inside red Parallelogram 10 (auto-scale 20pt -> 12pt if needed so it NEVER overflows)
+          const fittedSub = fitSubheadingToRedBar(textData.subheading);
+
           // Replace placeholders in Program Slide XML
           let pXml = tplProgXml
             .replace("{{BADGE_L1}}", escapeXml(grp.info.l1))
             .replace("{{BADGE_L2}}", escapeXml(grp.info.l2))
             .replace("{{PROG_DATE}}", escapeXml(dateStr))
-            .replace("{{PROG_SUBHEADING}}", escapeXml(textData.subheading))
             .replace("{{PROG_NEWSLINE}}", escapeXml(textData.newsline));
+
+          // Update shape id="3" (Subheading inside red Parallelogram 10) with fitted text & exact font size
+          pXml = pXml.replace(
+            /(<p:sp><p:nvSpPr><p:cNvPr id="3" name="Content Placeholder 2"[\s\S]*?<a:rPr[^>]*\ssz=")\d+("[\s\S]*?<a:t>)\s*\{\{PROG_SUBHEADING\}\}(<\/a:t>[\s\S]*?<a:endParaRPr[^>]*\ssz=")\d+(")/,
+            `$1${fittedSub.szHundredths}$2${escapeXml(fittedSub.text)}$3${fittedSub.szHundredths}$4`
+          );
+          // Fallback token replace in case XML attributes ever differ
+          pXml = pXml.replace("{{PROG_SUBHEADING}}", escapeXml(fittedSub.text));
 
           // Update News Line crawl animation path & duration (exact fixed end point & speed)
           pXml = pXml.replace(
