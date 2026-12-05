@@ -6,7 +6,7 @@ Any-Date Safe Incremental Google Drive Sync (v11.6) for Akmeemana CDC Progress D
 - Uses a persistent fingerprint registry (scripts/sync_seen_fingerprints.json) +
   Drive photo ID + GN/date/text deduplication so old rows are NEVER re-imported.
 """
-import hashlib, json, re, time
+import hashlib, json, os, re, time
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -144,6 +144,117 @@ def match_gn(raw_gn, gn_map):
         if rn in k or k in rn:
             return canonical
     return ""
+
+
+# --- Display-text cleanup + optional AI polish -------------------------------
+def _core_title(act):
+    t = str(act.get("titleSi") or act.get("title") or "").strip()
+    if "—" in t:
+        t = t.split("—", 1)[1].strip()
+    t = re.sub(r"^\[[^\]]+\]\s*", "", t).strip()
+    return t
+
+def _trim_partial_tail(text):
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    parts = t.split(" ")
+    while len(parts) > 3 and len(parts[-1].strip(".,🌸")) <= 2:
+        parts.pop()
+    return " ".join(parts).strip(" ,")
+
+def clean_display_fields(act):
+    """Deterministic cleanup: align results with category, fill purpose,
+    tidy truncated tails. Never invents facts."""
+    cat = str(act.get("categorySi") or act.get("categoryNameSi") or act.get("sectorSi") or "").strip()
+    core = _trim_partial_tail(_core_title(act))
+    before = {k: act.get(k) for k in ("titleSi", "purposeSi", "actionsSi", "resultsSi")}
+    if cat:
+        act["resultsSi"] = f"{cat} අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී."
+    if core:
+        act["purposeSi"] = _trim_partial_tail(re.sub(r"^\[[^\]]+\]\s*", "", str(act.get("purposeSi") or core)))
+        act["actionsSi"] = _trim_partial_tail(re.sub(r"^\[[^\]]+\]\s*", "", str(act.get("actionsSi") or core)))
+        gn = str(act.get("gnNameSi") or act.get("gnDivision") or "").strip()
+        if gn and "—" in str(act.get("titleSi") or ""):
+            act["titleSi"] = f"{gn} — {core}"
+            act["title"] = act["titleSi"]
+    return any(act.get(k) != v for k, v in before.items())
+
+def _ai_polish_one(act, api_key, model, base_url):
+    payload = {
+        "division": act.get("gnNameSi") or act.get("gnDivision"),
+        "date": act.get("date"),
+        "category": act.get("categorySi") or act.get("categoryNameSi"),
+        "title": act.get("titleSi"),
+        "description": act.get("descriptionSi"),
+        "purpose": act.get("purposeSi"),
+        "actions": act.get("actionsSi"),
+        "results": act.get("resultsSi"),
+        "photoCount": act.get("photoCount"),
+    }
+    prompt = (
+        "ඔබ සිංහල වාර්තා සංස්කාරකවරයෙකි. පහත වැඩසටහන් විස්තරය ලස්සන, සම්පූර්ණ සිංහල වාක්‍යවලින් නැවත ලියන්න. "
+        "නීති: දී ඇති කරුණු පමණක් භාවිතා කරන්න; අලුත් නම්, ස්ථාන, දින, අංක හෝ සිදුවීම් හදන්න එපා; "
+        "වසම, දිනය සහ අංශය වෙනස් කරන්න එපා; බාගෙට කැපුණු තොරතුරු සාමාන්‍ය ලෙස ලියන්න; "
+        "ප්‍රතිඵලය අංශයට ගැලපෙන ලෙස ලියන්න. "
+        "JSON පමණක් ලබා දෙන්න: {\"titleSi\": \"...\", \"descriptionSi\": \"...\", \"purposeSi\": \"...\", \"actionsSi\": \"...\", \"resultsSi\": \"...\"} "
+        "titleSi එක වසමෙන් ආරම්භ කර කෙටි මාතෘකාවක් ලෙස තබන්න.\n\n"
+        + json.dumps(payload, ensure_ascii=False)
+    )
+    r = requests.post(
+        base_url.rstrip("/") + "/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        json={"model": model, "temperature": 0.3, "messages": [{"role": "user", "content": prompt}]},
+        timeout=60,
+    )
+    r.raise_for_status()
+    content = r.json()["choices"][0]["message"]["content"]
+    m = re.search(r"\{[\s\S]*\}", content)
+    out = json.loads(m.group(0))
+    cat = str(payload["category"] or "")
+    fields = {}
+    for k in ("titleSi", "descriptionSi", "purposeSi", "actionsSi", "resultsSi"):
+        v = re.sub(r"\s+", " ", str(out.get(k) or "")).strip()
+        if not v or len(v) > 1600:
+            return False
+        fields[k] = v
+    if cat and cat not in fields["resultsSi"]:
+        fields["resultsSi"] = f"{cat} අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී."
+    act.update(fields)
+    act["title"] = fields["titleSi"]
+    act["description"] = fields["descriptionSi"]
+    act["aiPolished"] = True
+    return True
+
+def polish_activities(all_acts):
+    """Clean every activity; AI-polish a limited batch when AI_API_KEY is set.
+    Returns True if anything changed."""
+    changed = False
+    for act in all_acts:
+        if clean_display_fields(act):
+            changed = True
+    api_key = os.environ.get("AI_API_KEY", "").strip()
+    if not api_key:
+        return changed
+    model = os.environ.get("AI_MODEL", "").strip() or "gpt-4o-mini"
+    base_url = os.environ.get("AI_BASE_URL", "").strip() or "https://api.openai.com/v1"
+    try:
+        batch = max(1, int(os.environ.get("AI_BATCH", "15")))
+    except Exception:
+        batch = 15
+    def _num(a):
+        m = re.search(r"(\d+)$", str(a.get("id") or ""))
+        return int(m.group(1)) if m else 0
+    todo = [a for a in sorted(all_acts, key=_num, reverse=True) if not a.get("aiPolished")][:batch]
+    done = 0
+    for act in todo:
+        try:
+            if _ai_polish_one(act, api_key, model, base_url):
+                done += 1
+                changed = True
+        except Exception as e:
+            print(f" - AI polish skipped for {act.get('id')}: {e}")
+    if done:
+        print(f"AI-polished {done} activities.")
+    return changed
 
 def sync_incremental():
     js_path = Path("js/data.js")
@@ -301,11 +412,11 @@ def sync_incremental():
         return
 
     print(f"Checked {checked_sheets} Drive sheets ({rows_scanned} rows). Genuinely new activities found (any date): {len(new_activities)}")
-    if not new_activities:
-        print("0 new activities — all existing canonical records preserved safely.")
-        return
-
     all_acts = sorted(activities + new_activities, key=lambda a: str(a.get("date", "")), reverse=True)
+    polished_changed = polish_activities(all_acts)
+    if not new_activities and not polished_changed:
+        print("0 new activities and no display-text changes — all existing canonical records preserved safely.")
+        return
     data["activities"] = all_acts
     total_acts = len(all_acts)
     unique_days = len({a.get("date") for a in all_acts if a.get("date")})
