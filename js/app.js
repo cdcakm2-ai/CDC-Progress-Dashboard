@@ -2534,11 +2534,12 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       grid.before(wrap);
     }
     const subKey = (a) => String(a.submittedAt || a.timestamp || a.createdAt || "");
+    const idNum = (a) => parseInt(String(a.id || "").replace(/\D/g, ""), 10) || 0;
     const sortMode = this.flatSortMode || "date-desc";
     const sortedFlat = [...this.filteredActivities].sort((a, b) => {
       if (sortMode === "date-asc") return String(a.date || "").localeCompare(String(b.date || ""));
-      if (sortMode === "submitted-desc") return subKey(b).localeCompare(subKey(a)) || ((b._seq || 0) - (a._seq || 0));
-      if (sortMode === "submitted-asc") return subKey(a).localeCompare(subKey(b)) || ((a._seq || 0) - (b._seq || 0));
+      if (sortMode === "submitted-desc") return subKey(b).localeCompare(subKey(a)) || (idNum(b) - idNum(a));
+      if (sortMode === "submitted-asc") return subKey(a).localeCompare(subKey(b)) || (idNum(a) - idNum(b));
       return String(b.date || "").localeCompare(String(a.date || ""));
     });
     const visibleCount = this.flatVisibleCount || 30;
