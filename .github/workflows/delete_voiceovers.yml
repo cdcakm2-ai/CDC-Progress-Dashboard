@@ -1,0 +1,55 @@
+name: Delete Published Voiceovers (Cleanup)
+
+on:
+  workflow_dispatch:
+    inputs:
+      month:
+        description: 'අයින් කරන මාසය YYYY-MM (උදා: 2026-11). සියලුම මාස අයින් කිරීමට ALL ලියන්න'
+        required: true
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  delete-audio:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Delete published voiceovers
+        env:
+          TARGET_MONTH: ${{ github.event.inputs.month }}
+        run: |
+          MONTH="$(echo "$TARGET_MONTH" | tr -d '[:space:]')"
+          if [ -z "$MONTH" ]; then
+            echo "ERROR: month input is empty"
+            exit 1
+          fi
+          if [ "$MONTH" = "ALL" ]; then
+            rm -rf assets/voiceovers
+            echo "Removed all published voiceovers"
+          else
+            case "$MONTH" in
+              [0-9][0-9][0-9][0-9]-[0-9][0-9]) ;;
+              *) echo "ERROR: month must be YYYY-MM or ALL"; exit 1 ;;
+            esac
+            rm -rf "assets/voiceovers/$MONTH"
+            echo "Removed published voiceovers for $MONTH"
+          fi
+
+      - name: Commit deletion
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A assets/voiceovers
+          if git diff --cached --quiet; then
+            echo "Nothing to delete"
+          else
+            git commit -m "chore(voiceovers): delete published voiceovers ${{ github.event.inputs.month }} [skip ci]"
+            git push
+          fi
