@@ -1432,7 +1432,7 @@
 
   let _savedTtsKeys = "";
 
-  let _savedTtsVoice = "Kore";
+  let _savedTtsVoice = "Leda";
 
   let _savedTtsModel = "gemini-3.8-flash-tts";
 
@@ -1440,7 +1440,7 @@
 
     _savedTtsKeys = localStorage.getItem("cdc_gemini_tts_keys_v1") || "";
 
-    _savedTtsVoice = localStorage.getItem("cdc_gemini_tts_voice_v1") || "Kore";
+    _savedTtsVoice = localStorage.getItem("cdc_gemini_tts_voice_v2") || "Leda";
 
     _savedTtsModel = localStorage.getItem("cdc_gemini_tts_model_v2") || "gemini-3.8-flash-tts";
 
@@ -2788,11 +2788,11 @@
 
                 <select id="cdcTtsVoiceSelect" class="cdc-select">
 
-                  <option value="Kore" selected>Kore — කාන්තා ප්‍රවෘත්ති නිවේදිකා (නිර්දේශිත)</option>
+                  <option value="Kore">Kore — කාන්තා ප්‍රවෘත්ති නිවේදිකා</option>
 
                   <option value="Aoede">Aoede — කාන්තා (මෘදු ප්‍රවෘත්ති හඬ)</option>
 
-                  <option value="Leda">Leda — කාන්තා (පැහැදිලි නිවේදන හඬ)</option>
+                  <option value="Leda" selected>Leda — ශ්‍රී ලංකා කාන්තා ප්‍රවෘත්ති නිවේදිකා (නිර්දේශිත)</option>
 
                   <option value="Zephyr">Zephyr — කාන්තා (ප්‍රබෝධමත් හඬ)</option>
 
