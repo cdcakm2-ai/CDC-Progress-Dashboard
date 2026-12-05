@@ -224,7 +224,7 @@ class PssCharts {
     const cats = this.data?.categories || this.data?.analyticalCategories || [];
     if (!cats.length) return;
 
-    const labels = cats.map(c => c.nameSi);
+    const labels = cats.map(c => `${c.nameSi} (${c.count})`);
     const dataValues = cats.map(c => c.count);
     const colors = cats.map((c, i) => c.color || this.palette[i % this.palette.length]);
 
@@ -368,7 +368,7 @@ class PssCharts {
     let _runCum = 0;
     const cumulativeCounts = data.map((m, i) => {
       _runCum += monthlyCounts[i];
-      return m.cumulativeCount || m.cumulativeTotal || m.cumulative || _runCum;
+      return _runCum;
     });
 
     if (barCanvas) {
