@@ -1,10 +1,14 @@
-name: Generate Division Voiceovers (Audio ZIP)
+name: Generate Division Voiceovers (Auto-Publish to Dashboard + ZIP)
 
 on:
   workflow_dispatch:
     inputs:
       month:
         description: 'මාසය YYYY-MM (හිස්ව තැබුවොත් අලුත්ම මාසය ගනී, උදා: 2026-11)'
+        required: false
+        default: ''
+      division:
+        description: 'තනි වසමක් පමණක් නම් (උදා: 109B හෝ 155; හිස්ව තැබුවොත් සියලුම වසම්)'
         required: false
         default: ''
       voice:
@@ -22,11 +26,19 @@ on:
       model:
         description: 'Gemini TTS මොඩලය'
         required: false
-        default: 'gemini-2.5-flash-tts'
+        default: 'gemini-3.8-flash-lite-tts'
         type: choice
         options:
-          - gemini-2.5-flash-tts
-          - gemini-2.5-pro-tts
+          - gemini-3.8-flash-lite-tts
+          - gemini-3.8-flash-tts
+      force_regen:
+        description: 'දැනටමත් සෑදූ Audio නැවත සාදන්න (true/false)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
 
 jobs:
   generate-audio:
@@ -46,28 +58,35 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Generate per-division Sinhala TV News Voiceovers
+      - name: Generate & publish per-division Sinhala TV News Voiceovers
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           TARGET_MONTH: ${{ github.event.inputs.month }}
+          TARGET_DIVISION: ${{ github.event.inputs.division }}
           TTS_VOICE: ${{ github.event.inputs.voice || 'Kore' }}
-          TTS_MODEL: ${{ github.event.inputs.model || 'gemini-2.5-flash-tts' }}
+          TTS_MODEL: ${{ github.event.inputs.model || 'gemini-3.8-flash-lite-tts' }}
+          FORCE_REGEN: ${{ github.event.inputs.force_regen || 'false' }}
         run: |
           python - << 'PYEOF'
-          import base64, io, json, os, re, time, wave
+          import base64, hashlib, io, json, os, re, shutil, subprocess, time, wave
+          from datetime import datetime, timezone
           from pathlib import Path
           import requests
 
-          raw_keys = "\n".join([os.environ.get("GEMINI_API_KEY", ""), os.environ.get("GEMINI_API_KEYS", ""), os.environ.get("AI_API_KEY", "")])
+          raw_keys = "\n".join([
+              os.environ.get("GEMINI_API_KEY", ""),
+              os.environ.get("GEMINI_API_KEYS", ""),
+              os.environ.get("AI_API_KEY", ""),
+          ])
           keys = []
           for p in re.split(r"[\r\n,;\s]+", raw_keys):
               k = p.strip()
               if len(k) >= 16 and k.startswith(("AQ.", "AIza")) and k not in keys:
                   keys.append(k)
           if not keys:
-              raise SystemExit("ERROR: Add GEMINI_API_KEY (or GEMINI_API_KEYS) in GitHub Repo Settings -> Secrets -> Actions.")
+              raise SystemExit("ERROR: Add GEMINI_API_KEY (or AI_API_KEY) in GitHub Repo Settings -> Secrets -> Actions.")
 
           js_text = Path("js/data.js").read_text(encoding="utf-8")
           m = re.search(r"window\.PSS_DATA\s*=\s*(\{[\s\S]*\})\s*;?\s*$", js_text)
@@ -80,7 +99,9 @@ jobs:
           if not target_month:
               months = sorted({str(a.get("date") or "")[:7] for a in acts if len(str(a.get("date") or "")) >= 7})
               target_month = months[-1] if months else ""
-          print(f"Target month: {target_month} | Keys loaded: {len(keys)}")
+          target_div = (os.environ.get("TARGET_DIVISION") or "").strip().lower()
+          force_regen = str(os.environ.get("FORCE_REGEN", "false")).strip().lower() in ("true", "1", "yes")
+          print(f"Target month: {target_month} | Division filter: {target_div or 'ALL'} | Keys loaded: {len(keys)} | Force: {force_regen}")
 
           filtered = [a for a in acts if str(a.get("date") or "").startswith(target_month)]
           if not filtered:
@@ -109,16 +130,35 @@ jobs:
               groups.setdefault(slug, {"gn": gn, "slug": slug, "items": []})["items"].append(a)
 
           style_prompt = (
-              "ශ්‍රී ලංකාවේ ප්‍රධාන රූපවාහිනී නාලිකාවක පළපුරුදු ප්‍රවෘත්ති නිවේදිකාවක ලෙස පැහැදිලි, "
-              "ස්වභාවික, ගෞරවාන්විත හඬකින් පහත සිංහල ප්‍රවෘත්ති වාර්තාව කියවන්න. "
-              "සෑම වාක්‍යයක් අවසානයේම කෙටි ස්වභාවික විරාමයක් තබන්න:"
+              "Read the following Sri Lankan Sinhala television news bulletin in a clear, crisp, "
+              "authoritative female Sri Lankan TV news anchor voice. Keep natural formal broadcast pacing, "
+              "clear Sinhala pronunciation, and brief natural pauses between separate news items:"
           )
 
           voice = os.environ.get("TTS_VOICE", "Kore").strip() or "Kore"
-          model = os.environ.get("TTS_MODEL", "gemini-2.5-flash-tts").strip() or "gemini-2.5-flash-tts"
+          req_model = os.environ.get("TTS_MODEL", "gemini-3.8-flash-lite-tts").strip() or "gemini-3.8-flash-lite-tts"
+          tts_models = [req_model]
+          for fb in ("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"):
+              if fb not in tts_models:
+                  tts_models.append(fb)
+
           out_dir = Path("voiceovers_out")
           out_dir.mkdir(exist_ok=True)
+          pub_dir = Path("assets") / "voiceovers" / target_month
+          pub_dir.mkdir(parents=True, exist_ok=True)
+          manifest_path = pub_dir / "manifest.json"
+          existing_by_slug = {}
+          if manifest_path.exists():
+              try:
+                  old_m = json.loads(manifest_path.read_text(encoding="utf-8"))
+                  for item in old_m.get("divisions", []):
+                      if item.get("slug"):
+                          existing_by_slug[item["slug"]] = item
+              except Exception:
+                  pass
+
           key_state = {"idx": 0, "cooldown": {}, "mode": {}}
+          has_ffmpeg = shutil.which("ffmpeg") is not None
 
           def pcm_to_wav(raw_pcm, sr=24000):
               buf = io.BytesIO()
@@ -129,6 +169,15 @@ jobs:
                   wf.writeframes(raw_pcm)
               return buf.getvalue()
 
+          def wav_to_mp3(wav_path, mp3_path):
+              if not has_ffmpeg:
+                  return False
+              res = subprocess.run(
+                  ["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav_path), "-codec:a", "libmp3lame", "-b:a", "64k", "-ac", "1", str(mp3_path)],
+                  capture_output=True,
+              )
+              return res.returncode == 0 and mp3_path.exists() and mp3_path.stat().st_size > 500
+
           def call_tts(text):
               payload = {
                   "contents": [{"role": "user", "parts": [{"text": f"{style_prompt}\n\n{text}"}]}],
@@ -137,8 +186,6 @@ jobs:
                       "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
                   },
               }
-              vtx_model = model.replace("-preview-tts", "-tts")
-              ai_model = model if "-preview-" in model else model.replace("-tts", "-preview-tts")
               last_err = None
               for attempt in range(max(4, len(keys) * 3)):
                   now = time.time()
@@ -152,17 +199,15 @@ jobs:
                           break
                       soonest = min(soonest, until - now)
                   if chosen == -1:
-                      time.sleep(min(30.0, max(2.0, soonest + 0.5)))
+                      time.sleep(min(25.0, max(2.0, soonest + 0.5)))
                       chosen = key_state["idx"] % len(keys)
                   k = keys[chosen]
                   key_state["idx"] = (chosen + 1) % len(keys)
 
-                  eps = [
-                      ("vertex", f"https://aiplatform.googleapis.com/v1/publishers/google/models/{vtx_model}:generateContent", {"Content-Type": "application/json", "x-goog-api-key": k}),
-                      ("aistudio", f"https://generativelanguage.googleapis.com/v1beta/models/{ai_model}:generateContent?key={k}", {"Content-Type": "application/json"}),
-                  ]
-                  if not k.startswith("AQ."):
-                      eps.reverse()
+                  eps = []
+                  for tm in tts_models:
+                      eps.append((f"aistudio:{tm}", f"https://generativelanguage.googleapis.com/v1beta/models/{tm}:generateContent?key={k}", {"Content-Type": "application/json"}))
+                  eps.append((f"vertex:{tts_models[0]}", f"https://aiplatform.googleapis.com/v1/publishers/google/models/{tts_models[0]}:generateContent", {"Content-Type": "application/json", "x-goog-api-key": k}))
                   pref = key_state["mode"].get(chosen)
                   if pref:
                       eps.sort(key=lambda e: 0 if e[0] == pref else 1)
@@ -171,17 +216,18 @@ jobs:
                       try:
                           r = requests.post(url, headers=hdrs, json=payload, timeout=90)
                           if r.status_code == 429:
-                              key_state["cooldown"][chosen] = time.time() + (25.0 if len(keys) > 1 else 18.0)
+                              key_state["cooldown"][chosen] = time.time() + (22.0 if len(keys) > 1 else 16.0)
                               last_err = RuntimeError(f"Key #{chosen + 1} HTTP 429")
                               break
-                          if r.status_code in (401, 403, 404):
+                          if r.status_code in (401, 403, 404, 503):
                               last_err = RuntimeError(f"{mode_id} HTTP {r.status_code}")
                               continue
                           r.raise_for_status()
                           parts = r.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
                           ap = next((p for p in parts if p.get("inlineData", {}).get("data")), None)
                           if not ap:
-                              raise RuntimeError("No audio data returned")
+                              last_err = RuntimeError(f"{mode_id} returned empty audio")
+                              continue
                           key_state["mode"][chosen] = mode_id
                           raw_bytes = base64.b64decode(ap["inlineData"]["data"])
                           mime = str(ap["inlineData"].get("mimeType") or "audio/L16;rate=24000")
@@ -191,13 +237,23 @@ jobs:
                           return pcm_to_wav(raw_bytes, int(rm.group(1)) if rm else 24000)
                       except Exception as e:
                           last_err = e
-                  time.sleep(2.0)
+                  time.sleep(1.5)
               raise last_err or RuntimeError("TTS generation failed")
 
-          manifest = []
+          manifest_items = []
+          generated_now = 0
+          reused_now = 0
           for idx, (_, grp) in enumerate(sorted(groups.items()), 1):
               gn = grp["gn"]
               slug = grp["slug"]
+              if target_div:
+                  norm_f = re.sub(r"[^a-z0-9]", "", target_div)
+                  norm_s = re.sub(r"[^a-z0-9]", "", slug.lower())
+                  if norm_f not in norm_s and target_div not in gn.lower():
+                      if slug in existing_by_slug:
+                          manifest_items.append(existing_by_slug[slug])
+                      continue
+
               sentences = []
               for j, a in enumerate(grp["items"]):
                   d = str(a.get("date") or "")
@@ -212,16 +268,79 @@ jobs:
                       s = f"එමෙන්ම {d_phrase} {clause}".strip()
                   sentences.append(re.sub(r"\s+", " ", s))
               script = " ".join(sentences)
-              fname = f"{idx:02d}_{slug}.wav"
-              print(f"[{idx}/{len(groups)}] Generating {fname} ({gn})...")
-              wav_bytes = call_tts(script)
-              (out_dir / fname).write_bytes(wav_bytes)
-              manifest.append({"num": idx, "gn": gn, "file": fname, "bytes": len(wav_bytes), "script": script})
-              time.sleep(1.2 if len(keys) >= 3 else 2.5)
+              s_hash = hashlib.sha256(f"{voice}|{req_model}|{script}".encode("utf-8")).hexdigest()[:16]
 
-          (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-          print(f"Done! Generated {len(manifest)} WAV voiceovers in voiceovers_out/")
+              old_item = existing_by_slug.get(slug)
+              if (not force_regen) and old_item and old_item.get("scriptHash") == s_hash:
+                  old_file = pub_dir / old_item.get("file", "")
+                  if old_file.exists() and old_file.stat().st_size > 500:
+                      print(f"[{idx}/{len(groups)}] Reusing cached {old_item['file']} ({gn})")
+                      manifest_items.append(old_item)
+                      reused_now += 1
+                      continue
+
+              wav_name = f"{idx:02d}_{slug}.wav"
+              mp3_name = f"{idx:02d}_{slug}.mp3"
+              print(f"[{idx}/{len(groups)}] Generating {wav_name} ({gn})...")
+              wav_bytes = call_tts(script)
+              wav_path = out_dir / wav_name
+              wav_path.write_bytes(wav_bytes)
+
+              mp3_path = pub_dir / mp3_name
+              if wav_to_mp3(wav_path, mp3_path):
+                  pub_file = mp3_name
+                  pub_bytes = mp3_path.stat().st_size
+              else:
+                  shutil.copy2(wav_path, pub_dir / wav_name)
+                  pub_file = wav_name
+                  pub_bytes = len(wav_bytes)
+
+              manifest_items.append({
+                  "num": idx,
+                  "slug": slug,
+                  "gn": gn,
+                  "file": pub_file,
+                  "bytes": pub_bytes,
+                  "scriptHash": s_hash,
+                  "voice": voice,
+                  "model": req_model,
+              })
+              generated_now += 1
+              time.sleep(0.8 if len(keys) >= 3 else 1.8)
+
+          manifest_obj = {
+              "month": target_month,
+              "voice": voice,
+              "model": req_model,
+              "generatedAt": datetime.now(timezone.utc).isoformat(),
+              "divisions": manifest_items,
+          }
+          manifest_path.write_text(json.dumps(manifest_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+          (out_dir / "manifest.json").write_text(json.dumps(manifest_obj, ensure_ascii=False, indent=2), encoding="utf-8")
+
+          # Also mirror to dist/assets/voiceovers/ if dist exists
+          dist_pub = Path("dist") / "assets" / "voiceovers" / target_month
+          if Path("dist").exists():
+              dist_pub.mkdir(parents=True, exist_ok=True)
+              for fp in pub_dir.iterdir():
+                  if fp.is_file():
+                      shutil.copy2(fp, dist_pub / fp.name)
+
+          print(f"Done! Generated={generated_now}, Reused={reused_now}, Published={len(manifest_items)} divisions in {pub_dir}")
           PYEOF
+
+      - name: Publish voiceovers directly to Dashboard (GitHub Pages)
+        run: |
+          git config user.name "CDC Voiceover Bot"
+          git config user.email "actions@github.com"
+          git add assets/voiceovers dist/assets/voiceovers 2>/dev/null || git add assets/voiceovers
+          if git diff --staged --quiet; then
+            echo "No new voiceover changes to commit."
+          else
+            git commit -m "chore(audio): publish server voiceovers for ${{ github.event.inputs.month || 'latest' }} [skip ci]"
+            git pull --rebase origin main || true
+            git push origin main
+          fi
 
       - name: Upload Voiceovers ZIP Artifact
         uses: actions/upload-artifact@v4
