@@ -18,7 +18,7 @@
 
   const TTS_KEYS_STORAGE = "cdc_gemini_tts_keys_v1";
 
-  const TTS_VOICE_STORAGE = "cdc_gemini_tts_voice_v1";
+  const TTS_VOICE_STORAGE = "cdc_gemini_tts_voice_v2";
 
   const TTS_MODEL_STORAGE = "cdc_gemini_tts_model_v2";
 
@@ -1044,7 +1044,7 @@
 
               );
 
-              analyzed.matchReason = `Server Audio (${item.voice || "Kore"} • Key අවශ්‍ය නැත)`;
+              analyzed.matchReason = `Server Audio (${item.voice || "Leda"} • Key අවශ්‍ය නැත)`;
 
               setDivisionAudio(grp, analyzed);
 
