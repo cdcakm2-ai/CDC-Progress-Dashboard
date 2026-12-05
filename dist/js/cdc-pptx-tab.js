@@ -1,2200 +1,4404 @@
-/**
- * CDC Akmeemana — Standard Format PPTX Generator Tab (Standalone Add-on)
- * Zero changes to existing dashboard tabs or scripts.
- * Injects one sidebar tab ("CDC ප්‍රවෘත්ති PPTX") and generates authentic CDC format .pptx
- * directly from window.PSS_DATA + assets/cdc-pptx-template.pptx (100% client-side).
- */
-(function () {
-  "use strict";
-
-  if (window.__CDC_PPTX_TAB_LOADED__) return;
-  const IS_ADMIN = new URLSearchParams(window.location.search).get("admin") === "1";
-  if (!IS_ADMIN) return;
-  window.__CDC_PPTX_TAB_LOADED__ = true;
-
-  const TAB_ID = "cdc-pptx";
-  const TAB_TITLE = "CDC ප්‍රවෘත්ති PPTX";
-  const TEMPLATE_URL = "assets/cdc-pptx-template.pptx";
-  const JSZIP_CDNS = [
-    "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
-    "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
-  ];
-
-  // Exact CDC constants matching CDC October 2026.pptx & design rules
-  const COLLAGE_LEFT_PT = 22.2;
-  const COLLAGE_TOP_PT = 102.5;
-  const COLLAGE_W_PT = 915.6;
-  const COLLAGE_H_PT = 265.0;
-  const EMU_PER_PT = 12700;
-  const BORDER_EMU = 28575; // 2.25pt white border
-  const CRAWL_SPEED = 0.0261714; // exact CDC crawl units/sec
-  const CRAWL_END_X = 0.02631; // fixed end X
-
-  // 100% verified 4u-Ananda legacy Sinhala mappings for all 63 Akmeemana GN divisions
-  const DIV_63_LIST = [
-    { key: "109_main", sort: "109_00", match: ["109 ඉහළගොඩ බටහිර", "109 ඉහලගොඩ බටහිර"], l1: "109", l2: "by,f.dv ngysr" },
-    { key: "109_a", sort: "109_01", match: ["109/ ඒ ඉහළගොඩ නැගෙනහිර", "109/ඒ ඉහළගොඩ නැගෙනහිර", "109/ඒ ඉහලගොඩ නැගෙනහිර"], l1: "109 tA", l2: "by,f.dv kef.kysr" },
-    { key: "109_b", sort: "109_02", match: ["109/බී ඉහළගොඩ දකුණ", "109/බී ඉහලගොඩ දකුණ"], l1: "109 î", l2: "by,f.dv ol=K" },
-    { key: "109_c", sort: "109_03", match: ["109 බදුන්ගොඩ", "109/සී බදුන්ගොඩ"], l1: "109 iS", l2: "nÿkaf.dv" },
-    { key: "109_d", sort: "109_04", match: ["109 /ඩී අමල්ගම", "109/ඩී අමල්ගම"], l1: "109 ã", l2: "wu,a.u" },
-    { key: "109_e", sort: "109_05", match: ["109 /ඊ අඹගහවිල", "109/ඊ අඹගහවිල"], l1: "109 B", l2: "wU.yú," },
-    { key: "109_f", sort: "109_06", match: ["109/ එෆ් ඉහළගොඩ ජනපදය", "109/එෆ් ඉහළගොඩ ජනපදය", "109/ඒෆ් ඉහළගොඩ ජනපදය"], l1: "109 t*a", l2: "by,f.dv ckmoh" },
-    { key: "109_g", sort: "109_07", match: ["109/ ජී ඇටඹගස්මුල්ල", "109/ජී ඇටඹගස්මුල්ල"], l1: "109 Ô", l2: "wegU.iauq,a," },
-    { key: "109_h", sort: "109_08", match: ["109/ඒච් බදුන්ගොඩ ජනපදය", "109/ එච් බදුන්ගොඩ ජනපදය"], l1: "109 tAÉ", l2: "nÿkaf.dv ckmoh" },
-
-    { key: "110_main", sort: "110_00", match: ["110 අංකොක්කාවල"], l1: "110", l2: "wxfldlaldj," },
-    { key: "110_a", sort: "110_01", match: ["110 /ඒ පින්නදූව", "110/ඒ පින්නදූව"], l1: "110 tA", l2: "mskak¥j" },
-    { key: "110_b", sort: "110_02", match: ["110/ බී වැලිකැටිය", "110/බී වැලිකැටිය"], l1: "110 î", l2: "je,sleáh" },
-    { key: "110_c", sort: "110_03", match: ["110/ සී පින්නදූව ජනපදය", "110/සී පින්නදූව ජනපදය"], l1: "110 iS", l2: "mskak¥j ckmoh" },
-
-    { key: "112_main", sort: "112_00", match: ["112 මානවිල"], l1: "112", l2: "udkú," },
-    { key: "112_a", sort: "112_01", match: ["112 වලහන්දූව", "112/ඒ වලහන්දූව"], l1: "112 tA", l2: "j,yka¥j" },
-    { key: "112_b", sort: "112_02", match: ["112 යග්ගහ", "112/බී යග්ගහ"], l1: "112 î", l2: "h.a.y" },
-    { key: "112_c", sort: "112_03", match: ["112/සී කිරින්දගොඩ", "112/සී කිරින්ඳගොඩ"], l1: "112 iS", l2: "lsßkaof.dv" },
-
-    { key: "113_main", sort: "113_00", match: ["113 බටදූව"], l1: "113", l2: "ng¥j" },
-    { key: "113_a", sort: "113_01", match: ["113/ ඒ බටදූව බටහිර", "113/ඒ බටදූව බටහිර"], l1: "113 tA", l2: "ng¥j ngysr" },
-    { key: "113_b", sort: "113_02", match: ["113/බී නුගදූව"], l1: "113 î", l2: "kq.¥j" },
-    { key: "113_c", sort: "113_03", match: ["113 /සී ආනන්ගොඩ", "113/සී ආනන්ගොඩ"], l1: "113 iS", l2: "wdkkaf.dv" },
-
-    { key: "118_main", sort: "118_00", match: ["118 ගනේගොඩ"], l1: "118", l2: ".fkaf.dv" },
-    { key: "118_a", sort: "118_01", match: ["118 /ඒ තල්ගස්යාය", "118/ඒ තල්ගස්යාය"], l1: "118 tA", l2: ";,a.iahdh" },
-    { key: "118_b", sort: "118_02", match: ["118/බී නියාගම"], l1: "118 î", l2: "kshd.u" },
-    { key: "118_c", sort: "118_03", match: ["118 /සී අක්මීමන", "118/සී අක්මීමන"], l1: "118 iS", l2: "wlaóuk" },
-    { key: "118_d", sort: "118_04", match: ["118/ ඩී ගනේගොඩ බටහිර", "118/ඩී ගනේගොඩ බටහිර"], l1: "118 ã", l2: ".fkaf.dv ngysr" },
-
-    { key: "130_a", sort: "130_01", match: ["130 ඒ/ ඇත්තිලිගොඩ උතුර", "130/ඒ ඇත්තිලිගොඩ උතුර"], l1: "130 tA", l2: "we;a;s,sf.dv W;=r" },
-    { key: "130_b", sort: "130_02", match: ["130 හාලිවල", "130/බී හාලිවල"], l1: "130 î", l2: "yd,sj," },
-    { key: "130_c", sort: "130_03", match: ["130/ සී හිනිදුම්ගොඩ", "130/සී හිනිදුම්ගොඩ"], l1: "130 iS", l2: "ysksÿïf.dv" },
-    { key: "130_d", sort: "130_04", match: ["130 /ඩී ජම්බුකැටිය", "130/ඩී ජම්බුකැටිය"], l1: "130 ã", l2: "cïnqleáh" },
-    { key: "130_e", sort: "130_05", match: ["130/ ඊ අම්බලන්වත්ත", "130/ඊ අම්බලන්වත්ත"], l1: "130 B", l2: "wïn,kaj;a;" },
-    { key: "130_f", sort: "130_06", match: ["130 කැරැන්විල ජනපදය", "130/එෆ් කැරැන්විල ජනපදය"], l1: "130 t*a", l2: "le/kaú, ckmoh" },
-
-    { key: "133_main", sort: "133_00", match: ["133 මැටරඹ"], l1: "133", l2: "uegrU" },
-    { key: "133_a", sort: "133_01", match: ["133/ ඒ තල්පෙ උතුර", "133/ඒ තල්පෙ උතුර", "133/ඒ තල්පේ උතුර"], l1: "133 tA", l2: ";,afm W;=r" },
-    { key: "133_b", sort: "133_02", match: ["133/ බී යටගම", "133/බී යටගම"], l1: "133 î", l2: "hg.u" },
-    { key: "133_c", sort: "133_03", match: ["133/සී නාගහවත්ත"], l1: "133 iS", l2: "kd.yj;a;" },
-    { key: "133_d", sort: "133_04", match: ["133 /ඩී රත්කිඳගොඩ", "133/ඩී රත්කිඳගොඩ", "133/ඩී රත්කිදගොඩ"], l1: "133 ã", l2: "r;als|f.dv" },
-    { key: "133_e", sort: "133_05", match: ["133 /ඊ තල්පෙගොඩ", "133/ඊ තල්පෙගොඩ", "133/ඊ තල්පේගොඩ"], l1: "133 B", l2: ";,afmf.dv" },
-
-    { key: "134_main", sort: "134_00", match: ["134 කළහෙ", "134 කළහේ", "134 කලහෙ"], l1: "134", l2: "l<fya" },
-    { key: "134_a", sort: "134_01", match: ["134/ ඒ පනාගමුව", "134/ඒ පනාගමුව"], l1: "134 tA", l2: "mkd.uqj" },
-    { key: "134_b", sort: "134_02", match: ["134/ බී කදුරුදූව", "134/බී කදුරුදූව"], l1: "134 î", l2: "lÿre¥j" },
-    { key: "134_c", sort: "134_03", match: ["134/ සී අත්තරගොඩ", "134/සී අත්තරගොඩ"], l1: "134 iS", l2: "w;a;rf.dv" },
-    { key: "134_d", sort: "134_04", match: ["134/ ඩී බඹරගොඩ", "134/ඩී බඹරගොඩ"], l1: "134 ã", l2: "nUrf.dv" },
-    { key: "134_e", sort: "134_05", match: ["134/ඊ වංචාවල"], l1: "134 B", l2: "jxpdj," },
-
-    { key: "135_main", sort: "135_00", match: ["135 පැදින්නෝරුව"], l1: "135", l2: "meÈkafkdarej" },
-    { key: "135_a", sort: "135_01", match: ["135 මීගොඩ", "135/ඒ මීගොඩ"], l1: "135 tA", l2: "óf.dv" },
-    { key: "135_b", sort: "135_02", match: ["135 මැලෑගොඩ", "135/බී මැලෑගොඩ"], l1: "135 î", l2: "ue,Ef.dv" },
-    { key: "135_c", sort: "135_03", match: ["135 ගල්ගමුව", "135/සී ගල්ගමුව"], l1: "135 iS", l2: ".,a.uqj" },
-    { key: "135_d", sort: "135_04", match: ["135 දිවුලාන", "135/ඩී දිවුලාන"], l1: "135 ã", l2: "osjq,dk" },
-    { key: "135_e", sort: "135_05", match: ["135/ ඊ හඳුගොඩ", "135/ඊ හඳුගොඩ", "135/ඊ හදුගොඩ"], l1: "135 B", l2: "y÷f.dv" },
-
-    { key: "152_main", sort: "152_00", match: ["152 පිලාන"], l1: "152", l2: "ms,dk" },
-    { key: "152_a", sort: "152_01", match: ["152 ඒ අමුකොටුව", "152/ඒ අමුකොටුව"], l1: "152 tA", l2: "wuqfldgqj" },
-    { key: "152_b", sort: "152_02", match: ["152 /බී තලහිටියාව", "152/බී තලහිටියාව"], l1: "152 î", l2: ";,ysáhdj" },
-    { key: "152_c", sort: "152_03", match: ["152 /සී නිවිතිපිටිගොඩ", "152/සී නිවිතිපිටිගොඩ"], l1: "152 iS", l2: "ksú;smsáf.dv" },
-
-    { key: "155_main", sort: "155_00", match: ["155 හියාරේ උතුර"], l1: "155", l2: "yshdfra W;=r" },
-    { key: "155_a", sort: "155_01", match: ["155 /ඒ හියාරේ දකුණ", "155/ඒ හියාරේ දකුණ"], l1: "155 tA", l2: "yshdfra ol=K" },
-    { key: "155_b", sort: "155_02", match: ["155/ බී හල්ගස්මුල්ල", "155/බී හල්ගස්මුල්ල"], l1: "155 î", l2: "y,a.iauq,a," },
-    { key: "155_c", sort: "155_03", match: ["155/සී කැටැන්දොළ", "155/සී කැටැන්දොල"], l1: "155 iS", l2: "legekafod<" },
-    { key: "155_d", sort: "155_04", match: ["155 /ඩී හියාරේ නැගෙනහිර", "155/ඩී හියාරේ නැගෙනහිර"], l1: "155 ã", l2: "yshdfra kef.kysr" },
-    { key: "155_e", sort: "155_05", match: ["155/ ඊ හියාරේ ඉහළ", "155/ඊ හියාරේ ඉහළ", "155/ඊ හියාරේ ඉහල"], l1: "155 B", l2: "yshdfra by<" },
-    { key: "155_f", sort: "155_06", match: ["155/ඒෆ් කදුරුගස්හේන", "155/එෆ් කදුරුගස්හේන", "155/ඒෆ් කඳුරුගස්හේන"], l1: "155 t*a", l2: "lÿre.iafyak" },
-    { key: "155_g", sort: "155_07", match: ["155/ ජී වැලිහේන", "155/ජී වැලිහේන"], l1: "155 Ô", l2: "je,sfyak" },
-    { key: "155_h", sort: "155_08", match: ["155/ඒච් කඳහේන", "155/ඒච් කදහේන"], l1: "155 tAÉ", l2: "l|fyak" }
-  ];
-
-  const MONTH_NAMES_SI = {
-    "01": "ජනවාරි", "02": "පෙබරවාරි", "03": "මාර්තු", "04": "අප්‍රේල්",
-    "05": "මැයි", "06": "ජූනි", "07": "ජූලි", "08": "අගෝස්තු",
-    "09": "සැප්තැම්බර්", "10": "ඔක්තෝබර්", "11": "නොවැම්බර්", "12": "දෙසැම්බර්"
-  };
-
-  function normKey(str) {
-    return String(str || "")
-      .replace(/[\/\\\-–—.,()]/g, "")
-      .replace(/\s+/g, "")
-      .trim()
-      .toLowerCase();
-  }
-
-  const DIV_LOOKUP = new Map();
-  DIV_63_LIST.forEach((d) => {
-    d.match.forEach((m) => DIV_LOOKUP.set(normKey(m), d));
-  });
-
-  function resolveDivision4u(rawName) {
-    const clean = String(rawName || "").trim();
-    const nk = normKey(clean);
-    if (DIV_LOOKUP.has(nk)) return DIV_LOOKUP.get(nk);
-    // Fuzzy fallback by number + partial village name
-    const numMatch = clean.match(/\d{3}/);
-    const num = numMatch ? numMatch[0] : "";
-    for (const d of DIV_63_LIST) {
-      if (num && d.l1.startsWith(num)) {
-        for (const m of d.match) {
-          const words = m.replace(/\d{3}/g, "").replace(/[\/ඒබීසීඩීඊඑෆ්ජීඒච්]/g, "").trim().split(/\s+/).filter((w) => w.length >= 3);
-          if (words.length && words.every((w) => clean.includes(w))) return d;
-        }
-      }
-    }
-    return { key: nk || "other", sort: "999_" + clean, l1: num || "CDC", l2: clean.replace(/^\d+\s*[\/\-]?\s*/, "").slice(0, 22) };
-  }
-
-  function escapeXml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&apos;");
-  }
-
-  function stripEmojis(str) {
-    return String(str || "")
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
-  function formatBadgeLines(info) {
-    const l1Raw = String((info && info.l1) || "").trim();
-    const l2Raw = String((info && info.l2) || "").trim();
-    const parts = l2Raw.split(/\s+/).filter(Boolean);
-    // Top parallelogram (Parallelogram 12) is shifted +9.7pt right relative to bottom (Parallelogram 13).
-    // 2 leading spaces on Line 1 + 2 trailing spaces on Line 2 align each line dead-center inside its parallelogram.
-    // For 2+ word division names (15 divisions), move the first village word to Line 1 so neither line ever overflows.
-    if (parts.length >= 2) {
-      return {
-        l1: `  ${l1Raw} ${parts[0]}`,
-        l2: `${parts.slice(1).join(" ")}  `
-      };
-    }
-    return {
-      l1: `  ${l1Raw}`,
-      l2: `${l2Raw}  `
-    };
-  }
-
-  function stripDivisionDatePrefix(text, gn) {
-    let s = String(text || "").replace(/\s+/g, " ").trim();
-    if (!s) return "";
-    // Remove leading "<division> වසමේදී <month> <day> වනදා " produced by AI news descriptions
-    s = s.replace(/^[\d/\s\u0D80-\u0DFF\-]+වසමේදී\s+/, "");
-    s = s.replace(/^(?:\d{4}\s+)?(?:ජනවාරි|පෙබරවාරි|මාර්තු|අප්‍රේල්|මැයි|ජූනි|ජූලි|අගෝස්තු|සැප්තැම්බර්|ඔක්තෝබර්|ඔක්තෝම්බර්|නොවැම්බර්|දෙසැම්බර්)\s+(?:\d{1,2}\s*වන\s*දින|\d{1,2}\s*වනදා|පළමුවනදා)\s*/, "");
-    if (gn && s.startsWith(gn)) {
-      s = s.slice(gn.length).replace(/^[\s.,\-–—:]+/, "").trim();
-    }
-    s = s.replace(/^අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?මෙහෙයවීමෙන්[,\s]*/, "");
-    s = s.replace(/\s+\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+(?:පැවැත්විණි|පවත්වන\s+ලදී)\.?$/, ".");
-    return s.trim();
-  }
-
-  function extractCoreDescription(act) {
-    const gn = String(act.gnNameSi || act.gnDivision || "").trim();
-    let desc = String(act.descriptionSi || "").trim();
-    if (desc) {
-      desc = desc.replace(/^අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?මෙහෙයවීමෙන්[,\s]*/, "");
-      desc = desc.replace(/^\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?සභාව(?:ේ|(?:\s+විසින්\s+මෙම\s+වැඩසටහන\s+සාර්ථකව\s+සංවිධානය\s+කරන\s+ලදී\.?))\s*/, "");
-      desc = desc.replace(/\s*වැඩසටහන\s+\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+පැවැත්විණි\.?[\s\S]*$/, "");
-      desc = desc.replace(/\s*[^\s.]+\s+අංශය\s+යටතේ\s+වැඩසටහන\s+සාර්ථකව[\s\S]*$/, "");
-      desc = desc.replace(/^\[[^\]]+\]\s*/, "");
-      desc = stripEmojis(desc).replace(/\s*\n+\s*/g, " ").replace(/^[\s.,\-–—:]+/, "").trim();
-    }
-    let actText = String(act.actionsSi || act.titleSi || act.title || "").trim();
-    if (gn && actText.startsWith(gn)) {
-      actText = actText.slice(gn.length).replace(/^\s*[–—\-:]+\s*/, "");
-    }
-    actText = stripEmojis(actText.replace(/^\[[^\]]+\]\s*/, "")).replace(/\s*\n+\s*/g, " ").replace(/^[\s.,\-–—:]+/, "").trim();
-    // If AI-polished, prefer cleaned description body (without repeated division/date prefix)
-    if (act.aiPolished && desc) {
-      const stripped = stripDivisionDatePrefix(desc, gn);
-      if (stripped.length >= 12) return stripped;
-    }
-    return desc && desc.length >= actText.length ? desc : (actText || desc);
-  }
-
-  // Measures exact rendered width of Sinhala text in Iskoola Pota Bold / Regular
-  let _measureCtx = null;
-  function measureSinhalaPt(text, fontPt, bold) {
-    try {
-      if (!_measureCtx) {
-        const c = document.createElement("canvas");
-        _measureCtx = c.getContext("2d");
-      }
-      const pxSize = (fontPt * 96) / 72;
-      const weight = bold ? "700" : "400";
-      _measureCtx.font = `${weight} ${pxSize.toFixed(2)}px "Iskoola Pota", "Nirmala UI", "Noto Sans Sinhala", sans-serif`;
-      const pxW = _measureCtx.measureText(String(text || "")).width;
-      // 1.12x safety buffer accounts for slight Iskoola Pota shaping width differences in Microsoft PowerPoint
-      return pxW * 0.75 * 1.04;
-    } catch (_) {
-      return String(text || "").length * fontPt * (bold ? 0.60 : 0.54);
-    }
-  }
-
-  function measureBoldSinhalaPt(text, fontPt) {
-    return measureSinhalaPt(text, fontPt, true);
-  }
-
-  function trimCleanSinhala(text, maxPt, fontPt, bold) {
-    let s = String(text || "").replace(/\s+/g, " ").trim();
-    if (!s) return "";
-    if (measureSinhalaPt(s, fontPt, bold) <= maxPt) return s;
-    const words = s.split(" ");
-    let acc = "";
-    for (const w of words) {
-      const cand = acc ? `${acc} ${w}` : w;
-      if (measureSinhalaPt(cand, fontPt, bold) <= maxPt) {
-        acc = cand;
-      } else {
-        break;
-      }
-    }
-    if (!acc) {
-      acc = s;
-      while (acc.length > 8 && measureSinhalaPt(acc, fontPt, bold) > maxPt) {
-        acc = acc.slice(0, -1);
-      }
-    }
-    return acc
-      .replace(/[,;:\-–—]+$/, "")
-      .replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|වන|වූ|පිළිබඳ|පිලිබඳ|අංශය|යටතේ|තුළ|වැඩසටහන|දී|ලදී|කිරීමේ|වනදා|දින|මේ|සිට|පමණ|සිදු|කර|කරවා|කරන|කිරීමට|සහභාගී|ගැනීමේ|ආශ්‍රිතව|අයත්|ග්‍රාම|නිලධාරී)$/u, "")
-      .trim();
-  }
-
-  function fitNewsLineToWhiteBar(rawText) {
-    let news = stripEmojis(String(rawText || ""))
-      .replace(/^[✦●•]\s*/, "")
-      .replace(/\s*\n+\s*/g, " ")
-      .replace(/^[\s.,\-–—:]+/, "")
-      .trim();
-    if (!news) return "ප්‍රජා සංවර්ධන වැඩසටහන.";
-    // White bottom bar usable width after endX (244.9pt to 960pt = 715pt); keep <= 605pt (~64 chars, exact October range!)
-    // so the news line NEVER overflows outside the white shape at 18pt Iskoola Pota.
-    const MAX_WHITE_BAR_PT = 645;
-    if (measureSinhalaPt("✦ " + news, 18, false) > MAX_WHITE_BAR_PT) {
-      const firstSent = news.split(/(?<=[.!?])\s+/)[0];
-      if (firstSent && firstSent.length >= 20 && measureSinhalaPt("✦ " + firstSent, 18, false) <= MAX_WHITE_BAR_PT) {
-        news = firstSent;
-      } else {
-        news = trimCleanSinhala(news.replace(/[.!?]+$/, ""), MAX_WHITE_BAR_PT - 22, 18, false);
-      }
-    }
-    if (news && !/[.!?]$/.test(news)) news += ".";
-    return news;
-  }
-
-  function cleanProgramTitleAndNews(act) {
-    // 1. Subheading: prefer AI-generated pptxSubheadingSi (fits red bar at full 20pt without shrinking!)
-    let sub = stripEmojis(String(act.pptxSubheadingSi || "")).trim();
-    if (!sub && act.aiPolished && act.titleSi) {
-      const mDash = String(act.titleSi).split(/\s*[–—\-]\s*/);
-      if (mDash.length >= 2) {
-        sub = stripEmojis(mDash.slice(1).join(" - ")).trim();
-      }
-    }
-    if (!sub) {
-      const rawFirst = extractCoreDescription(act).split(/[.!?\n]/)[0].trim();
-      sub = trimCleanSinhala(rawFirst, 296, 20, true);
-    } else if (measureBoldSinhalaPt(sub, 20) > 304) {
-      // Trim only if it would exceed 20pt red bar width (keeps 20pt crisp!)
-      sub = trimCleanSinhala(sub, 296, 20, true);
-    }
-    if (!sub) sub = act.categoryNameSi || "ප්‍රජා සංවර්ධන වැඩසටහන";
-
-    // 2. News Line: prefer AI-generated pptxNewsLineSi (42-62 chars, exact October style & fits inside white bar!)
-    let news = stripEmojis(String(act.pptxNewsLineSi || "")).trim();
-    if (!news) {
-      const core = extractCoreDescription(act);
-      news = core || sub;
-    }
-    news = fitNewsLineToWhiteBar(news);
-
-    return { subheading: sub, newsline: news };
-  }
-
-  function formatMonthSi(ym) {
-    const [y, m] = String(ym || "").split("-");
-    if (!y || !m) return ym;
-    return `${y} ${MONTH_NAMES_SI[m] || m}`;
-  }
-
-  function fitSubheadingToRedBar(rawText) {
-    let text = String(rawText || "").replace(/\s+/g, " ").trim();
-    if (!text) text = "ප්‍රජා සංවර්ධන වැඩසටහන";
-    const MAX_RED_BAR_PT = 304; // Safe inner width inside red Parallelogram 10 (330pt box minus slanted edge padding)
-    const MAX_PT = 20;
-    const MIN_PT = 13;
-
-    // Keep full 20pt whenever possible; ONLY reduce font size if text truly exceeds the red bar width
-    let chosenPt = MAX_PT;
-    const w20 = measureBoldSinhalaPt(text, MAX_PT);
-    if (w20 > MAX_RED_BAR_PT) {
-      chosenPt = Math.max(MIN_PT, Math.floor((MAX_PT * MAX_RED_BAR_PT) / w20));
-      while (chosenPt > MIN_PT && measureBoldSinhalaPt(text, chosenPt) > MAX_RED_BAR_PT) {
-        chosenPt -= 0.5;
-      }
-    }
-
-    if (measureBoldSinhalaPt(text, chosenPt) > MAX_RED_BAR_PT) {
-      const trimmed = trimCleanSinhala(text, MAX_RED_BAR_PT - 14, chosenPt, true);
-      text = trimmed ? `${trimmed}…` : text.slice(0, 18) + "…";
-    }
-
-    return { text, szHundredths: Math.round(chosenPt * 100) };
-  }
-
-  function computePeriodLabelSi() {
-    if (state.mode === "month") {
-      const ms = Array.from(state.selectedMonths).sort();
-      if (ms.length === 1) return formatMonthSi(ms[0]);
-      if (ms.length > 1) return `${formatMonthSi(ms[0])} – ${formatMonthSi(ms[ms.length - 1])}`;
-      return "සියලු මාස";
-    }
-    const s = state.startDate || "";
-    const e = state.endDate || "";
-    if (s && e) return `${s} සිට ${e} දක්වා`;
-    return s || e || "තෝරාගත් කාල සීමාව";
-  }
-
-  function formatDateSiShort(dateStr) {
-    const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return String(dateStr || "");
-    const monthName = MONTH_NAMES_SI[m[2]] || m[2];
-    return `${monthName} ${m[3]}`;
-  }
-
-  function formatDateSiSpoken(dateStr, omitMonth) {
-    const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return String(dateStr || "");
-    const monthName = MONTH_NAMES_SI[m[2]] || m[2];
-    const dayNum = parseInt(m[3], 10);
-    const dayStr = dayNum === 1 ? "පළමුවනදා" : `${dayNum} වනදා`;
-    return omitMonth ? dayStr : `${monthName} ${dayStr}`;
-  }
-
-  const VARIED_ENDINGS_INDEF = [
-    { text: "පැවැත්වුණා.", tag: "pawathwuna" },
-    { text: "ක්‍රියාත්මක වුණා.", tag: "kriyawuna" },
-    { text: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
-    { text: "ක්‍රියාත්මක කෙරුණා.", tag: "kriyak" },
-    { text: "පැවැත්විණි.", tag: "pawathwini" },
-    { text: "සංවිධානය වුණා.", tag: "sanwidhana_w" }
-  ];
-
-  const VARIED_ENDINGS_DEF = [
-    { text: "සාර්ථකව පැවැත්වුණා.", tag: "pawathwuna" },
-    { text: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
-    { text: "ක්‍රියාත්මක කෙරුණා.", tag: "kriyak" },
-    { text: "පැවැත්විණි.", tag: "pawathwini" }
-  ];
-
-  function pickVariedEnding(pool, seedIdx, lastTag) {
-    for (let step = 0; step < pool.length; step++) {
-      const cand = pool[(seedIdx + step) % pool.length];
-      if (cand.tag !== lastTag) return cand;
-    }
-    return pool[seedIdx % pool.length];
-  }
-
-  function polishBroadcastClause(rawText, seedIdx, lastTag) {
-    let txt = stripEmojis(String(rawText || ""))
-      .replace(/^\[[^\]]+\]\s*/, "")
-      .replace(/\s*\n+\s*/g, " ")
-      .replace(/^[✦●•\-*\s.,:;–—]+/, "")
-      .replace(/[.!?]+$/, "")
-      .trim();
-    if (!txt) {
-      const pick = pickVariedEnding(VARIED_ENDINGS_INDEF, seedIdx, lastTag);
-      return { text: `ප්‍රජා සංවර්ධන වැඩසටහනක් ${pick.text}`, tag: pick.tag };
-    }
-
-    // 1. Action-matched natural Sri Lankan TV news verbs (fixes awkward "විවෘත කිරීම සිදු කෙරුණා" etc.)
-    const actionRules = [
-      { re: /විවෘත\s*කිරීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: "විවෘත කෙරුණා.", tag: "open" },
-      { re: /ආරම්භ\s*කිරීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: "ආරම්භ කෙරුණා.", tag: "start" },
-      { re: /බෙදා\s*දීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: lastTag === "beda" ? "පිරිනැමුණා." : "බෙදා දුන්නා.", tag: lastTag === "beda" ? "piri" : "beda" },
-      { re: /ලබා\s*දීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: lastTag === "laba" ? "පිරිනැමුණා." : "ලබා දුන්නා.", tag: lastTag === "laba" ? "piri" : "laba" },
-      { re: /පිරිනැමීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී))?$/, rep: "පිරිනැමුණා.", tag: "piri" },
-      { re: /සහය(?:ෝගය)?\s*දැක්වීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී))?$/, rep: "සහයෝගය ලබා දුන්නා.", tag: "support" },
-      { re: /(?:සවි|ස්ථාපනය|පිහිටුව)\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "ස්ථාපිත කෙරුණා.", tag: "install" },
-      { re: /පරීක්ෂා\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "පරීක්ෂාවට ලක් කෙරුණා.", tag: "inspect" },
-      { re: /සංවිධානය(?:\s*කිරීම)?(?:\s*සිදු\s*කෙරුණා)?$/, rep: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
-      { re: /පිරිසිදු\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: lastTag === "clean" ? "පිරිසිදු කෙරුණා." : "පිරිසිදු කළා.", tag: "clean" },
-      { re: /දැනුවත්\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "දැනුවත් කෙරුණා.", tag: "aware" },
-      { re: /පැ[ලළ]\s*සිටුවීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "පැළ සිටුවීමේ වැඩසටහනක් ක්‍රියාත්මක වුණා.", tag: "kriyawuna" }
-    ];
-    for (const r of actionRules) {
-      if (r.re.test(txt)) {
-        return { text: txt.replace(r.re, r.rep), tag: r.tag };
-      }
-    }
-
-    // 2. Replace monotonous repetitive "සිදු කෙරුණා" / "සිදු කරන ලදී" endings with rich varied TV broadcast verbs
-    const monoTailRe = /\s+(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|පවත්වන\s*ලදී|පැවැත්වුණා|පැවැත්විණි|ක්‍රියාත්මක\s*වුණා|ක්‍රියාත්මක\s*කෙරුණා|සංවිධානය\s*කෙරුණා)$/;
-    if (monoTailRe.test(txt)) {
-      const stem = txt.replace(monoTailRe, "").trim();
-      const isDefinite = /(?:වැඩසටහන|ශ්‍රමදානය|සායනය|පුහුණුව|රැස්වීම|සැමරුම|පිංකම|පින්කම|තරගාවලිය|වැඩමුළුව)$/.test(stem);
-      const isIndef = /(?:වැඩසටහනක්|ශ්‍රමදානයක්|සායනයක්|පුහුණුවක්|රැස්වීමක්|සැමරුමක්|පිංකමක්|පින්කමක්|තරගාවලියක්|වැඩමුළුවක්|වැඩසටහන්|ශ්‍රමදාන)$/.test(stem);
-      if (isDefinite || isIndef) {
-        const pick = pickVariedEnding(isDefinite ? VARIED_ENDINGS_DEF : VARIED_ENDINGS_INDEF, seedIdx, lastTag);
-        return { text: `${stem} ${pick.text}`, tag: pick.tag };
-      }
-      // If it already has a distinct natural ending different from lastTag, keep it
-      if (!/සිදු\s*කෙරුණා$/.test(txt)) {
-        const tag = txt.slice(-8);
-        if (tag !== lastTag) return { text: txt + ".", tag };
-      }
-      const pick = pickVariedEnding(VARIED_ENDINGS_INDEF, seedIdx, lastTag);
-      return { text: `${stem} ${pick.text}`, tag: pick.tag };
-    }
-
-    // 3. Keep other genuinely distinct natural Sinhala finite verbs (දුන්නා, පිරිනැමුණා, විවෘත කෙරුණා, කළා, විය, etc.)
-    const distinctFinite = /(පිරිනැමුණා|බෙදා\s*දුන්නා|ලබා\s*දුන්නා|විවෘත\s*කෙරුණා|ආරම්භ\s*කෙරුණා|ස්ථාපිත\s*කෙරුණා|අවසන්\s*විය|සම්පූර්ණ\s*කෙරුණා|සිදු\s*විය|විය|වුණා|කළා|දුන්නා|ගත්තා|තැබුවා|කළේය|ලදී)$/;
-    if (distinctFinite.test(txt)) {
-      return { text: txt + ".", tag: txt.slice(-8) };
-    }
-
-    // 4. Clean dangling nominalizers (පැවැත්වීම / සිදු කිරීම / ක්‍රියාත්මක කිරීම) and add a varied broadcast verb
-    let cleanStem = txt.replace(/(?:පැවැත්වීම|පැවැත්විම|සිදු\s*කිරීම|සිදු\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/, "").trim();
-    cleanStem = cleanStem.replace(/ශ්‍රමදාන$/, "ශ්‍රමදානයක්").replace(/වැඩටහන$/, "වැඩසටහනක්").replace(/(?:දීමේ|කිරීමේ)$/, "$& වැඩසටහනක්");
-    const isDef = /(?:වැඩසටහන|ශ්‍රමදානය|සායනය|පුහුණුව|රැස්වීම|සැමරුම|පිංකම|පින්කම|තරගාවලිය|වැඩමුළුව)$/.test(cleanStem);
-    const pick = pickVariedEnding(isDef ? VARIED_ENDINGS_DEF : VARIED_ENDINGS_INDEF, seedIdx, lastTag);
-    return { text: `${cleanStem} ${pick.text}`, tag: pick.tag };
-  }
-
-  function buildNewsScriptItems(activities) {
-    const groups = [];
-    const groupMap = new Map();
-    activities.forEach((act) => {
-      const gn = String(act.gnNameSi || act.gnDivision || "වෙනත්").trim();
-      if (state.sortBy === "division") {
-        if (!groupMap.has(gn)) {
-          const g = { gn, items: [] };
-          groupMap.set(gn, g);
-          groups.push(g);
-        }
-        groupMap.get(gn).items.push(act);
-      } else {
-        const last = groups[groups.length - 1];
-        if (last && last.gn === gn) last.items.push(act);
-        else groups.push({ gn, items: [act] });
-      }
-    });
-
-    const connectors = ["එමෙන්ම", "ඊට අමතරව", "තවද"];
-    let lastEndingTag = "";
-    let sentenceCounter = 0;
-
-    return groups.map((grp, gIdx) => {
-      const summaryParts = [];
-      const sentences = [];
-      let prevDate = "";
-      let prevYM = "";
-
-      // Sort items chronologically within the division for natural Sri Lankan TV news storytelling
-      const sortedItems = [...grp.items].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-
-      sortedItems.forEach((act, pIdx) => {
-        const defaults = cleanProgramTitleAndNews(act);
-        const edit = state.edits[act.id] || defaults;
-        const dStr = String(act.date || act.activityDate || "").trim();
-        const ym = dStr.slice(0, 7);
-        const shortDate = formatDateSiShort(dStr);
-        const spokenDate = formatDateSiSpoken(dStr, pIdx > 0 && ym && ym === prevYM);
-
-        summaryParts.push(`${shortDate ? shortDate + " – " : ""}${edit.subheading}`);
-
-        const userEdited = Boolean(state.edits[act.id] && state.edits[act.id].newsline && state.edits[act.id].newsline !== defaults.newsline);
-
-        // Choose the highest-quality clause: user edit > AI newsScriptClauseSi > AI descriptionSi body > core desc
-        let body = "";
-        if (userEdited) {
-          body = String(state.edits[act.id].newsline).trim();
-        } else if (act.newsScriptClauseSi && String(act.newsScriptClauseSi).trim().length >= 12) {
-          body = String(act.newsScriptClauseSi).trim();
-        } else if (act.aiPolished && act.descriptionSi) {
-          body = stripDivisionDatePrefix(act.descriptionSi, grp.gn);
-        } else {
-          body = extractCoreDescription(act);
-        }
-
-        if (grp.gn && body.startsWith(grp.gn)) {
-          body = body.slice(grp.gn.length).replace(/^[\s.,\-–—:]+/, "").trim();
-        }
-        if (body.length > 220) {
-          const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
-          body = sents[0] && sents[0].length >= 25 ? sents[0] : body.slice(0, 210).replace(/\s+\S*$/, "").trim();
-        }
-
-        const polished = polishBroadcastClause(body, sentenceCounter++, lastEndingTag);
-        lastEndingTag = polished.tag;
-        const clause = polished.text;
-
-        const cleanGn = grp.gn.replace(/\s*\/\s*/g, "/");
-        const divDisplay = cleanGn.endsWith("වසම") ? cleanGn : `${cleanGn} වසම`;
-
-        if (pIdx === 0) {
-          // Rotate natural Sri Lankan TV news anchor lead-ins (varying division at start vs after date!)
-          const styleIdx = gIdx % 5;
-          if (!spokenDate) {
-            sentences.push(`${divDisplay}ේදී ${clause}`);
-          } else if (styleIdx === 0) {
-            sentences.push(`${divDisplay}ේදී ${spokenDate} ${clause}`);
-          } else if (styleIdx === 1) {
-            sentences.push(`${spokenDate} ${divDisplay}ේදී ${clause}`);
-          } else if (styleIdx === 2) {
-            sentences.push(`${divDisplay}ේ ${spokenDate} ${clause}`);
-          } else if (styleIdx === 3) {
-            sentences.push(`${spokenDate} ${divDisplay} තුළ ${clause}`);
-          } else if (!clause.includes("ප්‍රජා සංවර්ධන සභා")) {
-            sentences.push(`${divDisplay}ේ ප්‍රජා සංවර්ධන සභාවේ මැදිහත්වීමෙන් ${spokenDate} ${clause}`);
-          } else {
-            sentences.push(`${divDisplay}ේදී ${spokenDate} ${clause}`);
-          }
-        } else if (dStr && dStr === prevDate) {
-          sentences.push(`එදිනම ${clause}`);
-        } else {
-          const conn = connectors[(pIdx - 1) % connectors.length];
-          const datePart = spokenDate ? ` ${spokenDate}` : "";
-          sentences.push(`${conn}${datePart} ${clause}`);
-        }
-        prevDate = dStr;
-        prevYM = ym;
-      });
-
-      const info = resolveDivision4u(grp.gn);
-      const groupKey = state.sortBy === "division" ? info.key : `${info.key}__${gIdx}`;
-      const defaultVoiceover = sentences.join(" ");
-      const override = state.scriptOverrides && state.scriptOverrides[groupKey];
-      const suggestedFile = window.CDCPptxAudio
-        ? window.CDCPptxAudio.suggestAudioFileName(gIdx + 1, info)
-        : `${String(gIdx + 1).padStart(2, "0")}_${info.key}.wav`;
-      return {
-        num: gIdx + 1,
-        groupKey,
-        info,
-        gn: grp.gn,
-        name: grp.gn,
-        items: sortedItems,
-        sentences,
-        summary: summaryParts.join(" | "),
-        defaultVoiceover,
-        voiceover: override !== undefined ? override : defaultVoiceover,
-        suggestedFile,
-        programCount: sortedItems.length,
-        aiCount: sortedItems.filter((x) => x.aiPolished).length
-      };
-    });
-  }
-
-  async function downloadNewsScriptDocx(periodLabel, scriptItems) {
-    const JSZip = await loadJSZip();
-    const zip = new JSZip();
-
-    const docTitle = `CDC ${periodLabel} — ප්‍රවෘත්ති නිවේදන පිටපත් (News Voiceover Scripts)`;
-    const docSub = "අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය | ප්‍රජා සංවර්ධන සභා (CDC) වැඩසටහන් | ප්‍රවෘත්ති නිවේදන ශෛලිය";
-
-    const makePara = (text, opts) => {
-      const align = opts.align ? `<w:jc w:val="${opts.align}"/>` : "";
-      const spacing = `<w:spacing w:before="${opts.before || 0}" w:after="${opts.after || 120}"${opts.line ? ` w:line="${opts.line}" w:lineRule="auto"` : ""}/>`;
-      const bold = opts.bold ? "<w:b/><w:bCs/>" : "";
-      const italic = opts.italic ? "<w:i/><w:iCs/>" : "";
-      const color = opts.color ? `<w:color w:val="${opts.color}"/>` : "";
-      const sz = opts.sz || 24;
-      return (
-        `<w:p>` +
-        `<w:pPr>${align}${spacing}</w:pPr>` +
-        `<w:r>` +
-        `<w:rPr><w:rFonts w:ascii="Iskoola Pota" w:hAnsi="Iskoola Pota" w:cs="Iskoola Pota"/>${bold}${italic}${color}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>` +
-        `<w:t xml:space="preserve">${escapeXml(text)}</w:t>` +
-        `</w:r>` +
-        `</w:p>`
-      );
-    };
-
-    const bodyParts = [
-      makePara(docTitle, { align: "center", sz: 40, bold: true, color: "0F172A", before: 0, after: 100 }),
-      makePara(docSub, { align: "center", sz: 24, italic: true, color: "475569", before: 0, after: 260 })
-    ];
-
-    scriptItems.forEach((item) => {
-      bodyParts.push(
-        makePara(`${item.num}. ${item.name}`, { sz: 26, bold: true, color: "0E7490", before: 200, after: 60 }),
-        makePara(item.summary, { sz: 21, bold: true, color: "64748B", before: 0, after: 80 }),
-        makePara(item.voiceover, { sz: 24, color: "1E293B", before: 40, after: 220, line: 300 })
-      );
-    });
-
-    const contentTypesXml =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
-      `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
-      `<Default Extension="xml" ContentType="application/xml"/>` +
-      `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
-      `</Types>`;
-
-    const rootRelsXml =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>` +
-      `</Relationships>`;
-
-    const docRelsXml =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>`;
-
-    const documentXml =
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
-      `<w:body>` +
-      bodyParts.join("") +
-      `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>` +
-      `</w:body>` +
-      `</w:document>`;
-
-    zip.file("[Content_Types].xml", contentTypesXml);
-    zip.file("_rels/.rels", rootRelsXml);
-    zip.file("word/_rels/document.xml.rels", docRelsXml);
-    zip.file("word/document.xml", documentXml);
-
-    const blob = await zip.generateAsync({
-      type: "blob",
-      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      compression: "DEFLATE"
-    });
-
-    const baseName = computeSuggestedFileName().replace(/\.pptx$/i, "").replace(/^CDC_Presentation_/, "CDC_News_Script_");
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${baseName}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 2000);
-  }
-
-  function downloadNewsScriptTxt(periodLabel, scriptItems) {
-    const lines = [
-      `CDC ${periodLabel} — ප්‍රවෘත්ති නිවේදන පිටපත් (News Voiceover Scripts)`,
-      `අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය | ප්‍රජා සංවර්ධන සභා (CDC) වැඩසටහන්`,
-      "=".repeat(64),
-      ""
-    ];
-    scriptItems.forEach((item) => {
-      lines.push(`${item.num}. ${item.name}`);
-      lines.push(`[${item.summary}]`);
-      lines.push(item.voiceover);
-      lines.push("");
-    });
-    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/plain;charset=utf-8" });
-    const baseName = computeSuggestedFileName().replace(/\.pptx$/i, "").replace(/^CDC_Presentation_/, "CDC_News_Script_");
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${baseName}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 2000);
-  }
-
-  function getActivities() {
-    const appData = window.pssApp && window.pssApp.data && Array.isArray(window.pssApp.data.activities) ? window.pssApp.data.activities : null;
-    const globalData = window.PSS_DATA && Array.isArray(window.PSS_DATA.activities) ? window.PSS_DATA.activities : null;
-    return appData || globalData || [];
-  }
-
-  let _savedTtsKeys = "";
-  let _savedTtsVoice = "Kore";
-  let _savedTtsModel = "gemini-3.8-flash-lite-tts";
-  try {
-    _savedTtsKeys = localStorage.getItem("cdc_gemini_tts_keys_v1") || "";
-    _savedTtsVoice = localStorage.getItem("cdc_gemini_tts_voice_v1") || "Kore";
-    _savedTtsModel = localStorage.getItem("cdc_gemini_tts_model_v1") || "gemini-3.8-flash-lite-tts";
-    if (_savedTtsModel === "gemini-2.5-flash-preview-tts" || _savedTtsModel === "gemini-2.5-flash-tts") _savedTtsModel = "gemini-3.8-flash-lite-tts";
-    if (_savedTtsModel === "gemini-2.5-pro-preview-tts" || _savedTtsModel === "gemini-2.5-pro-tts") _savedTtsModel = "gemini-3.8-flash-tts";
-  } catch (_) {}
-
-  // State for the new tab
-  const state = {
-    mode: "month", // "month" | "range"
-    selectedMonths: new Set(),
-    startDate: "",
-    endDate: "",
-    selectedDivision: "__ALL__",
-    searchText: "",
-    includeIntroBlackSlide: true,
-    includeDivTitles: true,
-    includeTitleSwoosh: true,
-    slideDurationSec: 8,
-    sortBy: "division", // "division" | "date"
-    maxPhotosPerSlide: 5,
-    fileName: "",
-    excludedIds: new Set(),
-    edits: {}, // { [actId]: { subheading, newsline } }
-    scriptOverrides: {}, // { [groupKey]: customVoiceoverText }
-    audioMode: "upload", // "upload" | "auto"
-    divisionAudios: {}, // { [groupKey]: analyzedAudioEntry }
-    unmatchedAudios: [], // [{ id, fileName, arrayBuffer, size }]
-    ttsApiKeys: _savedTtsKeys,
-    ttsModel: _savedTtsModel,
-    ttsVoice: _savedTtsVoice,
-    ttsStylePrompt: "",
-    isTtsGenerating: false,
-    ttsCancelRequested: false,
-    templateBuffer: null,
-    isGenerating: false,
-    cancelRequested: false
-  };
-
-  let _audioUI = null;
-  function getAudioUI() {
-    if (!_audioUI && window.CDCPptxAudioUI) {
-      _audioUI = window.CDCPptxAudioUI.createController({
-        state,
-        getActiveGroups: () => buildNewsScriptItems(getFilteredActivities(false)),
-        refreshTabUI: () => refreshTabUI(),
-        loadJSZip
-      });
-    }
-    return _audioUI;
-  }
-
-  function loadJSZip() {
-    if (typeof window.JSZip === "function") return Promise.resolve(window.JSZip);
-    return new Promise((resolve, reject) => {
-      let idx = 0;
-      function tryNext() {
-        if (idx >= JSZIP_CDNS.length) {
-          reject(new Error("JSZip library load failed"));
-          return;
-        }
-        const s = document.createElement("script");
-        s.src = JSZIP_CDNS[idx++];
-        s.async = true;
-        s.onload = () => (typeof window.JSZip === "function" ? resolve(window.JSZip) : tryNext());
-        s.onerror = () => tryNext();
-        document.head.appendChild(s);
-      }
-      tryNext();
-    });
-  }
-
-  async function loadTemplateBuffer() {
-    if (state.templateBuffer) return state.templateBuffer;
-    const resp = await fetch(TEMPLATE_URL + "?v=6");
-    if (!resp.ok) throw new Error(`Template load failed (${resp.status})`);
-    state.templateBuffer = await resp.arrayBuffer();
-    return state.templateBuffer;
-  }
-
-  function extractDriveId(photo) {
-    if (!photo) return null;
-    if (typeof photo === "object" && photo.driveFileId) return photo.driveFileId;
-    const u = typeof photo === "string" ? photo : (photo.driveUrl || photo.url || photo.fullUrl || photo.thumbnailUrl || "");
-    const m = u.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || u.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
-    return m ? m[1] : null;
-  }
-
-  async function fetchPhotoBlob(photo) {
-    const fileId = extractDriveId(photo);
-    const urls = [];
-    if (fileId) {
-      urls.push(`https://lh3.googleusercontent.com/d/${fileId}=w1200`);
-      urls.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`);
-    }
-    const rawUrl = typeof photo === "string" ? photo : (photo.url || photo.thumbnailUrl || photo.fullUrl || "");
-    if (rawUrl && !urls.includes(rawUrl)) urls.push(rawUrl);
-
-    for (const url of urls) {
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 9000);
-        const resp = await fetch(url, { mode: "cors", referrerPolicy: "no-referrer", signal: ctrl.signal });
-        clearTimeout(timer);
-        if (!resp.ok) continue;
-        const ct = (resp.headers.get("content-type") || "").toLowerCase();
-        if (!ct.startsWith("image/")) continue;
-        const blob = await resp.blob();
-        if (blob.size > 1000) return blob;
-      } catch (_) {
-        // try next fallback URL
-      }
-    }
-    return null;
-  }
-
-  // Decodes photo upright (EXIF auto-orientation via createImageBitmap) and center-crops to exact slot aspect ratio
-  async function cropBlobToSlotJpeg(blob, slotWpt, slotHpt) {
-    let bmp = null;
-    try {
-      bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
-    } catch (_) {
-      bmp = await createImageBitmap(blob);
-    }
-    try {
-      const natW = bmp.width;
-      const natH = bmp.height;
-      const targetRatio = slotWpt / slotHpt;
-      const origRatio = natW / natH;
-
-      let sx = 0, sy = 0, sw = natW, sh = natH;
-      if (origRatio > targetRatio) {
-        sw = Math.round(natH * targetRatio);
-        sx = Math.round((natW - sw) / 2);
-      } else if (origRatio < targetRatio) {
-        sh = Math.round(natW / targetRatio);
-        // Slight top-bias (0.32) keeps people's heads/faces nicely framed
-        sy = Math.round((natH - sh) * 0.32);
-      }
-
-      // Render crisp slot image (~1.85px per pt -> ~1700px wide across TV frame)
-      const outW = Math.max(240, Math.min(1600, Math.round(slotWpt * 1.85)));
-      const outH = Math.max(200, Math.min(1000, Math.round(slotHpt * 1.85)));
-
-      const canvas = document.createElement("canvas");
-      canvas.width = outW;
-      canvas.height = outH;
-      const ctx = canvas.getContext("2d");
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.fillStyle = "#0F172A";
-      ctx.fillRect(0, 0, outW, outH);
-      ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, outW, outH);
-
-      const outBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
-      const arrayBuf = await outBlob.arrayBuffer();
-      return { bytes: new Uint8Array(arrayBuf), natRatio: origRatio };
-    } finally {
-      if (bmp && typeof bmp.close === "function") bmp.close();
-    }
-  }
-
-  function buildPicXml(picId, rId, xEmu, yEmu, cxEmu, cyEmu, idx) {
-    return (
-      `<p:pic>` +
-      `<p:nvPicPr>` +
-      `<p:cNvPr id="${picId}" name="CDCCollagePic_${idx}"/>` +
-      `<p:cNvPicPr><a:picLocks noChangeAspect="0"/></p:cNvPicPr>` +
-      `<p:nvPr/>` +
-      `</p:nvPicPr>` +
-      `<p:blipFill>` +
-      `<a:blip r:embed="${rId}"/>` +
-      `<a:stretch><a:fillRect/></a:stretch>` +
-      `</p:blipFill>` +
-      `<p:spPr>` +
-      `<a:xfrm><a:off x="${xEmu}" y="${yEmu}"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>` +
-      `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
-      `<a:ln w="${BORDER_EMU}"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln>` +
-      `</p:spPr>` +
-      `</p:pic>`
-    );
-  }
-
-  function getFilteredActivities(includeExcluded = false, ignoreSearch = false) {
-    const all = getActivities();
-    const search = state.searchText.trim().toLowerCase();
-
-    const filtered = all.filter((act) => {
-      const d = String(act.date || act.activityDate || "").trim();
-      const ym = d.length >= 7 ? d.slice(0, 7) : String(act.month || act.yearMonth || "");
-      if (state.mode === "month") {
-        if (state.selectedMonths.size > 0 && !state.selectedMonths.has(ym)) return false;
-      } else {
-        if (state.startDate && d && d < state.startDate) return false;
-        if (state.endDate && d && d > state.endDate) return false;
-        if ((state.startDate || state.endDate) && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
-      }
-      const gn = String(act.gnNameSi || act.gnDivision || "").trim();
-      if (state.selectedDivision !== "__ALL__" && gn !== state.selectedDivision) return false;
-      if (search && !ignoreSearch) {
-        const hay = `${gn} ${d} ${act.titleSi || ""} ${act.actionsSi || ""} ${act.categoryNameSi || ""}`.toLowerCase();
-        if (!hay.includes(search)) return false;
-      }
-      if (!includeExcluded && state.excludedIds.has(act.id)) return false;
-      return true;
-    });
-
-    // Sort cleanly
-    filtered.sort((a, b) => {
-      if (state.sortBy === "date") {
-        const dc = String(a.date || "").localeCompare(String(b.date || ""));
-        if (dc !== 0) return dc;
-      }
-      const da = resolveDivision4u(a.gnNameSi || a.gnDivision);
-      const db = resolveDivision4u(b.gnNameSi || b.gnDivision);
-      const sc = da.sort.localeCompare(db.sort);
-      if (sc !== 0) return sc;
-      return String(a.date || "").localeCompare(String(b.date || ""));
-    });
-
-    return filtered;
-  }
-
-  function computeSuggestedFileName() {
-    if (state.mode === "month") {
-      const ms = Array.from(state.selectedMonths).sort();
-      if (ms.length === 1) return `CDC_Presentation_${ms[0]}.pptx`;
-      if (ms.length > 1) return `CDC_Presentation_${ms[0]}_to_${ms[ms.length - 1]}.pptx`;
-      return "CDC_Presentation_All.pptx";
-    }
-    const s = state.startDate || "start";
-    const e = state.endDate || "end";
-    return `CDC_Presentation_${s}_to_${e}.pptx`;
-  }
-
-  function injectStyles() {
-    if (document.getElementById("cdc-pptx-tab-style")) return;
-    const style = document.createElement("style");
-    style.id = "cdc-pptx-tab-style";
-    style.textContent = `
-      #view-cdc-pptx .cdc-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
-      #view-cdc-pptx .cdc-card { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 16px; padding: 1.15rem 1.25rem; backdrop-filter: blur(14px); }
-      #view-cdc-pptx .cdc-card-title { font-size: 0.95rem; font-weight: 700; color: #f8fafc; margin: 0 0 0.8rem 0; display: flex; align-items: center; gap: 0.5rem; }
-      #view-cdc-pptx .cdc-mode-pills { display: flex; gap: 0.5rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
-      #view-cdc-pptx .cdc-mode-btn { padding: 0.45rem 0.9rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.7); color: #cbd5e1; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-      #view-cdc-pptx .cdc-mode-btn.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border-color: rgba(56, 189, 248, 0.6); box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3); }
-      #view-cdc-pptx .cdc-month-grid { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-      #view-cdc-pptx .cdc-month-pill { padding: 0.38rem 0.72rem; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(30, 41, 59, 0.65); color: #cbd5e1; font-size: 0.79rem; font-weight: 600; cursor: pointer; transition: all 0.18s; display: inline-flex; align-items: center; gap: 0.35rem; }
-      #view-cdc-pptx .cdc-month-pill:hover { border-color: rgba(56, 189, 248, 0.55); color: #fff; }
-      #view-cdc-pptx .cdc-month-pill.selected { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border-color: rgba(52, 211, 153, 0.7); }
-      #view-cdc-pptx .cdc-month-pill .cnt { background: rgba(0,0,0,0.28); padding: 0.08rem 0.4rem; border-radius: 999px; font-size: 0.72rem; }
-      #view-cdc-pptx .cdc-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
-      #view-cdc-pptx label.cdc-lbl { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.3rem; font-weight: 600; }
-      #view-cdc-pptx input.cdc-input, #view-cdc-pptx select.cdc-select { width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.28); color: #f8fafc; border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.85rem; outline: none; box-sizing: border-box; }
-      #view-cdc-pptx input.cdc-input:focus, #view-cdc-pptx select.cdc-select:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
-      #view-cdc-pptx .cdc-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
-      #view-cdc-pptx .cdc-kpi { background: linear-gradient(145deg, rgba(30, 41, 59, 0.82), rgba(15, 23, 42, 0.92)); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 14px; padding: 0.9rem 1rem; }
-      #view-cdc-pptx .cdc-kpi-val { font-size: 1.65rem; font-weight: 800; color: #f8fafc; line-height: 1.15; }
-      #view-cdc-pptx .cdc-kpi-lbl { font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem; }
-      #view-cdc-pptx .cdc-action-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1rem; padding: 1rem 1.2rem; border-radius: 16px; background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.14)); border: 1px solid rgba(56, 189, 248, 0.32); }
-      #view-cdc-pptx .cdc-gen-btn { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border: none; border-radius: 12px; padding: 0.78rem 1.45rem; font-size: 0.95rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.55rem; box-shadow: 0 8px 22px rgba(234, 88, 12, 0.35); transition: transform 0.15s, opacity 0.15s; }
-      #view-cdc-pptx .cdc-gen-btn:hover:not(:disabled) { transform: translateY(-1px); }
-      #view-cdc-pptx .cdc-gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-      #view-cdc-pptx .cdc-sec-btn { background: rgba(30, 41, 59, 0.8); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px; padding: 0.45rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-      #view-cdc-pptx .cdc-sec-btn:hover { border-color: #38bdf8; color: #fff; }
-      #view-cdc-pptx .cdc-table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.16); }
-      #view-cdc-pptx table.cdc-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; color: #e2e8f0; }
-      #view-cdc-pptx table.cdc-tbl thead th { position: sticky; top: 0; background: #0f172a; color: #94a3b8; font-weight: 700; text-align: left; padding: 0.65rem 0.65rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2); z-index: 2; white-space: nowrap; }
-      #view-cdc-pptx table.cdc-tbl tbody td { padding: 0.55rem 0.65rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1); vertical-align: top; }
-      #view-cdc-pptx table.cdc-tbl tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
-      #view-cdc-pptx table.cdc-tbl tbody tr.excluded { opacity: 0.42; }
-      #view-cdc-pptx .cdc-inline-edit { width: 100%; min-width: 170px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(148, 163, 184, 0.22); color: #f8fafc; border-radius: 8px; padding: 0.35rem 0.5rem; font-size: 0.8rem; font-family: inherit; box-sizing: border-box; }
-      #view-cdc-pptx .cdc-inline-edit:focus { border-color: #38bdf8; outline: none; background: rgba(15, 23, 42, 0.98); }
-      #view-cdc-pptx .cdc-photo-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); white-space: nowrap; }
-      #view-cdc-pptx .cdc-photo-badge.zero { background: rgba(248, 113, 113, 0.15); color: #f87171; border-color: rgba(248, 113, 113, 0.3); }
-      #view-cdc-pptx .cdc-check-wrap { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; color: #e2e8f0; cursor: pointer; user-select: none; }
-      #view-cdc-pptx .cdc-spec-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.5rem; }
-      #view-cdc-pptx .cdc-spec-tag { font-size: 0.74rem; padding: 0.22rem 0.6rem; border-radius: 999px; background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); }
-      #cdcPptxProgressModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(8px); z-index: 99999; display: none; align-items: center; justify-content: center; padding: 1rem; }
-      #cdcPptxProgressModal.open { display: flex; }
-      #cdcPptxProgressModal .cdc-modal-box { width: 100%; max-width: 480px; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; padding: 1.5rem; color: #f8fafc; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
-      #cdcPptxProgressModal .cdc-bar-track { width: 100%; height: 12px; background: rgba(148, 163, 184, 0.18); border-radius: 999px; overflow: hidden; margin: 1rem 0 0.6rem 0; }
-      #cdcPptxProgressModal .cdc-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981, #f59e0b); border-radius: 999px; transition: width 0.22s ease; }
-      #view-cdc-pptx .cdc-action-btns { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
-      #view-cdc-pptx .cdc-script-btn { background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; border: none; border-radius: 12px; padding: 0.78rem 1.3rem; font-size: 0.92rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); transition: transform 0.15s, opacity 0.15s; }
-      #view-cdc-pptx .cdc-script-btn:hover:not(:disabled) { transform: translateY(-1px); }
-      #view-cdc-pptx .cdc-script-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-      #cdcNewsScriptModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(8px); z-index: 99998; display: none; align-items: center; justify-content: center; padding: 1rem; }
-      #cdcNewsScriptModal.open { display: flex; }
-      #cdcNewsScriptModal .cdc-script-dialog { width: 100%; max-width: 920px; max-height: 88vh; display: flex; flex-direction: column; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; color: #f8fafc; box-shadow: 0 24px 64px rgba(0,0,0,0.7); overflow: hidden; }
-      #cdcNewsScriptModal .cdc-script-head { padding: 1.1rem 1.35rem; border-bottom: 1px solid rgba(148, 163, 184, 0.18); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-      #cdcNewsScriptModal .cdc-script-toolbar { padding: 0.75rem 1.35rem; background: rgba(15, 23, 42, 0.65); border-bottom: 1px solid rgba(148, 163, 184, 0.15); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
-      #cdcNewsScriptModal .cdc-script-body { padding: 1.1rem 1.35rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.9rem; }
-      #cdcNewsScriptModal .cdc-script-card { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 14px; padding: 0.9rem 1rem; }
-      #cdcNewsScriptModal .cdc-script-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
-      #cdcNewsScriptModal .cdc-script-div { font-weight: 700; color: #38bdf8; font-size: 0.94rem; }
-      #cdcNewsScriptModal .cdc-script-sum { font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.5rem; }
-      #cdcNewsScriptModal textarea.cdc-script-ta { width: 100%; min-height: 82px; resize: vertical; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 10px; color: #f1f5f9; padding: 0.65rem 0.8rem; font-size: 0.88rem; line-height: 1.55; font-family: inherit; box-sizing: border-box; }
-      #cdcNewsScriptModal textarea.cdc-script-ta:focus { outline: none; border-color: #10b981; }
-      #cdcNewsScriptModal .cdc-sbtn { border: none; border-radius: 10px; padding: 0.5rem 0.95rem; font-size: 0.82rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
-      #cdcNewsScriptModal .cdc-sbtn-docx { background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff; }
-      #cdcNewsScriptModal .cdc-sbtn-txt { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
-      #cdcNewsScriptModal .cdc-sbtn-copy { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
-      #cdcNewsScriptModal .cdc-sbtn-close { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; }
-      #view-cdc-pptx .cdc-audio-card { margin-bottom: 1rem; border-color: rgba(16, 185, 129, 0.28); }
-      #view-cdc-pptx .cdc-audio-dropzone { border: 2px dashed rgba(56, 189, 248, 0.38); border-radius: 14px; padding: 1rem 1.15rem; background: rgba(14, 165, 233, 0.06); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem; transition: all 0.2s; margin-bottom: 0.85rem; }
-      #view-cdc-pptx .cdc-audio-dropzone.dragover { border-color: #10b981; background: rgba(16, 185, 129, 0.14); }
-      #view-cdc-pptx .cdc-audio-btn { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border: none; border-radius: 10px; padding: 0.55rem 1rem; font-size: 0.83rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; }
-      #view-cdc-pptx .cdc-audio-btn.green { background: linear-gradient(135deg, #10b981, #059669); }
-      #view-cdc-pptx .cdc-audio-btn.purple { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
-      #view-cdc-pptx .cdc-audio-btn.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
-      #view-cdc-pptx .cdc-audio-btn:disabled { opacity: 0.48; cursor: not-allowed; }
-      #view-cdc-pptx .cdc-audio-pill { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.58rem; border-radius: 999px; font-size: 0.73rem; font-weight: 700; white-space: nowrap; }
-      #view-cdc-pptx .cdc-audio-pill.ok { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
-      #view-cdc-pptx .cdc-audio-pill.ai { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
-      #view-cdc-pptx .cdc-audio-pill.none { background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.22); }
-      #view-cdc-pptx .cdc-slide-sec-wrap { display: flex; flex-wrap: wrap; gap: 0.32rem; align-items: center; }
-      #view-cdc-pptx .cdc-slide-sec-chip { display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 8px; padding: 0.16rem 0.35rem; font-size: 0.72rem; color: #7dd3fc; }
-      #view-cdc-pptx .cdc-slide-sec-inp { width: 48px; background: transparent; border: none; color: #f8fafc; font-size: 0.74rem; font-weight: 700; text-align: right; outline: none; font-variant-numeric: tabular-nums; }
-      #view-cdc-pptx .cdc-mini-btn { background: rgba(30, 41, 59, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 8px; padding: 0.26rem 0.48rem; font-size: 0.74rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; }
-      #view-cdc-pptx .cdc-mini-btn:hover:not(:disabled) { border-color: #38bdf8; color: #fff; }
-      #view-cdc-pptx .cdc-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-      #view-cdc-pptx .cdc-mini-btn.play { color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
-      #view-cdc-pptx .cdc-mini-btn.del { color: #fca5a5; border-color: rgba(248, 113, 113, 0.32); }
-      #view-cdc-pptx .cdc-fname-copy { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.69rem; color: #94a3b8; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 6px; padding: 0.1rem 0.4rem; cursor: pointer; margin-top: 0.2rem; font-family: monospace; }
-      #view-cdc-pptx .cdc-fname-copy:hover { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
-      #view-cdc-pptx .cdc-unmatched-box { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 0.75rem 0.9rem; margin-bottom: 0.85rem; }
-      #view-cdc-pptx .cdc-tts-bar-track { width: 100%; height: 8px; background: rgba(148, 163, 184, 0.2); border-radius: 999px; overflow: hidden; margin-top: 0.45rem; }
-      #view-cdc-pptx .cdc-tts-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8b5cf6, #0ea5e9, #10b981); transition: width 0.25s; }
-      #view-cdc-pptx textarea.cdc-keys-ta { width: 100%; min-height: 58px; resize: vertical; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.28); color: #f8fafc; border-radius: 10px; padding: 0.48rem 0.7rem; font-size: 0.8rem; font-family: monospace; box-sizing: border-box; }
-      #view-cdc-pptx textarea.cdc-keys-ta.masked { -webkit-text-security: disc; }
-    `;
-    document.head.appendChild(style);
-  }
-
-  function injectProgressModal() {
-    if (document.getElementById("cdcPptxProgressModal")) return;
-    const modal = document.createElement("div");
-    modal.id = "cdcPptxProgressModal";
-    modal.innerHTML = `
-      <div class="cdc-modal-box">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
-          <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
-            <i class="bi bi-easel2-fill" style="color:#f59e0b;"></i>
-            <span>CDC PowerPoint සකසමින් පවතී...</span>
-          </h3>
-          <span id="cdcPptxPct" style="font-weight:800;font-size:1.05rem;color:#38bdf8;">0%</span>
-        </div>
-        <div class="cdc-bar-track"><div class="cdc-bar-fill" id="cdcPptxBarFill"></div></div>
-        <div id="cdcPptxStage" style="font-size:0.84rem;color:#cbd5e1;min-height:1.3rem;">සූදානම් වෙමින්...</div>
-        <div id="cdcPptxDetail" style="font-size:0.76rem;color:#94a3b8;margin-top:0.35rem;min-height:1.1rem;"></div>
-        <div style="margin-top:1.1rem;display:flex;justify-content:flex-end;">
-          <button type="button" id="cdcPptxCancelBtn" style="background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:0.42rem 0.9rem;font-size:0.8rem;font-weight:600;cursor:pointer;">අවලංගු කරන්න</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(modal);
-    modal.querySelector("#cdcPptxCancelBtn").addEventListener("click", () => {
-      state.cancelRequested = true;
-      modal.querySelector("#cdcPptxStage").textContent = "අවලංගු කරමින් පවතී...";
-    });
-  }
-
-  function setProgress(pct, stage, detail) {
-    const m = document.getElementById("cdcPptxProgressModal");
-    if (!m) return;
-    m.querySelector("#cdcPptxPct").textContent = `${Math.round(pct)}%`;
-    m.querySelector("#cdcPptxBarFill").style.width = `${Math.min(100, Math.max(0, pct))}%`;
-    if (stage !== undefined) m.querySelector("#cdcPptxStage").textContent = stage;
-    if (detail !== undefined) m.querySelector("#cdcPptxDetail").textContent = detail;
-  }
-
-  let _currentScriptItems = [];
-  let _currentScriptPeriod = "";
-
-  function openNewsScriptModal() {
-    const activities = getFilteredActivities(false);
-    if (!activities.length) return;
-
-    _currentScriptPeriod = computePeriodLabelSi();
-    _currentScriptItems = buildNewsScriptItems(activities);
-
-    let modal = document.getElementById("cdcNewsScriptModal");
-    if (!modal) {
-      modal = document.createElement("div");
-      modal.id = "cdcNewsScriptModal";
-      modal.innerHTML = `
-        <div class="cdc-script-dialog">
-          <div class="cdc-script-head">
-            <div>
-              <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
-                <i class="bi bi-mic-fill" style="color:#10b981;"></i>
-                <span id="cdcScriptModalTitle">ප්‍රවෘත්ති නිවේදන පිටපත (News Script)</span>
-              </h3>
-              <div id="cdcScriptModalMeta" style="font-size:0.78rem;color:#94a3b8;margin-top:0.2rem;"></div>
-            </div>
-            <button type="button" class="cdc-sbtn cdc-sbtn-close" id="cdcScriptCloseBtn"><i class="bi bi-x-lg"></i> වසන්න</button>
-          </div>
-          <div class="cdc-script-toolbar">
-            <span style="font-size:0.78rem;color:#cbd5e1;">අවශ්‍ය නම් ඕනෑම වසමක වාක්‍ය මෙහි සංස්කරණය කර Word / Text බාගත හෝ Copy කරගන්න.</span>
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
-              <button type="button" class="cdc-sbtn cdc-sbtn-docx" id="cdcScriptDocxBtn"><i class="bi bi-file-earmark-word-fill"></i> Word (.DOCX) බාගත කරන්න</button>
-              <button type="button" class="cdc-sbtn cdc-sbtn-txt" id="cdcScriptTxtBtn"><i class="bi bi-file-earmark-text"></i> Text (.TXT)</button>
-              <button type="button" class="cdc-sbtn cdc-sbtn-copy" id="cdcScriptCopyAllBtn"><i class="bi bi-clipboard-check"></i> සම්පූර්ණ Script Copy</button>
-            </div>
-          </div>
-          <div class="cdc-script-body" id="cdcScriptBody"></div>
-        </div>
-      `;
-      document.body.appendChild(modal);
-
-      modal.querySelector("#cdcScriptCloseBtn").addEventListener("click", () => modal.classList.remove("open"));
-      modal.addEventListener("click", (e) => {
-        if (e.target === modal) modal.classList.remove("open");
-      });
-
-      modal.querySelector("#cdcScriptDocxBtn").addEventListener("click", async () => {
-        const btn = modal.querySelector("#cdcScriptDocxBtn");
-        const orig = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = `<i class="bi bi-hourglass-split"></i> සකසමින්...`;
-        try {
-          await downloadNewsScriptDocx(_currentScriptPeriod, _currentScriptItems);
-        } catch (err) {
-          alert("Word ගොනුව සෑදීමේදී දෝෂයක් ඇතිවිය: " + (err ? err.message : err));
-        } finally {
-          btn.disabled = false;
-          btn.innerHTML = orig;
-        }
-      });
-
-      modal.querySelector("#cdcScriptTxtBtn").addEventListener("click", () => {
-        downloadNewsScriptTxt(_currentScriptPeriod, _currentScriptItems);
-      });
-
-      modal.querySelector("#cdcScriptCopyAllBtn").addEventListener("click", async () => {
-        const btn = modal.querySelector("#cdcScriptCopyAllBtn");
-        const fullText = _currentScriptItems.map((it) => `${it.num}. ${it.name}\n${it.voiceover}`).join("\n\n");
-        try {
-          await navigator.clipboard.writeText(fullText);
-          const orig = btn.innerHTML;
-          btn.innerHTML = `<i class="bi bi-check2-circle"></i> Copy වුණා!`;
-          setTimeout(() => { btn.innerHTML = orig; }, 1800);
-        } catch (_) {
-          alert("Copy කිරීමට නොහැකි විය.");
-        }
-      });
-    }
-
-    const totalWords = _currentScriptItems.reduce((acc, it) => acc + it.voiceover.split(/\s+/).filter(Boolean).length, 0);
-    const estSec = Math.max(5, Math.round((totalWords / 115) * 60));
-    const estMinTxt = estSec >= 60 ? `${Math.floor(estSec / 60)} මිනි. ${estSec % 60} තත්.` : `${estSec} තත්.`;
-
-    modal.querySelector("#cdcScriptModalTitle").textContent = `CDC ${_currentScriptPeriod} — ප්‍රවෘත්ති නිවේදන පිටපත`;
-    modal.querySelector("#cdcScriptModalMeta").textContent = `වසම් ${_currentScriptItems.length} | වැඩසටහන් ${activities.length} | වචන ~${totalWords} | ඇස්තමේන්තු කියවීමේ කාලය: ~${estMinTxt}`;
-
-    const body = modal.querySelector("#cdcScriptBody");
-    body.innerHTML = _currentScriptItems
-      .map(
-        (it, idx) => `
-        <div class="cdc-script-card">
-          <div class="cdc-script-card-head">
-            <div>
-              <div class="cdc-script-div">${it.num}. ${escapeXml(it.name)}</div>
-              <div style="font-size:0.7rem;color:#94a3b8;font-family:monospace;margin-top:0.15rem;">Audio ගොනු නම: <span style="color:#7dd3fc;">${escapeXml(it.suggestedFile)}</span></div>
-            </div>
-            <div style="display:flex;gap:0.4rem;align-items:center;">
-              <button type="button" class="cdc-sbtn cdc-sbtn-txt cdc-copy-fname-btn" data-fname="${escapeXml(it.suggestedFile)}" style="padding:0.28rem 0.55rem;font-size:0.72rem;" title="Audio ගොනු නම Copy කරන්න"><i class="bi bi-file-earmark-music"></i> නම Copy</button>
-              <button type="button" class="cdc-sbtn cdc-sbtn-copy cdc-copy-one-btn" data-idx="${idx}" style="padding:0.3rem 0.65rem;font-size:0.75rem;"><i class="bi bi-clipboard"></i> Copy</button>
-            </div>
-          </div>
-          <div class="cdc-script-sum">${escapeXml(it.summary)}</div>
-          <textarea class="cdc-script-ta" data-idx="${idx}">${escapeXml(it.voiceover)}</textarea>
-        </div>
-      `
-      )
-      .join("");
-
-    body.querySelectorAll(".cdc-script-ta").forEach((ta) => {
-      ta.addEventListener("input", () => {
-        const i = parseInt(ta.getAttribute("data-idx"), 10);
-        if (_currentScriptItems[i]) {
-          _currentScriptItems[i].voiceover = ta.value;
-          state.scriptOverrides[_currentScriptItems[i].groupKey] = ta.value;
-        }
-      });
-    });
-
-    body.querySelectorAll(".cdc-copy-fname-btn").forEach((b) => {
-      b.addEventListener("click", async () => {
-        const fn = (b.getAttribute("data-fname") || "").replace(/\.wav$/i, "");
-        try {
-          await navigator.clipboard.writeText(fn);
-          const orig = b.innerHTML;
-          b.innerHTML = `<i class="bi bi-check2"></i> Copied`;
-          setTimeout(() => { b.innerHTML = orig; }, 1400);
-        } catch (_) {}
-      });
-    });
-
-    body.querySelectorAll(".cdc-copy-one-btn").forEach((b) => {
-      b.addEventListener("click", async () => {
-        const i = parseInt(b.getAttribute("data-idx"), 10);
-        if (!_currentScriptItems[i]) return;
-        try {
-          await navigator.clipboard.writeText(_currentScriptItems[i].voiceover);
-          const orig = b.innerHTML;
-          b.innerHTML = `<i class="bi bi-check2"></i> Copied`;
-          setTimeout(() => { b.innerHTML = orig; }, 1500);
-        } catch (_) {}
-      });
-    });
-
-    modal.classList.add("open");
-  }
-
-  function renderViewShell() {
-    const reportsView = document.getElementById("view-reports") || document.querySelector(".tab-view");
-    if (!reportsView || !reportsView.parentElement) return false;
-    if (document.getElementById(`view-${TAB_ID}`)) return true;
-
-    const section = document.createElement("section");
-    section.className = "tab-view admin-only";
-    section.id = `view-${TAB_ID}`;
-    section.innerHTML = `
-      <div class="tab-header-box">
-        <div class="tab-title-wrap">
-          <span class="tab-kicker"><i class="bi bi-easel2-fill"></i> අක්මීමන CDC සම්මත ප්‍රවෘත්ති ආකෘතිය (TV Frame &amp; News Ticker)</span>
-          <h1 class="tab-main-title">CDC ප්‍රවෘත්ති PowerPoint (.PPTX) සකසනය</h1>
-          <p class="tab-subtitle">ඔබට අවශ්‍ය මාසය, දින පරාසය හෝ වසම් පමණක් තෝරා, සම්මත CDC PowerPoint ආකෘතියටම ස්වයංක්‍රීයව ඉදිරිපත් කිරීමක් නිර්මාණය කර බාගත කරගන්න.</p>
-          <div class="cdc-spec-tags">
-            <span class="cdc-spec-tag"><i class="bi bi-tv"></i> TV Frame + Auto-Cropped Collage</span>
-            <span class="cdc-spec-tag"><i class="bi bi-award"></i> 4u-Ananda 20pt වසම් Badge (වසම් 63ම)</span>
-            <span class="cdc-spec-tag"><i class="bi bi-calendar-event"></i> 4u-Emanee 18pt දින පෙට්ටිය</span>
-            <span class="cdc-spec-tag"><i class="bi bi-broadcast"></i> News Line 18pt + Crawl Animation</span>
-            <span class="cdc-spec-tag"><i class="bi bi-music-note-beamed"></i> Slide 1 කළු පසුබිම + BG සංගීතය + වසම් Woosh</span>
-            <span class="cdc-spec-tag"><i class="bi bi-mic-fill"></i> Auto TTS + Folder Upload Exact Sync</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="cdc-grid-2">
-        <div class="cdc-card">
-          <h3 class="cdc-card-title"><i class="bi bi-calendar-range" style="color:#38bdf8;"></i> 1. කාල සීමාව තෝරන්න</h3>
-          <div class="cdc-mode-pills">
-            <button type="button" class="cdc-mode-btn active" id="cdcModeMonthBtn"><i class="bi bi-calendar-month"></i> මාසය අනුව</button>
-            <button type="button" class="cdc-mode-btn" id="cdcModeRangeBtn"><i class="bi bi-calendar3"></i> නිශ්චිත දින පරාසය</button>
-          </div>
-          <div id="cdcMonthPickerWrap">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
-              <span style="font-size:0.78rem;color:#94a3b8;">මාස එකක් හෝ කිහිපයක් click කර තෝරන්න:</span>
-              <div style="display:flex;gap:0.4rem;">
-                <button type="button" class="cdc-sec-btn" id="cdcSelectLatestMonthBtn">අලුත්ම මාසය</button>
-                <button type="button" class="cdc-sec-btn" id="cdcSelectAllMonthsBtn">සියල්ල</button>
-              </div>
-            </div>
-            <div class="cdc-month-grid" id="cdcMonthGrid"></div>
-          </div>
-          <div id="cdcRangePickerWrap" style="display:none;">
-            <div class="cdc-field-row">
-              <div>
-                <label class="cdc-lbl" for="cdcStartDate">ආරම්භක දිනය (From)</label>
-                <input type="date" id="cdcStartDate" class="cdc-input">
-              </div>
-              <div>
-                <label class="cdc-lbl" for="cdcEndDate">අවසාන දිනය (To)</label>
-                <input type="date" id="cdcEndDate" class="cdc-input">
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="cdc-card">
-          <h3 class="cdc-card-title"><i class="bi bi-sliders" style="color:#10b981;"></i> 2. වසම් සහ Slide සැකසුම්</h3>
-          <div class="cdc-field-row">
-            <div>
-              <label class="cdc-lbl" for="cdcDivisionSelect">ග්‍රාම නිලධාරී වසම</label>
-              <select id="cdcDivisionSelect" class="cdc-select"></select>
-            </div>
-            <div>
-              <label class="cdc-lbl" for="cdcSortSelect">අනුපිළිවෙළ (Order)</label>
-              <select id="cdcSortSelect" class="cdc-select">
-                <option value="division">වසම් අංක පිළිවෙළට (109 → 155)</option>
-                <option value="date">දින පිළිවෙළට (Date)</option>
-              </select>
-            </div>
-          </div>
-          <div class="cdc-field-row">
-            <div>
-              <label class="cdc-lbl" for="cdcDurationInput">Slide ධාවන කාලය / Crawl (තත්පර)</label>
-              <input type="number" id="cdcDurationInput" class="cdc-input" min="3" max="25" step="0.5" value="8">
-            </div>
-            <div>
-              <label class="cdc-lbl" for="cdcFileNameInput">ගොනුවේ නම (.pptx)</label>
-              <input type="text" id="cdcFileNameInput" class="cdc-input" placeholder="CDC_Presentation.pptx">
-            </div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:0.45rem;margin-top:0.45rem;">
-            <label class="cdc-check-wrap">
-              <input type="checkbox" id="cdcIncludeIntroBlack" checked>
-              <span>මුල් කළු Slide එක + සම්පූර්ණ ඉදිරිපත් කිරීම පුරාම යන පසුබිම් සංගීතය (Slide 1)</span>
-            </label>
-            <label class="cdc-check-wrap">
-              <input type="checkbox" id="cdcIncludeDivTitles" checked>
-              <span>වසම් නාම Title Slides එක් කරන්න (තත්පර 2)</span>
-            </label>
-            <label class="cdc-check-wrap" style="padding-left:1.35rem;">
-              <input type="checkbox" id="cdcIncludeTitleSwoosh" checked>
-              <span>වසම් නාම Slides වලට Woosh ශබ්දය එක් කරන්න</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <div class="cdc-kpi-row">
-        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiDivs">0</div><div class="cdc-kpi-lbl">තෝරාගත් වසම් ගණන</div></div>
-        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiProgs">0</div><div class="cdc-kpi-lbl">තෝරාගත් වැඩසටහන්</div></div>
-        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiPhotos">0</div><div class="cdc-kpi-lbl">සත්‍ය ඡායාරූප ගණන</div></div>
-        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiSlides" style="color:#38bdf8;">0</div><div class="cdc-kpi-lbl">සෑදෙන මුළු Slides</div></div>
-        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiAudio" style="color:#34d399;">0/0</div><div class="cdc-kpi-lbl">සූදානම් Voiceover Audio</div></div>
-      </div>
-
-      <div class="cdc-card cdc-audio-card" id="cdcAudioStudioCard">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
-          <h3 class="cdc-card-title" style="margin:0;">
-            <i class="bi bi-soundwave" style="color:#34d399;"></i>
-            <span>3. ප්‍රවෘත්ති Voiceover Audio &amp; Exact Timing Sync (ක්‍රම 2න්ම)</span>
-          </h3>
-          <div class="cdc-mode-pills" style="margin:0;">
-            <button type="button" class="cdc-mode-btn active" id="cdcAudioModeUploadBtn"><i class="bi bi-folder2-open"></i> Audio Folder / ගොනු Upload</button>
-            <button type="button" class="cdc-mode-btn" id="cdcAudioModeAutoBtn"><i class="bi bi-stars"></i> AI Auto-Generate (Gemini TTS)</button>
-          </div>
-        </div>
-
-        <div id="cdcAudioUploadPane">
-          <div class="cdc-audio-dropzone" id="cdcAudioDropzone">
-            <div style="flex:1;min-width:240px;">
-              <div style="font-weight:700;color:#f8fafc;font-size:0.88rem;">වසම් අනුව සැකසූ Audio ෆෝල්ඩරයම හෝ ගොනු සියල්ල එකවර Upload කරන්න</div>
-              <div style="font-size:0.76rem;color:#94a3b8;margin-top:0.2rem;line-height:1.45;">
-                <code>.wav</code> / <code>.mp3</code> / <code>.m4a</code> ගොනු වසම් අංකය (<code>109</code>, <code>109A</code>, <code>109/ඒ</code>), වසමේ නම (<code>Ihalagoda</code>, <code>පිලාන</code>) හෝ අනුක්‍රමික අංකය (<code>01.wav</code>) අනුව ස්වයංක්‍රීයව හඳුනාගෙන, එක් එක් slide එකේ කාලය (<code>advTm</code>) හා News Line වේගය exact sync කරයි.
-              </div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
-              <button type="button" class="cdc-audio-btn green" id="cdcAudioFolderBtn"><i class="bi bi-folder-plus"></i> Audio ෆෝල්ඩරයම තෝරන්න</button>
-              <button type="button" class="cdc-audio-btn" id="cdcAudioFilesBtn"><i class="bi bi-file-earmark-music"></i> Audio ගොනු තෝරන්න</button>
-              <input type="file" id="cdcAudioFolderInput" webkitdirectory directory multiple style="display:none;">
-              <input type="file" id="cdcAudioFilesInput" multiple accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.aac,.flac" style="display:none;">
-            </div>
-          </div>
-          <div id="cdcUnmatchedWrap" style="display:none;" class="cdc-unmatched-box"></div>
-        </div>
-
-        <div id="cdcAudioAutoPane" style="display:none;">
-          <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.28);border-radius:14px;padding:0.9rem 1rem;margin-bottom:0.85rem;">
-            <div class="cdc-field-row" style="margin-bottom:0.65rem;">
-              <div style="grid-column:span 2;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
-                  <label class="cdc-lbl" style="margin:0;" for="cdcTtsKeysInput">Google AI Studio Gemini API Key(s) <span id="cdcTtsKeyCount" style="color:#34d399;margin-left:0.35rem;"></span></label>
-                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-                    <button type="button" class="cdc-mini-btn play" id="cdcSaveKeysBtn" title="API Keys Browser එකේ ස්ථිරව සුරකින්න"><i class="bi bi-floppy-fill"></i> සුරකින්න</button>
-                    <button type="button" class="cdc-mini-btn" id="cdcImportKeysBtn" title="ඕනෑම Browser එකකට Keys .txt ගොනුව Upload කරන්න"><i class="bi bi-upload"></i> Key Upload</button>
-                    <button type="button" class="cdc-mini-btn" id="cdcExportKeysBtn" title="Keys Backup .txt ගොනුවක් ලෙස බාගත කරන්න"><i class="bi bi-download"></i> Backup</button>
-                    <button type="button" class="cdc-mini-btn" id="cdcToggleKeysBtn"><i class="bi bi-eye"></i> පෙන්වන්න</button>
-                    <button type="button" class="cdc-mini-btn del" id="cdcClearKeysBtn"><i class="bi bi-trash"></i> මකන්න</button>
-                    <input type="file" id="cdcImportKeysInput" accept=".txt,.json,text/plain" style="display:none;">
-                  </div>
-                </div>
-                <textarea id="cdcTtsKeysInput" class="cdc-keys-ta masked" placeholder="ඔබේ Gemini API Key එක මෙහි paste කරන්න (Keys කිහිපයක් ඇත්නම් පේළි වෙන්කර දෙන්න — එකක් limit වුණොත් ඊළඟ Key එකට ස්වයංක්‍රීයව මාරු වේ. Keys ඔබේ browser එකේ පමණක් සුරැකේ)."></textarea>
-              </div>
-            </div>
-            <div class="cdc-field-row" style="margin-bottom:0.75rem;">
-              <div>
-                <label class="cdc-lbl" for="cdcTtsVoiceSelect">නිවේදන හඬ (Voice)</label>
-                <select id="cdcTtsVoiceSelect" class="cdc-select">
-                  <option value="Kore" selected>Kore — කාන්තා ප්‍රවෘත්ති නිවේදිකා (නිර්දේශිත)</option>
-                  <option value="Aoede">Aoede — කාන්තා (මෘදු ප්‍රවෘත්ති හඬ)</option>
-                  <option value="Leda">Leda — කාන්තා (පැහැදිලි නිවේදන හඬ)</option>
-                  <option value="Zephyr">Zephyr — කාන්තා (ප්‍රබෝධමත් හඬ)</option>
-                  <option value="Charon">Charon — පිරිමි (ගැඹුරු ප්‍රවෘත්ති හඬ)</option>
-                  <option value="Puck">Puck — පිරිමි (ස්වභාවික හඬ)</option>
-                </select>
-              </div>
-              <div>
-                <label class="cdc-lbl" for="cdcTtsModelSelect">Gemini TTS මොඩලය</label>
-                <select id="cdcTtsModelSelect" class="cdc-select">
-                  <option value="gemini-3.8-flash-lite-tts" selected>Gemini 3.8 Flash Lite TTS (වේගවත් ~3.7s / නිර්දේශිත)</option>
-                  <option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS (Studio Quality)</option>
-                </select>
-              </div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.65rem;">
-              <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
-                <button type="button" class="cdc-audio-btn purple" id="cdcTtsGenAllBtn"><i class="bi bi-mic-fill"></i> සියලුම වසම් සඳහා එකවර සාදන්න</button>
-                <button type="button" class="cdc-audio-btn" id="cdcTtsRegenAllBtn" style="display:none;"><i class="bi bi-arrow-repeat"></i> සියල්ලම මුල සිට නැවත සාදන්න</button>
-                <button type="button" class="cdc-audio-btn danger" id="cdcTtsStopBtn" style="display:none;"><i class="bi bi-stop-circle"></i> නවත්වන්න</button>
-              </div>
-              <span style="font-size:0.74rem;color:#cbd5e1;">එක Key එකකදී Auto-Delay + 429 Retry මගින් Limit වීම අවම කරයි. දැනටමත් සැකසූ වසම් නැවත නොසාදා ඉතිරි ඒවා පමණක් සාදයි.</span>
-            </div>
-            <div id="cdcTtsProgressWrap" style="display:none;margin-top:0.7rem;">
-              <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#e2e8f0;">
-                <span id="cdcTtsStatusText">සූදානම් වෙමින්...</span>
-                <span id="cdcTtsPctText" style="font-weight:700;color:#38bdf8;">0%</span>
-              </div>
-              <div class="cdc-tts-bar-track"><div class="cdc-tts-bar-fill" id="cdcTtsBarFill"></div></div>
-            </div>
-          </div>
-        </div>
-
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
-          <div style="font-size:0.8rem;color:#cbd5e1;font-weight:600;" id="cdcAudioSummaryText">වසම් අනුව Audio සහ Slide කාල සැකැස්ම:</div>
-          <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
-            <button type="button" class="cdc-sec-btn" id="cdcAudioLoadServerBtn" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);"><i class="bi bi-cloud-arrow-down-fill"></i> සූදානම් Audio Load කරන්න</button>
-            <button type="button" class="cdc-sec-btn" id="cdcAudioDownloadZipBtn" disabled><i class="bi bi-file-zip"></i> සියලුම Audio (.ZIP) බාගත කරන්න</button>
-            <button type="button" class="cdc-sec-btn" id="cdcAudioClearAllBtn" style="color:#fca5a5;"><i class="bi bi-x-circle"></i> සියලු Audio ඉවත් කරන්න</button>
-          </div>
-        </div>
-        <div class="cdc-table-wrap" style="max-height:310px;">
-          <table class="cdc-tbl">
-            <thead>
-              <tr>
-                <th style="width:34px;">#</th>
-                <th style="width:210px;">වසම (වැඩසටහන්)</th>
-                <th style="width:205px;">Voiceover Audio තත්ත්වය</th>
-                <th style="min-width:210px;">Slide කාලයන් (Exact Sync තත්.)</th>
-                <th style="width:155px;">ක්‍රියා</th>
-              </tr>
-            </thead>
-            <tbody id="cdcAudioMapTbody"></tbody>
-          </table>
-        </div>
-        <input type="file" id="cdcAudioSingleInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.aac,.flac" style="display:none;">
-      </div>
-
-      <div class="cdc-action-bar">
-        <div>
-          <div style="font-weight:700;color:#f8fafc;font-size:0.92rem;" id="cdcSummaryLine">වැඩසටහන් තෝරා Generate click කරන්න</div>
-          <div style="font-size:0.78rem;color:#94a3b8;margin-top:0.15rem;">පහත වගුවෙන් අවශ්‍ය නම් ඕනෑම වැඩසටහනක Subheading / News Line වෙනස් කර හෝ ඉවත් කර Generate කළ හැක.</div>
-        </div>
-        <div class="cdc-action-btns">
-          <button type="button" class="cdc-script-btn" id="cdcGenerateScriptBtn">
-            <i class="bi bi-mic-fill"></i>
-            <span>News Script සාදන්න (DOCX)</span>
-          </button>
-          <button type="button" class="cdc-gen-btn" id="cdcGeneratePptxBtn">
-            <i class="bi bi-file-earmark-slides-fill"></i>
-            <span>CDC Format PPTX සාදා බාගත කරන්න</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="cdc-card">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.8rem;">
-          <h3 class="cdc-card-title" style="margin:0;"><i class="bi bi-list-check" style="color:#f59e0b;"></i> 4. ඇතුළත් වන වැඩසටහන් පෙරදසුන (Preview &amp; Quick Edit)</h3>
-          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
-            <input type="text" id="cdcSearchInput" class="cdc-input" style="width:220px;padding:0.38rem 0.65rem;font-size:0.8rem;" placeholder="වසම හෝ වැඩසටහන සොයන්න...">
-            <button type="button" class="cdc-sec-btn" id="cdcCheckAllBtn">සියල්ල තෝරන්න</button>
-            <button type="button" class="cdc-sec-btn" id="cdcUncheckAllBtn">සියල්ල ඉවත් කරන්න</button>
-          </div>
-        </div>
-        <div class="cdc-table-wrap">
-          <table class="cdc-tbl">
-            <thead>
-              <tr>
-                <th style="width:36px;">✓</th>
-                <th style="width:170px;">වසම</th>
-                <th style="width:96px;">දිනය</th>
-                <th style="width:74px;">ඡායාරූප</th>
-                <th style="min-width:200px;">Subheading (20pt)</th>
-                <th style="min-width:260px;">පහළ News Line (18pt)</th>
-              </tr>
-            </thead>
-            <tbody id="cdcPreviewTbody"></tbody>
-          </table>
-        </div>
-      </div>
-    `;
-
-    // Insert right after the last .tab-view so footer stays at bottom
-    const allViews = document.querySelectorAll(".tab-view");
-    const lastView = allViews[allViews.length - 1];
-    lastView.insertAdjacentElement("afterend", section);
-
-    bindViewEvents(section);
-    return true;
-  }
-
-  function injectSidebarButton() {
-    if (document.querySelector(`.nav-tab-btn[data-tab="${TAB_ID}"]`)) return true;
-    const reportsBtn = document.querySelector('.nav-tab-btn[data-tab="reports"]');
-    const nav = reportsBtn ? reportsBtn.parentElement : document.querySelector(".sidebar-nav");
-    if (!nav) return false;
-
-    const btn = document.createElement("button");
-    btn.className = "nav-tab-btn admin-only";
-    btn.setAttribute("data-tab", TAB_ID);
-    btn.id = "navBtnCdcPptx";
-    btn.innerHTML = `
-      <span class="nav-icon-badge" style="background:linear-gradient(135deg,rgba(245,158,11,0.28),rgba(234,88,12,0.22));color:#fbbf24;"><i class="bi bi-easel2-fill"></i></span>
-      <span>CDC ප්‍රවෘත්ති PPTX</span>
-    `;
-    nav.appendChild(btn);
-
-    btn.addEventListener("click", () => {
-      openCdcTab();
-    });
-    return true;
-  }
-
-  function openCdcTab() {
-    if (window.pssApp && window.pssApp.tabTitles) {
-      window.pssApp.tabTitles[TAB_ID] = TAB_TITLE;
-      if (typeof window.pssApp.switchTab === "function") {
-        window.pssApp.switchTab(TAB_ID);
-      }
-    } else {
-      document.querySelectorAll(".nav-tab-btn").forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === TAB_ID));
-      document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${TAB_ID}`));
-      const t = document.getElementById("currentViewTitle");
-      if (t) t.textContent = TAB_TITLE;
-    }
-    // Close mobile sidebar if open
-    document.querySelector(".app-sidebar")?.classList.remove("open");
-    document.querySelector(".sidebar-backdrop")?.classList.remove("active");
-    refreshTabUI();
-  }
-
-  function populateMonthPillsAndDivisions() {
-    const acts = getActivities();
-    const monthCounts = {};
-    const divCounts = {};
-    let minDate = "", maxDate = "";
-
-    acts.forEach((a) => {
-      const d = String(a.date || a.activityDate || "").trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
-        if (!minDate || d < minDate) minDate = d;
-        if (!maxDate || d > maxDate) maxDate = d;
-        const ym = d.slice(0, 7);
-        monthCounts[ym] = (monthCounts[ym] || 0) + 1;
-      }
-      const gn = String(a.gnNameSi || a.gnDivision || "").trim();
-      if (gn) divCounts[gn] = (divCounts[gn] || 0) + 1;
-    });
-
-    const sortedMonths = Object.keys(monthCounts).sort().reverse();
-    if (state.selectedMonths.size === 0 && sortedMonths.length > 0) {
-      state.selectedMonths.add(sortedMonths[0]); // Default to latest month
-    }
-    if (!state.startDate && maxDate) {
-      state.startDate = maxDate.slice(0, 7) + "-01";
-      state.endDate = maxDate;
-    }
-
-    const startInp = document.getElementById("cdcStartDate");
-    const endInp = document.getElementById("cdcEndDate");
-    if (startInp && !startInp.value && state.startDate) startInp.value = state.startDate;
-    if (endInp && !endInp.value && state.endDate) endInp.value = state.endDate;
-
-    const monthGrid = document.getElementById("cdcMonthGrid");
-    if (monthGrid) {
-      monthGrid.innerHTML = sortedMonths
-        .map((ym) => {
-          const sel = state.selectedMonths.has(ym) ? " selected" : "";
-          return `<button type="button" class="cdc-month-pill${sel}" data-ym="${ym}"><span>${formatMonthSi(ym)}</span><span class="cnt">${monthCounts[ym]}</span></button>`;
-        })
-        .join("");
-
-      monthGrid.querySelectorAll(".cdc-month-pill").forEach((pill) => {
-        pill.addEventListener("click", () => {
-          const ym = pill.getAttribute("data-ym");
-          if (state.selectedMonths.has(ym)) {
-            if (state.selectedMonths.size > 1) state.selectedMonths.delete(ym);
-          } else {
-            state.selectedMonths.add(ym);
-          }
-          state.fileName = "";
-          refreshTabUI();
-        });
-      });
-    }
-
-    const divSel = document.getElementById("cdcDivisionSelect");
-    if (divSel) {
-      const sortedDivs = Object.keys(divCounts).sort((a, b) => resolveDivision4u(a).sort.localeCompare(resolveDivision4u(b).sort));
-      const cur = state.selectedDivision;
-      divSel.innerHTML =
-        `<option value="__ALL__">සියලුම වසම් (${sortedDivs.length})</option>` +
-        sortedDivs.map((gn) => `<option value="${escapeXml(gn)}">${escapeXml(gn)} (${divCounts[gn]})</option>`).join("");
-      divSel.value = sortedDivs.includes(cur) ? cur : "__ALL__";
-    }
-  }
-
-  function refreshTabUI() {
-    populateMonthPillsAndDivisions();
-    const allMatched = getFilteredActivities(true);
-    const activeMatched = getFilteredActivities(false, true);
-
-    const divSet = new Set();
-    let totalPhotos = 0;
-    activeMatched.forEach((a) => {
-      divSet.add(String(a.gnNameSi || a.gnDivision || "").trim());
-      const pArr = Array.isArray(a.photos) ? a.photos : [];
-      totalPhotos += Math.min(state.maxPhotosPerSlide, pArr.length);
-    });
-
-    const divGroups = buildNewsScriptItems(activeMatched);
-    const aui = getAudioUI();
-    const audioReadyCount = aui ? divGroups.filter((g) => Boolean(aui.getDivisionAudio(g))).length : 0;
-    const totalSlides =
-      activeMatched.length +
-      (state.includeDivTitles ? divGroups.length : 0) +
-      (state.includeIntroBlackSlide && activeMatched.length > 0 ? 1 : 0);
-
-    const setTxt = (id, v) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = String(v);
-    };
-    setTxt("cdcKpiDivs", divGroups.length);
-    setTxt("cdcKpiProgs", activeMatched.length);
-    setTxt("cdcKpiPhotos", totalPhotos);
-    setTxt("cdcKpiSlides", totalSlides);
-    setTxt("cdcKpiAudio", `${audioReadyCount}/${divGroups.length}`);
-    if (aui) {
-      aui.renderAudioMappingTable(divGroups);
-      if (typeof aui.maybeAutoLoadServerAudios === "function") aui.maybeAutoLoadServerAudios(divGroups);
-    }
-
-    const fnInput = document.getElementById("cdcFileNameInput");
-    if (fnInput && !state.fileName) {
-      fnInput.value = computeSuggestedFileName();
-    }
-
-    const summaryEl = document.getElementById("cdcSummaryLine");
-    if (summaryEl) {
-      if (activeMatched.length === 0) {
-        summaryEl.textContent = "තෝරාගත් කාල සීමාවට වැඩසටහන් හමු නොවීය — වෙනත් කාල සීමාවක් තෝරන්න.";
-      } else {
-        summaryEl.textContent = `වසම් ${divGroups.length} ක වැඩසටහන් ${activeMatched.length} ක් (සමස්ත Slides ${totalSlides} ක්${audioReadyCount > 0 ? ` • 🎙️ Sync Voiceover ${audioReadyCount}/${divGroups.length}` : ""}) සෑදීමට සූදානම්.`;
-      }
-    }
-
-    const genBtn = document.getElementById("cdcGeneratePptxBtn");
-    if (genBtn) genBtn.disabled = activeMatched.length === 0 || state.isGenerating;
-    const scriptBtn = document.getElementById("cdcGenerateScriptBtn");
-    if (scriptBtn) scriptBtn.disabled = activeMatched.length === 0;
-
-    const tbody = document.getElementById("cdcPreviewTbody");
-    if (!tbody) return;
-
-    if (allMatched.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:#94a3b8;">තෝරාගත් කාල සීමාවට වැඩසටහන් කිසිවක් නොමැත.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = allMatched
-      .map((act) => {
-        const isExcl = state.excludedIds.has(act.id);
-        const defaults = cleanProgramTitleAndNews(act);
-        const edit = state.edits[act.id] || defaults;
-        const pCount = Array.isArray(act.photos) ? act.photos.length : 0;
-        const gn = String(act.gnNameSi || act.gnDivision || "");
-        const dStr = String(act.date || act.activityDate || "");
-        return `
-          <tr class="${isExcl ? "excluded" : ""}" data-act-id="${escapeXml(act.id)}">
-            <td><input type="checkbox" class="cdc-row-chk" data-id="${escapeXml(act.id)}" ${isExcl ? "" : "checked"}></td>
-            <td><div style="font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${escapeXml(gn)}</span>${act.aiPolished ? '<span style="font-size:0.62rem;padding:0.08rem 0.35rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;" title="AI මගින් පිරිසිදු කළ වැඩසටහනකි">AI</span>' : ""}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
-            <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeXml(dStr)}</td>
-            <td><span class="cdc-photo-badge ${pCount === 0 ? "zero" : ""}"><i class="bi bi-images"></i> ${pCount}</span></td>
-            <td><input type="text" class="cdc-inline-edit cdc-edit-sub" data-id="${escapeXml(act.id)}" value="${escapeXml(edit.subheading)}"></td>
-            <td><input type="text" class="cdc-inline-edit cdc-edit-news" data-id="${escapeXml(act.id)}" value="${escapeXml(edit.newsline)}"></td>
-          </tr>
-        `;
-      })
-      .join("");
-
-    tbody.querySelectorAll(".cdc-row-chk").forEach((chk) => {
-      chk.addEventListener("change", () => {
-        const id = chk.getAttribute("data-id");
-        if (chk.checked) state.excludedIds.delete(id);
-        else state.excludedIds.add(id);
-        refreshTabUI();
-      });
-    });
-
-    tbody.querySelectorAll(".cdc-edit-sub").forEach((inp) => {
-      inp.addEventListener("input", () => {
-        const id = inp.getAttribute("data-id");
-        const act = allMatched.find((a) => a.id === id);
-        if (!state.edits[id]) state.edits[id] = cleanProgramTitleAndNews(act || {});
-        state.edits[id].subheading = inp.value;
-      });
-    });
-
-    tbody.querySelectorAll(".cdc-edit-news").forEach((inp) => {
-      inp.addEventListener("input", () => {
-        const id = inp.getAttribute("data-id");
-        const act = allMatched.find((a) => a.id === id);
-        if (!state.edits[id]) state.edits[id] = cleanProgramTitleAndNews(act || {});
-        state.edits[id].newsline = inp.value;
-      });
-    });
-  }
-
-  function bindViewEvents(sec) {
-    const modeMonth = sec.querySelector("#cdcModeMonthBtn");
-    const modeRange = sec.querySelector("#cdcModeRangeBtn");
-    const mWrap = sec.querySelector("#cdcMonthPickerWrap");
-    const rWrap = sec.querySelector("#cdcRangePickerWrap");
-
-    modeMonth.addEventListener("click", () => {
-      state.mode = "month";
-      state.fileName = "";
-      modeMonth.classList.add("active");
-      modeRange.classList.remove("active");
-      mWrap.style.display = "";
-      rWrap.style.display = "none";
-      refreshTabUI();
-    });
-
-    modeRange.addEventListener("click", () => {
-      state.mode = "range";
-      const _ms = Array.from(state.selectedMonths).sort();
-      if (_ms.length) {
-        state.startDate = _ms[0] + "-01";
-        const _p = _ms[_ms.length - 1].split("-").map(Number);
-        const _last = new Date(_p[0], _p[1], 0).getDate();
-        state.endDate = _ms[_ms.length - 1] + "-" + String(_last).padStart(2, "0");
-        const _si = document.getElementById("cdcStartDate");
-        const _ei = document.getElementById("cdcEndDate");
-        if (_si) _si.value = state.startDate;
-        if (_ei) _ei.value = state.endDate;
-      }
-      state.fileName = "";
-      modeRange.classList.add("active");
-      modeMonth.classList.remove("active");
-      mWrap.style.display = "none";
-      rWrap.style.display = "";
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcSelectLatestMonthBtn").addEventListener("click", () => {
-      const pills = Array.from(sec.querySelectorAll(".cdc-month-pill"));
-      state.selectedMonths.clear();
-      if (pills.length > 0) state.selectedMonths.add(pills[0].getAttribute("data-ym"));
-      state.fileName = "";
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcSelectAllMonthsBtn").addEventListener("click", () => {
-      state.selectedMonths.clear();
-      sec.querySelectorAll(".cdc-month-pill").forEach((p) => state.selectedMonths.add(p.getAttribute("data-ym")));
-      state.fileName = "";
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcStartDate").addEventListener("change", (e) => {
-      state.startDate = e.target.value;
-      state.fileName = "";
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcEndDate").addEventListener("change", (e) => {
-      state.endDate = e.target.value;
-      state.fileName = "";
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcDivisionSelect").addEventListener("change", (e) => {
-      state.selectedDivision = e.target.value;
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcSortSelect").addEventListener("change", (e) => {
-      state.sortBy = e.target.value;
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcDurationInput").addEventListener("change", (e) => {
-      const v = parseFloat(e.target.value);
-      state.slideDurationSec = Number.isFinite(v) && v >= 3 && v <= 25 ? v : 8;
-    });
-
-    sec.querySelector("#cdcFileNameInput").addEventListener("input", (e) => {
-      state.fileName = e.target.value.trim();
-    });
-
-    sec.querySelector("#cdcIncludeDivTitles").addEventListener("change", (e) => {
-      state.includeDivTitles = e.target.checked;
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcSearchInput").addEventListener("input", (e) => {
-      state.searchText = e.target.value;
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcCheckAllBtn").addEventListener("click", () => {
-      getFilteredActivities(true).forEach((a) => state.excludedIds.delete(a.id));
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcUncheckAllBtn").addEventListener("click", () => {
-      getFilteredActivities(true).forEach((a) => state.excludedIds.add(a.id));
-      refreshTabUI();
-    });
-
-    sec.querySelector("#cdcGeneratePptxBtn").addEventListener("click", () => {
-      generateCdcPptx();
-    });
-    sec.querySelector("#cdcGenerateScriptBtn").addEventListener("click", () => {
-      openNewsScriptModal();
-    });
-    const aui = getAudioUI();
-    if (aui) aui.bindAudioEvents(sec);
-  }
-
-  async function generateCdcPptx() {
-    if (state.isGenerating) return;
-    const activities = getFilteredActivities(false);
-    if (!activities.length) return;
-
-    state.isGenerating = true;
-    state.cancelRequested = false;
-    injectProgressModal();
-    const modal = document.getElementById("cdcPptxProgressModal");
-    modal.classList.add("open");
-    setProgress(2, "CDC Template ගොනුව පූරණය කරමින්...", "assets/cdc-pptx-template.pptx");
-
-    try {
-      const JSZip = await loadJSZip();
-      const tplBuf = await loadTemplateBuffer();
-      const tplZip = await JSZip.loadAsync(tplBuf);
-
-      const tplTitleXml = await tplZip.file("ppt/slides/slide1.xml").async("string");
-      const tplTitleRels = await tplZip.file("ppt/slides/_rels/slide1.xml.rels").async("string");
-      const tplProgXml = await tplZip.file("ppt/slides/slide2.xml").async("string");
-      const tplProgRels = await tplZip.file("ppt/slides/_rels/slide2.xml.rels").async("string");
-      const origPresXml = await tplZip.file("ppt/presentation.xml").async("string");
-      const origPresRels = await tplZip.file("ppt/_rels/presentation.xml.rels").async("string");
-      const origContentTypes = await tplZip.file("[Content_Types].xml").async("string");
-
-      const AudioEngine = window.CDCPptxAudio;
-      const aui = getAudioUI();
-      const useIntroBlack = Boolean(state.includeIntroBlackSlide && AudioEngine);
-      const useSwoosh = Boolean(state.includeDivTitles && state.includeTitleSwoosh && AudioEngine);
-
-      // Build clean output zip copying all shared non-slide files from template
-      const outZip = new JSZip();
-      const copyTasks = [];
-      tplZip.forEach((relPath, entry) => {
-        if (entry.dir) return;
-        if (relPath.startsWith("ppt/slides/")) return;
-        if (relPath === "ppt/media/image6.jpg") return;
-        if (!useIntroBlack && relPath === "ppt/media/cdc_bg_music.mp3") return;
-        if (!useSwoosh && relPath === "ppt/media/cdc_title_swoosh.mp3") return;
-        if (relPath === "ppt/presentation.xml" || relPath === "ppt/_rels/presentation.xml.rels" || relPath === "[Content_Types].xml" || relPath === "docProps/app.xml") return;
-        copyTasks.push(entry.async("uint8array").then((bytes) => outZip.file(relPath, bytes)));
-      });
-      await Promise.all(copyTasks);
-
-      // Unified division grouping (exact same order as News Script & Audio Mapping Table!)
-      const groups = buildNewsScriptItems(activities);
-
-      let slideNum = 0;
-      let doneProgs = 0;
-      const totalProgs = activities.length;
-
-      // 0. Optional Slide 1: Pure Black Opening Slide + Full-Presentation Background Music (NO video slide!)
-      if (useIntroBlack) {
-        slideNum++;
-        outZip.file(`ppt/slides/slide${slideNum}.xml`, AudioEngine.buildIntroBlackSlideXml());
-        outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, AudioEngine.buildIntroBlackSlideRels());
-      }
-
-      for (const grp of groups) {
-        if (state.cancelRequested) throw new Error("__CANCELLED__");
-
-        // 1. Optional Division Title Slide (+ optional Woosh sound!)
-        if (state.includeDivTitles) {
-          slideNum++;
-          let sXml = tplTitleXml
-            .replace("{{DIV_TITLE_L1}}", escapeXml(grp.info.l1))
-            .replace("{{DIV_TITLE_L2}}", escapeXml(grp.info.l2));
-          let sRels = tplTitleRels;
-          if (useSwoosh) {
-            const injected = AudioEngine.injectTitleSwooshXml(sXml, sRels);
-            sXml = injected.xml;
-            sRels = injected.rels;
-          }
-          outZip.file(`ppt/slides/slide${slideNum}.xml`, sXml);
-          outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, sRels);
-        }
-
-        // Lookup attached / auto-generated division voiceover audio & exact synced per-slide timings
-        const divAudio = aui ? aui.getDivisionAudio(grp) : null;
-        if (divAudio && aui) aui.ensureSlideDurationsMatchCount(divAudio, grp);
-
-        // 2. Program Slides
-        for (let pIdx = 0; pIdx < grp.items.length; pIdx++) {
-          const act = grp.items[pIdx];
-          const durSec = (divAudio && Array.isArray(divAudio.slideDurations) && divAudio.slideDurations[pIdx])
-            ? divAudio.slideDurations[pIdx]
-            : (state.slideDurationSec || 8);
-          const durMs = Math.round(durSec * 1000);
-          const crawlStartX = (CRAWL_END_X + CRAWL_SPEED * durSec).toFixed(5);
-          if (state.cancelRequested) throw new Error("__CANCELLED__");
-          slideNum++;
-          doneProgs++;
-
-          const pct = 8 + (doneProgs / totalProgs) * 82;
-          setProgress(
-            pct,
-            `Slide ${slideNum} සකසමින් (${doneProgs}/${totalProgs}) — ${grp.gn}`,
-            `${act.date || ""} • ඡායාරූප බාගත කර crop කරමින්...`
-          );
-
-          const defaults = cleanProgramTitleAndNews(act);
-          const textData = state.edits[act.id] || defaults;
-          const dateStr = String(act.date || act.activityDate || "").trim();
-
-          // Fetch real photos (strictly NO AI images!)
-          const rawPhotos = (Array.isArray(act.photos) ? act.photos : []).slice(0, state.maxPhotosPerSlide);
-          const fetchedBlobs = [];
-          if (rawPhotos.length > 0) {
-            const blobs = await Promise.all(rawPhotos.map((p) => fetchPhotoBlob(p)));
-            blobs.forEach((b) => {
-              if (b) fetchedBlobs.push(b);
-            });
-          }
-
-          // Compute exact collage slots inside TV Frame bounds
-          const picXmlParts = [];
-          const extraRels = [];
-          const nImgs = fetchedBlobs.length;
-
-          if (nImgs === 0) {
-            const xEmu = Math.round(COLLAGE_LEFT_PT * EMU_PER_PT);
-            const yEmu = Math.round(COLLAGE_TOP_PT * EMU_PER_PT);
-            const cxEmu = Math.round(COLLAGE_W_PT * EMU_PER_PT);
-            const cyEmu = Math.round(COLLAGE_H_PT * EMU_PER_PT);
-            picXmlParts.push(
-              `<p:sp><p:nvSpPr><p:cNvPr id="1001" name="CDCEmptyFrame"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
-              `<p:spPr><a:xfrm><a:off x="${xEmu}" y="${yEmu}"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>` +
-              `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
-              `<a:solidFill><a:srgbClr val="0F172A"/></a:solidFill>` +
-              `<a:ln w="${BORDER_EMU}"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></p:spPr></p:sp>`
-            );
-          } else if (nImgs === 1) {
-            // Single real photo: keep natural upright look without distorting or duplicating
-            const testCrop = await cropBlobToSlotJpeg(fetchedBlobs[0], COLLAGE_W_PT, COLLAGE_H_PT);
-            let slotW = COLLAGE_W_PT;
-            let slotLeft = COLLAGE_LEFT_PT;
-            let finalBytes = testCrop.bytes;
-            if (testCrop.natRatio < 1.25) {
-              // Portrait or near-square single photo -> center nicely inside TV frame
-              slotW = Math.min(COLLAGE_W_PT, Math.max(300, Math.round(COLLAGE_H_PT * Math.max(0.95, testCrop.natRatio))));
-              slotLeft = COLLAGE_LEFT_PT + (COLLAGE_W_PT - slotW) / 2;
-              const recrop = await cropBlobToSlotJpeg(fetchedBlobs[0], slotW, COLLAGE_H_PT);
-              finalBytes = recrop.bytes;
-            }
-            const mName = `cdc_s${slideNum}_p1.jpg`;
-            outZip.file(`ppt/media/${mName}`, finalBytes);
-            const rId = "rId21";
-            extraRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mName}"/>`);
-            picXmlParts.push(
-              buildPicXml(
-                1001,
-                rId,
-                Math.round(slotLeft * EMU_PER_PT),
-                Math.round(COLLAGE_TOP_PT * EMU_PER_PT),
-                Math.round(slotW * EMU_PER_PT),
-                Math.round(COLLAGE_H_PT * EMU_PER_PT),
-                1
-              )
-            );
-          } else if (nImgs > 1) {
-            const slotW = COLLAGE_W_PT / nImgs;
-            for (let i = 0; i < nImgs; i++) {
-              const slotLeft = COLLAGE_LEFT_PT + i * slotW;
-              const cropped = await cropBlobToSlotJpeg(fetchedBlobs[i], slotW, COLLAGE_H_PT);
-              const mName = `cdc_s${slideNum}_p${i + 1}.jpg`;
-              outZip.file(`ppt/media/${mName}`, cropped.bytes);
-              const rId = `rId${21 + i}`;
-              extraRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mName}"/>`);
-              picXmlParts.push(
-                buildPicXml(
-                  1001 + i,
-                  rId,
-                  Math.round(slotLeft * EMU_PER_PT),
-                  Math.round(COLLAGE_TOP_PT * EMU_PER_PT),
-                  Math.round(slotW * EMU_PER_PT),
-                  Math.round(COLLAGE_H_PT * EMU_PER_PT),
-                  i + 1
-                )
-              );
-            }
-          }
-
-          // Fit Subheading strictly inside red Parallelogram 10 (keeps 20pt; only scales down if genuinely too long)
-          const fittedSub = fitSubheadingToRedBar(textData.subheading);
-          // Fit News Line strictly inside bottom white strip at 18pt so it NEVER overflows
-          const fittedNews = fitNewsLineToWhiteBar(textData.newsline);
-          // Space-align top-left division badge inside both slanted parallelograms without clipping
-          const badgeLines = formatBadgeLines(grp.info);
-
-          // Replace placeholders in Program Slide XML
-          let pXml = tplProgXml
-            .replace("{{BADGE_L1}}", escapeXml(badgeLines.l1))
-            .replace("{{BADGE_L2}}", escapeXml(badgeLines.l2))
-            .replace("{{PROG_DATE}}", escapeXml(dateStr))
-            .replace("{{PROG_NEWSLINE}}", escapeXml(fittedNews));
-
-          // Update shape id="3" (Subheading inside red Parallelogram 10) with fitted text & exact font size
-          pXml = pXml.replace(
-            /(<p:sp><p:nvSpPr><p:cNvPr id="3" name="Content Placeholder 2"[\s\S]*?<a:rPr[^>]*\ssz=")\d+("[\s\S]*?<a:t>)\s*\{\{PROG_SUBHEADING\}\}(<\/a:t>[\s\S]*?<a:endParaRPr[^>]*\ssz=")\d+(")/,
-            `$1${fittedSub.szHundredths}$2${escapeXml(fittedSub.text)}$3${fittedSub.szHundredths}$4`
-          );
-          // Fallback token replace in case XML attributes ever differ
-          pXml = pXml.replace("{{PROG_SUBHEADING}}", escapeXml(fittedSub.text));
-
-          // Update News Line crawl animation path & duration (exact fixed end point & speed)
-          pXml = pXml.replace(
-            /(<p:animMotion[^>]*\spath=")[^"]+("[\s\S]*?<p:cTn\s+id="30"\s+dur=")\d+(")/,
-            `$1M ${crawlStartX} 0.00139 L ${CRAWL_END_X} 0.00139 $2${durMs}$3`
-          );
-
-          // Update slide transition advance time to match duration
-          pXml = pXml.replace(/advTm="\d+"/g, `advTm="${durMs}"`);
-
-          // Replace placeholder <p:pic> inside Group 32 (id="29") with real cropped collage pics
-          pXml = pXml.replace(
-            /(<p:grpSp><p:nvGrpSpPr><p:cNvPr id="29" name="Group 32"[\s\S]*?<\/p:grpSpPr>)[\s\S]*?(<\/p:grpSp>)/,
-            `$1${picXmlParts.join("")}$2`
-          );
-
-          // Build clean slide rels (remove placeholder rId7, add new real photo rels)
-          let pRels = tplProgRels.replace(/<Relationship[^>]*Id="rId7"[^>]*\/>/g, "");
-          pRels = pRels.replace("</Relationships>", `${extraRels.join("")}</Relationships>`);
-
-          // Embed division Voiceover Audio on the FIRST program slide of this division (plays across all slides of this division!)
-          if (pIdx === 0 && divAudio && divAudio.bytes && AudioEngine) {
-            const voExt = divAudio.ext || "wav";
-            const voMediaName = `cdc_vo_${String(grp.num).padStart(2, "0")}_${grp.info.key}.${voExt}`;
-            outZip.file(`ppt/media/${voMediaName}`, divAudio.bytes);
-            const injectedVo = AudioEngine.injectVoiceoverAudioXml(
-              pXml,
-              pRels,
-              voMediaName,
-              divAudio.name || voMediaName,
-              grp.items.length
-            );
-            pXml = injectedVo.xml;
-            pRels = injectedVo.rels;
-          }
-
-          outZip.file(`ppt/slides/slide${slideNum}.xml`, pXml);
-          outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, pRels);
-        }
-      }
-
-      if (state.cancelRequested) throw new Error("__CANCELLED__");
-      setProgress(93, "PowerPoint ගොනුව අසුරමින් (Packaging .PPTX)...", `සමස්ත Slides ${slideNum} ක්`);
-
-      // Update presentation.xml <p:sldIdLst>
-      const sldIdsXml = [];
-      const presSlideRels = [];
-      const ctOverrides = [];
-      for (let i = 1; i <= slideNum; i++) {
-        const sldId = 255 + i;
-        const rId = `rId${100 + i}`;
-        sldIdsXml.push(`<p:sldId id="${sldId}" r:id="${rId}"/>`);
-        presSlideRels.push(
-          `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i}.xml"/>`
-        );
-        ctOverrides.push(
-          `<Override PartName="/ppt/slides/slide${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`
-        );
-      }
-
-      const newPresXml = origPresXml.replace(/<p:sldIdLst>[\s\S]*?<\/p:sldIdLst>/, `<p:sldIdLst>${sldIdsXml.join("")}</p:sldIdLst>`);
-      let newPresRels = origPresRels.replace(/<Relationship[^>]*Type="[^"]*\/slide"[^>]*\/>/g, "");
-      newPresRels = newPresRels.replace("</Relationships>", `${presSlideRels.join("")}</Relationships>`);
-
-      let newContentTypes = origContentTypes.replace(/<Override[^>]*PartName="\/ppt\/slides\/slide\d+\.xml"[^>]*\/>/g, "");
-      newContentTypes = newContentTypes.replace("</Types>", `${ctOverrides.join("")}</Types>`);
-
-      const newAppXml =
-        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-        `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">` +
-        `<Application>Microsoft Office PowerPoint</Application>` +
-        `<Slides>${slideNum}</Slides>` +
-        `</Properties>`;
-
-      outZip.file("ppt/presentation.xml", newPresXml);
-      outZip.file("ppt/_rels/presentation.xml.rels", newPresRels);
-      outZip.file("[Content_Types].xml", newContentTypes);
-      outZip.file("docProps/app.xml", newAppXml);
-
-      const blob = await outZip.generateAsync(
-        {
-          type: "blob",
-          mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-          compression: "DEFLATE",
-          compressionOptions: { level: 6 }
-        },
-        (meta) => {
-          setProgress(93 + (meta.percent || 0) * 0.06, "PowerPoint ගොනුව අසුරමින්...", `${Math.round(meta.percent || 0)}%`);
-        }
-      );
-
-      setProgress(100, "සාර්ථකයි! ගොනුව බාගත වෙමින් පවතී...", `Slides ${slideNum} ක් සාර්ථකව සැකසුණා.`);
-
-      let fname = (state.fileName || computeSuggestedFileName()).trim();
-      if (!fname.toLowerCase().endsWith(".pptx")) fname += ".pptx";
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fname;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 2000);
-
-      setTimeout(() => {
-        modal.classList.remove("open");
-      }, 1100);
-    } catch (err) {
-      if (err && err.message === "__CANCELLED__") {
-        modal.classList.remove("open");
-      } else {
-        console.error("[CDC PPTX Tab] Error:", err);
-        setProgress(0, "දෝෂයක් ඇතිවිය: " + (err ? err.message : "Unknown error"), "නැවත උත්සාහ කරන්න.");
-        setTimeout(() => modal.classList.remove("open"), 3200);
-      }
-    } finally {
-      state.isGenerating = false;
-      const genBtn = document.getElementById("cdcGeneratePptxBtn");
-      if (genBtn) genBtn.disabled = false;
-    }
-  }
-
-  function init() {
-    injectStyles();
-    const okBtn = injectSidebarButton();
-    const okView = renderViewShell();
-    if (!okBtn || !okView) return;
-
-    if (window.pssApp && window.pssApp.tabTitles) {
-      window.pssApp.tabTitles[TAB_ID] = TAB_TITLE;
-    }
-
-    refreshTabUI();
-
-    // If page loaded directly with #cdc-pptx hash
-    if (window.location.hash === `#${TAB_ID}`) {
-      setTimeout(openCdcTab, 300);
-    }
-  }
-
-  // Wait cleanly for dashboard DOM & pssApp to initialize without modifying app.js
-  function boot() {
-    init();
-    setTimeout(init, 600);
-    setTimeout(() => {
-      if (window.pssApp && window.pssApp.tabTitles) {
-        window.pssApp.tabTitles[TAB_ID] = TAB_TITLE;
-      }
-      refreshTabUI();
-    }, 1500);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
-})();
+/**
+
+ * CDC Akmeemana — Standard Format PPTX Generator Tab (Standalone Add-on)
+
+ * Zero changes to existing dashboard tabs or scripts.
+
+ * Injects one sidebar tab ("CDC ප්‍රවෘත්ති PPTX") and generates authentic CDC format .pptx
+
+ * directly from window.PSS_DATA + assets/cdc-pptx-template.pptx (100% client-side).
+
+ */
+
+(function () {
+
+  "use strict";
+
+
+
+  if (window.__CDC_PPTX_TAB_LOADED__) return;
+
+  const IS_ADMIN = new URLSearchParams(window.location.search).get("admin") === "1";
+
+  if (!IS_ADMIN) return;
+
+  window.__CDC_PPTX_TAB_LOADED__ = true;
+
+
+
+  const TAB_ID = "cdc-pptx";
+
+  const TAB_TITLE = "CDC ප්‍රවෘත්ති PPTX";
+
+  const TEMPLATE_URL = "assets/cdc-pptx-template.pptx";
+
+  const JSZIP_CDNS = [
+
+    "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
+
+    "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
+
+  ];
+
+
+
+  // Exact CDC constants matching CDC October 2026.pptx & design rules
+
+  const COLLAGE_LEFT_PT = 22.2;
+
+  const COLLAGE_TOP_PT = 102.5;
+
+  const COLLAGE_W_PT = 915.6;
+
+  const COLLAGE_H_PT = 265.0;
+
+  const EMU_PER_PT = 12700;
+
+  const BORDER_EMU = 28575; // 2.25pt white border
+
+  const CRAWL_SPEED = 0.0261714; // exact CDC crawl units/sec
+
+  const CRAWL_END_X = 0.02631; // fixed end X
+
+
+
+  // 100% verified 4u-Ananda legacy Sinhala mappings for all 63 Akmeemana GN divisions
+
+  const DIV_63_LIST = [
+
+    { key: "109_main", sort: "109_00", match: ["109 ඉහළගොඩ බටහිර", "109 ඉහලගොඩ බටහිර"], l1: "109", l2: "by,f.dv ngysr" },
+
+    { key: "109_a", sort: "109_01", match: ["109/ ඒ ඉහළගොඩ නැගෙනහිර", "109/ඒ ඉහළගොඩ නැගෙනහිර", "109/ඒ ඉහලගොඩ නැගෙනහිර"], l1: "109 tA", l2: "by,f.dv kef.kysr" },
+
+    { key: "109_b", sort: "109_02", match: ["109/බී ඉහළගොඩ දකුණ", "109/බී ඉහලගොඩ දකුණ"], l1: "109 î", l2: "by,f.dv ol=K" },
+
+    { key: "109_c", sort: "109_03", match: ["109 බදුන්ගොඩ", "109/සී බදුන්ගොඩ"], l1: "109 iS", l2: "nÿkaf.dv" },
+
+    { key: "109_d", sort: "109_04", match: ["109 /ඩී අමල්ගම", "109/ඩී අමල්ගම"], l1: "109 ã", l2: "wu,a.u" },
+
+    { key: "109_e", sort: "109_05", match: ["109 /ඊ අඹගහවිල", "109/ඊ අඹගහවිල"], l1: "109 B", l2: "wU.yú," },
+
+    { key: "109_f", sort: "109_06", match: ["109/ එෆ් ඉහළගොඩ ජනපදය", "109/එෆ් ඉහළගොඩ ජනපදය", "109/ඒෆ් ඉහළගොඩ ජනපදය"], l1: "109 t*a", l2: "by,f.dv ckmoh" },
+
+    { key: "109_g", sort: "109_07", match: ["109/ ජී ඇටඹගස්මුල්ල", "109/ජී ඇටඹගස්මුල්ල"], l1: "109 Ô", l2: "wegU.iauq,a," },
+
+    { key: "109_h", sort: "109_08", match: ["109/ඒච් බදුන්ගොඩ ජනපදය", "109/ එච් බදුන්ගොඩ ජනපදය"], l1: "109 tAÉ", l2: "nÿkaf.dv ckmoh" },
+
+
+
+    { key: "110_main", sort: "110_00", match: ["110 අංකොක්කාවල"], l1: "110", l2: "wxfldlaldj," },
+
+    { key: "110_a", sort: "110_01", match: ["110 /ඒ පින්නදූව", "110/ඒ පින්නදූව"], l1: "110 tA", l2: "mskak¥j" },
+
+    { key: "110_b", sort: "110_02", match: ["110/ බී වැලිකැටිය", "110/බී වැලිකැටිය"], l1: "110 î", l2: "je,sleáh" },
+
+    { key: "110_c", sort: "110_03", match: ["110/ සී පින්නදූව ජනපදය", "110/සී පින්නදූව ජනපදය"], l1: "110 iS", l2: "mskak¥j ckmoh" },
+
+
+
+    { key: "112_main", sort: "112_00", match: ["112 මානවිල"], l1: "112", l2: "udkú," },
+
+    { key: "112_a", sort: "112_01", match: ["112 වලහන්දූව", "112/ඒ වලහන්දූව"], l1: "112 tA", l2: "j,yka¥j" },
+
+    { key: "112_b", sort: "112_02", match: ["112 යග්ගහ", "112/බී යග්ගහ"], l1: "112 î", l2: "h.a.y" },
+
+    { key: "112_c", sort: "112_03", match: ["112/සී කිරින්දගොඩ", "112/සී කිරින්ඳගොඩ"], l1: "112 iS", l2: "lsßkaof.dv" },
+
+
+
+    { key: "113_main", sort: "113_00", match: ["113 බටදූව"], l1: "113", l2: "ng¥j" },
+
+    { key: "113_a", sort: "113_01", match: ["113/ ඒ බටදූව බටහිර", "113/ඒ බටදූව බටහිර"], l1: "113 tA", l2: "ng¥j ngysr" },
+
+    { key: "113_b", sort: "113_02", match: ["113/බී නුගදූව"], l1: "113 î", l2: "kq.¥j" },
+
+    { key: "113_c", sort: "113_03", match: ["113 /සී ආනන්ගොඩ", "113/සී ආනන්ගොඩ"], l1: "113 iS", l2: "wdkkaf.dv" },
+
+
+
+    { key: "118_main", sort: "118_00", match: ["118 ගනේගොඩ"], l1: "118", l2: ".fkaf.dv" },
+
+    { key: "118_a", sort: "118_01", match: ["118 /ඒ තල්ගස්යාය", "118/ඒ තල්ගස්යාය"], l1: "118 tA", l2: ";,a.iahdh" },
+
+    { key: "118_b", sort: "118_02", match: ["118/බී නියාගම"], l1: "118 î", l2: "kshd.u" },
+
+    { key: "118_c", sort: "118_03", match: ["118 /සී අක්මීමන", "118/සී අක්මීමන"], l1: "118 iS", l2: "wlaóuk" },
+
+    { key: "118_d", sort: "118_04", match: ["118/ ඩී ගනේගොඩ බටහිර", "118/ඩී ගනේගොඩ බටහිර"], l1: "118 ã", l2: ".fkaf.dv ngysr" },
+
+
+
+    { key: "130_a", sort: "130_01", match: ["130 ඒ/ ඇත්තිලිගොඩ උතුර", "130/ඒ ඇත්තිලිගොඩ උතුර"], l1: "130 tA", l2: "we;a;s,sf.dv W;=r" },
+
+    { key: "130_b", sort: "130_02", match: ["130 හාලිවල", "130/බී හාලිවල"], l1: "130 î", l2: "yd,sj," },
+
+    { key: "130_c", sort: "130_03", match: ["130/ සී හිනිදුම්ගොඩ", "130/සී හිනිදුම්ගොඩ"], l1: "130 iS", l2: "ysksÿïf.dv" },
+
+    { key: "130_d", sort: "130_04", match: ["130 /ඩී ජම්බුකැටිය", "130/ඩී ජම්බුකැටිය"], l1: "130 ã", l2: "cïnqleáh" },
+
+    { key: "130_e", sort: "130_05", match: ["130/ ඊ අම්බලන්වත්ත", "130/ඊ අම්බලන්වත්ත"], l1: "130 B", l2: "wïn,kaj;a;" },
+
+    { key: "130_f", sort: "130_06", match: ["130 කැරැන්විල ජනපදය", "130/එෆ් කැරැන්විල ජනපදය"], l1: "130 t*a", l2: "le/kaú, ckmoh" },
+
+
+
+    { key: "133_main", sort: "133_00", match: ["133 මැටරඹ"], l1: "133", l2: "uegrU" },
+
+    { key: "133_a", sort: "133_01", match: ["133/ ඒ තල්පෙ උතුර", "133/ඒ තල්පෙ උතුර", "133/ඒ තල්පේ උතුර"], l1: "133 tA", l2: ";,afm W;=r" },
+
+    { key: "133_b", sort: "133_02", match: ["133/ බී යටගම", "133/බී යටගම"], l1: "133 î", l2: "hg.u" },
+
+    { key: "133_c", sort: "133_03", match: ["133/සී නාගහවත්ත"], l1: "133 iS", l2: "kd.yj;a;" },
+
+    { key: "133_d", sort: "133_04", match: ["133 /ඩී රත්කිඳගොඩ", "133/ඩී රත්කිඳගොඩ", "133/ඩී රත්කිදගොඩ"], l1: "133 ã", l2: "r;als|f.dv" },
+
+    { key: "133_e", sort: "133_05", match: ["133 /ඊ තල්පෙගොඩ", "133/ඊ තල්පෙගොඩ", "133/ඊ තල්පේගොඩ"], l1: "133 B", l2: ";,afmf.dv" },
+
+
+
+    { key: "134_main", sort: "134_00", match: ["134 කළහෙ", "134 කළහේ", "134 කලහෙ"], l1: "134", l2: "l<fya" },
+
+    { key: "134_a", sort: "134_01", match: ["134/ ඒ පනාගමුව", "134/ඒ පනාගමුව"], l1: "134 tA", l2: "mkd.uqj" },
+
+    { key: "134_b", sort: "134_02", match: ["134/ බී කදුරුදූව", "134/බී කදුරුදූව"], l1: "134 î", l2: "lÿre¥j" },
+
+    { key: "134_c", sort: "134_03", match: ["134/ සී අත්තරගොඩ", "134/සී අත්තරගොඩ"], l1: "134 iS", l2: "w;a;rf.dv" },
+
+    { key: "134_d", sort: "134_04", match: ["134/ ඩී බඹරගොඩ", "134/ඩී බඹරගොඩ"], l1: "134 ã", l2: "nUrf.dv" },
+
+    { key: "134_e", sort: "134_05", match: ["134/ඊ වංචාවල"], l1: "134 B", l2: "jxpdj," },
+
+
+
+    { key: "135_main", sort: "135_00", match: ["135 පැදින්නෝරුව"], l1: "135", l2: "meÈkafkdarej" },
+
+    { key: "135_a", sort: "135_01", match: ["135 මීගොඩ", "135/ඒ මීගොඩ"], l1: "135 tA", l2: "óf.dv" },
+
+    { key: "135_b", sort: "135_02", match: ["135 මැලෑගොඩ", "135/බී මැලෑගොඩ"], l1: "135 î", l2: "ue,Ef.dv" },
+
+    { key: "135_c", sort: "135_03", match: ["135 ගල්ගමුව", "135/සී ගල්ගමුව"], l1: "135 iS", l2: ".,a.uqj" },
+
+    { key: "135_d", sort: "135_04", match: ["135 දිවුලාන", "135/ඩී දිවුලාන"], l1: "135 ã", l2: "osjq,dk" },
+
+    { key: "135_e", sort: "135_05", match: ["135/ ඊ හඳුගොඩ", "135/ඊ හඳුගොඩ", "135/ඊ හදුගොඩ"], l1: "135 B", l2: "y÷f.dv" },
+
+
+
+    { key: "152_main", sort: "152_00", match: ["152 පිලාන"], l1: "152", l2: "ms,dk" },
+
+    { key: "152_a", sort: "152_01", match: ["152 ඒ අමුකොටුව", "152/ඒ අමුකොටුව"], l1: "152 tA", l2: "wuqfldgqj" },
+
+    { key: "152_b", sort: "152_02", match: ["152 /බී තලහිටියාව", "152/බී තලහිටියාව"], l1: "152 î", l2: ";,ysáhdj" },
+
+    { key: "152_c", sort: "152_03", match: ["152 /සී නිවිතිපිටිගොඩ", "152/සී නිවිතිපිටිගොඩ"], l1: "152 iS", l2: "ksú;smsáf.dv" },
+
+
+
+    { key: "155_main", sort: "155_00", match: ["155 හියාරේ උතුර"], l1: "155", l2: "yshdfra W;=r" },
+
+    { key: "155_a", sort: "155_01", match: ["155 /ඒ හියාරේ දකුණ", "155/ඒ හියාරේ දකුණ"], l1: "155 tA", l2: "yshdfra ol=K" },
+
+    { key: "155_b", sort: "155_02", match: ["155/ බී හල්ගස්මුල්ල", "155/බී හල්ගස්මුල්ල"], l1: "155 î", l2: "y,a.iauq,a," },
+
+    { key: "155_c", sort: "155_03", match: ["155/සී කැටැන්දොළ", "155/සී කැටැන්දොල"], l1: "155 iS", l2: "legekafod<" },
+
+    { key: "155_d", sort: "155_04", match: ["155 /ඩී හියාරේ නැගෙනහිර", "155/ඩී හියාරේ නැගෙනහිර"], l1: "155 ã", l2: "yshdfra kef.kysr" },
+
+    { key: "155_e", sort: "155_05", match: ["155/ ඊ හියාරේ ඉහළ", "155/ඊ හියාරේ ඉහළ", "155/ඊ හියාරේ ඉහල"], l1: "155 B", l2: "yshdfra by<" },
+
+    { key: "155_f", sort: "155_06", match: ["155/ඒෆ් කදුරුගස්හේන", "155/එෆ් කදුරුගස්හේන", "155/ඒෆ් කඳුරුගස්හේන"], l1: "155 t*a", l2: "lÿre.iafyak" },
+
+    { key: "155_g", sort: "155_07", match: ["155/ ජී වැලිහේන", "155/ජී වැලිහේන"], l1: "155 Ô", l2: "je,sfyak" },
+
+    { key: "155_h", sort: "155_08", match: ["155/ඒච් කඳහේන", "155/ඒච් කදහේන"], l1: "155 tAÉ", l2: "l|fyak" }
+
+  ];
+
+
+
+  const MONTH_NAMES_SI = {
+
+    "01": "ජනවාරි", "02": "පෙබරවාරි", "03": "මාර්තු", "04": "අප්‍රේල්",
+
+    "05": "මැයි", "06": "ජූනි", "07": "ජූලි", "08": "අගෝස්තු",
+
+    "09": "සැප්තැම්බර්", "10": "ඔක්තෝබර්", "11": "නොවැම්බර්", "12": "දෙසැම්බර්"
+
+  };
+
+
+
+  function normKey(str) {
+
+    return String(str || "")
+
+      .replace(/[\/\\\-–—.,()]/g, "")
+
+      .replace(/\s+/g, "")
+
+      .trim()
+
+      .toLowerCase();
+
+  }
+
+
+
+  const DIV_LOOKUP = new Map();
+
+  DIV_63_LIST.forEach((d) => {
+
+    d.match.forEach((m) => DIV_LOOKUP.set(normKey(m), d));
+
+  });
+
+
+
+  function resolveDivision4u(rawName) {
+
+    const clean = String(rawName || "").trim();
+
+    const nk = normKey(clean);
+
+    if (DIV_LOOKUP.has(nk)) return DIV_LOOKUP.get(nk);
+
+    // Fuzzy fallback by number + partial village name
+
+    const numMatch = clean.match(/\d{3}/);
+
+    const num = numMatch ? numMatch[0] : "";
+
+    for (const d of DIV_63_LIST) {
+
+      if (num && d.l1.startsWith(num)) {
+
+        for (const m of d.match) {
+
+          const words = m.replace(/\d{3}/g, "").replace(/[\/ඒබීසීඩීඊඑෆ්ජීඒච්]/g, "").trim().split(/\s+/).filter((w) => w.length >= 3);
+
+          if (words.length && words.every((w) => clean.includes(w))) return d;
+
+        }
+
+      }
+
+    }
+
+    return { key: nk || "other", sort: "999_" + clean, l1: num || "CDC", l2: clean.replace(/^\d+\s*[\/\-]?\s*/, "").slice(0, 22) };
+
+  }
+
+
+
+  function escapeXml(str) {
+
+    return String(str || "")
+
+      .replace(/&/g, "&amp;")
+
+      .replace(/</g, "&lt;")
+
+      .replace(/>/g, "&gt;")
+
+      .replace(/"/g, "&quot;")
+
+      .replace(/'/g, "&apos;");
+
+  }
+
+
+
+  function stripEmojis(str) {
+
+    return String(str || "")
+
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+
+      .replace(/\s+/g, " ")
+
+      .trim();
+
+  }
+
+
+
+  function formatBadgeLines(info) {
+
+    const l1Raw = String((info && info.l1) || "").trim();
+
+    const l2Raw = String((info && info.l2) || "").trim();
+
+    const parts = l2Raw.split(/\s+/).filter(Boolean);
+
+    // Top parallelogram (Parallelogram 12) is shifted +9.7pt right relative to bottom (Parallelogram 13).
+
+    // 2 leading spaces on Line 1 + 2 trailing spaces on Line 2 align each line dead-center inside its parallelogram.
+
+    // For 2+ word division names (15 divisions), move the first village word to Line 1 so neither line ever overflows.
+
+    if (parts.length >= 2) {
+
+      return {
+
+        l1: `  ${l1Raw} ${parts[0]}`,
+
+        l2: `${parts.slice(1).join(" ")}  `
+
+      };
+
+    }
+
+    return {
+
+      l1: `  ${l1Raw}`,
+
+      l2: `${l2Raw}  `
+
+    };
+
+  }
+
+
+
+  function stripDivisionDatePrefix(text, gn) {
+
+    let s = String(text || "").replace(/\s+/g, " ").trim();
+
+    if (!s) return "";
+
+    // Remove leading "<division> වසමේදී <month> <day> වනදා " produced by AI news descriptions
+
+    s = s.replace(/^[\d/\s\u0D80-\u0DFF\-]+වසමේදී\s+/, "");
+
+    s = s.replace(/^(?:\d{4}\s+)?(?:ජනවාරි|පෙබරවාරි|මාර්තු|අප්‍රේල්|මැයි|ජූනි|ජූලි|අගෝස්තු|සැප්තැම්බර්|ඔක්තෝබර්|ඔක්තෝම්බර්|නොවැම්බර්|දෙසැම්බර්)\s+(?:\d{1,2}\s*වන\s*දින|\d{1,2}\s*වනදා|පළමුවනදා)\s*/, "");
+
+    if (gn && s.startsWith(gn)) {
+
+      s = s.slice(gn.length).replace(/^[\s.,\-–—:]+/, "").trim();
+
+    }
+
+    s = s.replace(/^අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?මෙහෙයවීමෙන්[,\s]*/, "");
+
+    s = s.replace(/\s+\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+(?:පැවැත්විණි|පවත්වන\s+ලදී)\.?$/, ".");
+
+    return s.trim();
+
+  }
+
+
+
+  function extractCoreDescription(act) {
+
+    const gn = String(act.gnNameSi || act.gnDivision || "").trim();
+
+    let desc = String(act.descriptionSi || "").trim();
+
+    if (desc) {
+
+      desc = desc.replace(/^අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?මෙහෙයවීමෙන්[,\s]*/, "");
+
+      desc = desc.replace(/^\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?සභාව(?:ේ|(?:\s+විසින්\s+මෙම\s+වැඩසටහන\s+සාර්ථකව\s+සංවිධානය\s+කරන\s+ලදී\.?))\s*/, "");
+
+      desc = desc.replace(/\s*වැඩසටහන\s+\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+පැවැත්විණි\.?[\s\S]*$/, "");
+
+      desc = desc.replace(/\s*[^\s.]+\s+අංශය\s+යටතේ\s+වැඩසටහන\s+සාර්ථකව[\s\S]*$/, "");
+
+      desc = desc.replace(/^\[[^\]]+\]\s*/, "");
+
+      desc = stripEmojis(desc).replace(/\s*\n+\s*/g, " ").replace(/^[\s.,\-–—:]+/, "").trim();
+
+    }
+
+    let actText = String(act.actionsSi || act.titleSi || act.title || "").trim();
+
+    if (gn && actText.startsWith(gn)) {
+
+      actText = actText.slice(gn.length).replace(/^\s*[–—\-:]+\s*/, "");
+
+    }
+
+    actText = stripEmojis(actText.replace(/^\[[^\]]+\]\s*/, "")).replace(/\s*\n+\s*/g, " ").replace(/^[\s.,\-–—:]+/, "").trim();
+
+    // If AI-polished, prefer cleaned description body (without repeated division/date prefix)
+
+    if (act.aiPolished && desc) {
+
+      const stripped = stripDivisionDatePrefix(desc, gn);
+
+      if (stripped.length >= 12) return stripped;
+
+    }
+
+    return desc && desc.length >= actText.length ? desc : (actText || desc);
+
+  }
+
+
+
+  // Measures exact rendered width of Sinhala text in Iskoola Pota Bold / Regular
+
+  let _measureCtx = null;
+
+  function measureSinhalaPt(text, fontPt, bold) {
+
+    try {
+
+      if (!_measureCtx) {
+
+        const c = document.createElement("canvas");
+
+        _measureCtx = c.getContext("2d");
+
+      }
+
+      const pxSize = (fontPt * 96) / 72;
+
+      const weight = bold ? "700" : "400";
+
+      _measureCtx.font = `${weight} ${pxSize.toFixed(2)}px "Iskoola Pota", "Nirmala UI", "Noto Sans Sinhala", sans-serif`;
+
+      const pxW = _measureCtx.measureText(String(text || "")).width;
+
+      // 1.12x safety buffer accounts for slight Iskoola Pota shaping width differences in Microsoft PowerPoint
+
+      return pxW * 0.75 * 1.04;
+
+    } catch (_) {
+
+      return String(text || "").length * fontPt * (bold ? 0.60 : 0.54);
+
+    }
+
+  }
+
+
+
+  function measureBoldSinhalaPt(text, fontPt) {
+
+    return measureSinhalaPt(text, fontPt, true);
+
+  }
+
+
+
+  function trimCleanSinhala(text, maxPt, fontPt, bold) {
+
+    let s = String(text || "").replace(/\s+/g, " ").trim();
+
+    if (!s) return "";
+
+    if (measureSinhalaPt(s, fontPt, bold) <= maxPt) return s;
+
+    const words = s.split(" ");
+
+    let acc = "";
+
+    for (const w of words) {
+
+      const cand = acc ? `${acc} ${w}` : w;
+
+      if (measureSinhalaPt(cand, fontPt, bold) <= maxPt) {
+
+        acc = cand;
+
+      } else {
+
+        break;
+
+      }
+
+    }
+
+    if (!acc) {
+
+      acc = s;
+
+      while (acc.length > 8 && measureSinhalaPt(acc, fontPt, bold) > maxPt) {
+
+        acc = acc.slice(0, -1);
+
+      }
+
+    }
+
+    return acc
+
+      .replace(/[,;:\-–—]+$/, "")
+
+      .replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|වන|වූ|පිළිබඳ|පිලිබඳ|අංශය|යටතේ|තුළ|වැඩසටහන|දී|ලදී|කිරීමේ|වනදා|දින|මේ|සිට|පමණ|සිදු|කර|කරවා|කරන|කිරීමට|සහභාගී|ගැනීමේ|ආශ්‍රිතව|අයත්|ග්‍රාම|නිලධාරී)$/u, "")
+
+      .trim();
+
+  }
+
+
+
+  function fitNewsLineToWhiteBar(rawText) {
+
+    let news = stripEmojis(String(rawText || ""))
+
+      .replace(/^[✦●•]\s*/, "")
+
+      .replace(/\s*\n+\s*/g, " ")
+
+      .replace(/^[\s.,\-–—:]+/, "")
+
+      .trim();
+
+    if (!news) return "ප්‍රජා සංවර්ධන වැඩසටහන.";
+
+    // White bottom bar usable width after endX (244.9pt to 960pt = 715pt); keep <= 605pt (~64 chars, exact October range!)
+
+    // so the news line NEVER overflows outside the white shape at 18pt Iskoola Pota.
+
+    const MAX_WHITE_BAR_PT = 645;
+
+    if (measureSinhalaPt("✦ " + news, 18, false) > MAX_WHITE_BAR_PT) {
+
+      const firstSent = news.split(/(?<=[.!?])\s+/)[0];
+
+      if (firstSent && firstSent.length >= 20 && measureSinhalaPt("✦ " + firstSent, 18, false) <= MAX_WHITE_BAR_PT) {
+
+        news = firstSent;
+
+      } else {
+
+        news = trimCleanSinhala(news.replace(/[.!?]+$/, ""), MAX_WHITE_BAR_PT - 22, 18, false);
+
+      }
+
+    }
+
+    if (news && !/[.!?]$/.test(news)) news += ".";
+
+    return news;
+
+  }
+
+
+
+  function cleanProgramTitleAndNews(act) {
+
+    // 1. Subheading: prefer AI-generated pptxSubheadingSi (fits red bar at full 20pt without shrinking!)
+
+    let sub = stripEmojis(String(act.pptxSubheadingSi || "")).trim();
+
+    if (!sub && act.aiPolished && act.titleSi) {
+
+      const mDash = String(act.titleSi).split(/\s*[–—\-]\s*/);
+
+      if (mDash.length >= 2) {
+
+        sub = stripEmojis(mDash.slice(1).join(" - ")).trim();
+
+      }
+
+    }
+
+    if (!sub) {
+
+      const rawFirst = extractCoreDescription(act).split(/[.!?\n]/)[0].trim();
+
+      sub = trimCleanSinhala(rawFirst, 296, 20, true);
+
+    } else if (measureBoldSinhalaPt(sub, 20) > 304) {
+
+      // Trim only if it would exceed 20pt red bar width (keeps 20pt crisp!)
+
+      sub = trimCleanSinhala(sub, 296, 20, true);
+
+    }
+
+    if (!sub) sub = act.categoryNameSi || "ප්‍රජා සංවර්ධන වැඩසටහන";
+
+
+
+    // 2. News Line: prefer AI-generated pptxNewsLineSi (42-62 chars, exact October style & fits inside white bar!)
+
+    let news = stripEmojis(String(act.pptxNewsLineSi || "")).trim();
+
+    if (!news) {
+
+      const core = extractCoreDescription(act);
+
+      news = core || sub;
+
+    }
+
+    news = fitNewsLineToWhiteBar(news);
+
+
+
+    return { subheading: sub, newsline: news };
+
+  }
+
+
+
+  function formatMonthSi(ym) {
+
+    const [y, m] = String(ym || "").split("-");
+
+    if (!y || !m) return ym;
+
+    return `${y} ${MONTH_NAMES_SI[m] || m}`;
+
+  }
+
+
+
+  function fitSubheadingToRedBar(rawText) {
+
+    let text = String(rawText || "").replace(/\s+/g, " ").trim();
+
+    if (!text) text = "ප්‍රජා සංවර්ධන වැඩසටහන";
+
+    const MAX_RED_BAR_PT = 304; // Safe inner width inside red Parallelogram 10 (330pt box minus slanted edge padding)
+
+    const MAX_PT = 20;
+
+    const MIN_PT = 13;
+
+
+
+    // Keep full 20pt whenever possible; ONLY reduce font size if text truly exceeds the red bar width
+
+    let chosenPt = MAX_PT;
+
+    const w20 = measureBoldSinhalaPt(text, MAX_PT);
+
+    if (w20 > MAX_RED_BAR_PT) {
+
+      chosenPt = Math.max(MIN_PT, Math.floor((MAX_PT * MAX_RED_BAR_PT) / w20));
+
+      while (chosenPt > MIN_PT && measureBoldSinhalaPt(text, chosenPt) > MAX_RED_BAR_PT) {
+
+        chosenPt -= 0.5;
+
+      }
+
+    }
+
+
+
+    if (measureBoldSinhalaPt(text, chosenPt) > MAX_RED_BAR_PT) {
+
+      const trimmed = trimCleanSinhala(text, MAX_RED_BAR_PT - 14, chosenPt, true);
+
+      text = trimmed ? `${trimmed}…` : text.slice(0, 18) + "…";
+
+    }
+
+
+
+    return { text, szHundredths: Math.round(chosenPt * 100) };
+
+  }
+
+
+
+  function computePeriodLabelSi() {
+
+    if (state.mode === "month") {
+
+      const ms = Array.from(state.selectedMonths).sort();
+
+      if (ms.length === 1) return formatMonthSi(ms[0]);
+
+      if (ms.length > 1) return `${formatMonthSi(ms[0])} – ${formatMonthSi(ms[ms.length - 1])}`;
+
+      return "සියලු මාස";
+
+    }
+
+    const s = state.startDate || "";
+
+    const e = state.endDate || "";
+
+    if (s && e) return `${s} සිට ${e} දක්වා`;
+
+    return s || e || "තෝරාගත් කාල සීමාව";
+
+  }
+
+
+
+  function formatDateSiShort(dateStr) {
+
+    const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (!m) return String(dateStr || "");
+
+    const monthName = MONTH_NAMES_SI[m[2]] || m[2];
+
+    return `${monthName} ${m[3]}`;
+
+  }
+
+
+
+  function formatDateSiSpoken(dateStr, omitMonth) {
+
+    const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (!m) return String(dateStr || "");
+
+    const monthName = MONTH_NAMES_SI[m[2]] || m[2];
+
+    const dayNum = parseInt(m[3], 10);
+
+    const dayStr = dayNum === 1 ? "පළමුවනදා" : `${dayNum} වනදා`;
+
+    return omitMonth ? dayStr : `${monthName} ${dayStr}`;
+
+  }
+
+
+
+  const VARIED_ENDINGS_INDEF = [
+
+    { text: "පැවැත්වුණා.", tag: "pawathwuna" },
+
+    { text: "ක්‍රියාත්මක වුණා.", tag: "kriyawuna" },
+
+    { text: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
+
+    { text: "ක්‍රියාත්මක කෙරුණා.", tag: "kriyak" },
+
+    { text: "පැවැත්විණි.", tag: "pawathwini" },
+
+    { text: "සංවිධානය වුණා.", tag: "sanwidhana_w" }
+
+  ];
+
+
+
+  const VARIED_ENDINGS_DEF = [
+
+    { text: "සාර්ථකව පැවැත්වුණා.", tag: "pawathwuna" },
+
+    { text: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
+
+    { text: "ක්‍රියාත්මක කෙරුණා.", tag: "kriyak" },
+
+    { text: "පැවැත්විණි.", tag: "pawathwini" }
+
+  ];
+
+
+
+  function pickVariedEnding(pool, seedIdx, lastTag) {
+
+    for (let step = 0; step < pool.length; step++) {
+
+      const cand = pool[(seedIdx + step) % pool.length];
+
+      if (cand.tag !== lastTag) return cand;
+
+    }
+
+    return pool[seedIdx % pool.length];
+
+  }
+
+
+
+  function polishBroadcastClause(rawText, seedIdx, lastTag) {
+
+    let txt = stripEmojis(String(rawText || ""))
+
+      .replace(/^\[[^\]]+\]\s*/, "")
+
+      .replace(/\s*\n+\s*/g, " ")
+
+      .replace(/^[✦●•\-*\s.,:;–—]+/, "")
+
+      .replace(/[.!?]+$/, "")
+
+      .trim();
+
+    if (!txt) {
+
+      const pick = pickVariedEnding(VARIED_ENDINGS_INDEF, seedIdx, lastTag);
+
+      return { text: `ප්‍රජා සංවර්ධන වැඩසටහනක් ${pick.text}`, tag: pick.tag };
+
+    }
+
+
+
+    // 1. Action-matched natural Sri Lankan TV news verbs (fixes awkward "විවෘත කිරීම සිදු කෙරුණා" etc.)
+
+    const actionRules = [
+
+      { re: /විවෘත\s*කිරීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: "විවෘත කෙරුණා.", tag: "open" },
+
+      { re: /ආරම්භ\s*කිරීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: "ආරම්භ කෙරුණා.", tag: "start" },
+
+      { re: /බෙදා\s*දීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: lastTag === "beda" ? "පිරිනැමුණා." : "බෙදා දුන්නා.", tag: lastTag === "beda" ? "piri" : "beda" },
+
+      { re: /ලබා\s*දීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: lastTag === "laba" ? "පිරිනැමුණා." : "ලබා දුන්නා.", tag: lastTag === "laba" ? "piri" : "laba" },
+
+      { re: /පිරිනැමීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී))?$/, rep: "පිරිනැමුණා.", tag: "piri" },
+
+      { re: /සහය(?:ෝගය)?\s*දැක්වීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී))?$/, rep: "සහයෝගය ලබා දුන්නා.", tag: "support" },
+
+      { re: /(?:සවි|ස්ථාපනය|පිහිටුව)\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "ස්ථාපිත කෙරුණා.", tag: "install" },
+
+      { re: /පරීක්ෂා\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "පරීක්ෂාවට ලක් කෙරුණා.", tag: "inspect" },
+
+      { re: /සංවිධානය(?:\s*කිරීම)?(?:\s*සිදු\s*කෙරුණා)?$/, rep: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
+
+      { re: /පිරිසිදු\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: lastTag === "clean" ? "පිරිසිදු කෙරුණා." : "පිරිසිදු කළා.", tag: "clean" },
+
+      { re: /දැනුවත්\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "දැනුවත් කෙරුණා.", tag: "aware" },
+
+      { re: /පැ[ලළ]\s*සිටුවීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "පැළ සිටුවීමේ වැඩසටහනක් ක්‍රියාත්මක වුණා.", tag: "kriyawuna" }
+
+    ];
+
+    for (const r of actionRules) {
+
+      if (r.re.test(txt)) {
+
+        return { text: txt.replace(r.re, r.rep), tag: r.tag };
+
+      }
+
+    }
+
+
+
+    // 2. Replace monotonous repetitive "සිදු කෙරුණා" / "සිදු කරන ලදී" endings with rich varied TV broadcast verbs
+
+    const monoTailRe = /\s+(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|පවත්වන\s*ලදී|පැවැත්වුණා|පැවැත්විණි|ක්‍රියාත්මක\s*වුණා|ක්‍රියාත්මක\s*කෙරුණා|සංවිධානය\s*කෙරුණා)$/;
+
+    if (monoTailRe.test(txt)) {
+
+      const stem = txt.replace(monoTailRe, "").trim();
+
+      const isDefinite = /(?:වැඩසටහන|ශ්‍රමදානය|සායනය|පුහුණුව|රැස්වීම|සැමරුම|පිංකම|පින්කම|තරගාවලිය|වැඩමුළුව)$/.test(stem);
+
+      const isIndef = /(?:වැඩසටහනක්|ශ්‍රමදානයක්|සායනයක්|පුහුණුවක්|රැස්වීමක්|සැමරුමක්|පිංකමක්|පින්කමක්|තරගාවලියක්|වැඩමුළුවක්|වැඩසටහන්|ශ්‍රමදාන)$/.test(stem);
+
+      if (isDefinite || isIndef) {
+
+        const pick = pickVariedEnding(isDefinite ? VARIED_ENDINGS_DEF : VARIED_ENDINGS_INDEF, seedIdx, lastTag);
+
+        return { text: `${stem} ${pick.text}`, tag: pick.tag };
+
+      }
+
+      // If it already has a distinct natural ending different from lastTag, keep it
+
+      if (!/සිදු\s*කෙරුණා$/.test(txt)) {
+
+        const tag = txt.slice(-8);
+
+        if (tag !== lastTag) return { text: txt + ".", tag };
+
+      }
+
+      const pick = pickVariedEnding(VARIED_ENDINGS_INDEF, seedIdx, lastTag);
+
+      return { text: `${stem} ${pick.text}`, tag: pick.tag };
+
+    }
+
+
+
+    // 3. Keep other genuinely distinct natural Sinhala finite verbs (දුන්නා, පිරිනැමුණා, විවෘත කෙරුණා, කළා, විය, etc.)
+
+    const distinctFinite = /(පිරිනැමුණා|බෙදා\s*දුන්නා|ලබා\s*දුන්නා|විවෘත\s*කෙරුණා|ආරම්භ\s*කෙරුණා|ස්ථාපිත\s*කෙරුණා|අවසන්\s*විය|සම්පූර්ණ\s*කෙරුණා|සිදු\s*විය|විය|වුණා|කළා|දුන්නා|ගත්තා|තැබුවා|කළේය|ලදී)$/;
+
+    if (distinctFinite.test(txt)) {
+
+      return { text: txt + ".", tag: txt.slice(-8) };
+
+    }
+
+
+
+    // 4. Clean dangling nominalizers (පැවැත්වීම / සිදු කිරීම / ක්‍රියාත්මක කිරීම) and add a varied broadcast verb
+
+    let cleanStem = txt.replace(/(?:පැවැත්වීම|පැවැත්විම|සිදු\s*කිරීම|සිදු\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/, "").trim();
+
+    cleanStem = cleanStem.replace(/ශ්‍රමදාන$/, "ශ්‍රමදානයක්").replace(/වැඩටහන$/, "වැඩසටහනක්").replace(/(?:දීමේ|කිරීමේ)$/, "$& වැඩසටහනක්");
+
+    const isDef = /(?:වැඩසටහන|ශ්‍රමදානය|සායනය|පුහුණුව|රැස්වීම|සැමරුම|පිංකම|පින්කම|තරගාවලිය|වැඩමුළුව)$/.test(cleanStem);
+
+    const pick = pickVariedEnding(isDef ? VARIED_ENDINGS_DEF : VARIED_ENDINGS_INDEF, seedIdx, lastTag);
+
+    return { text: `${cleanStem} ${pick.text}`, tag: pick.tag };
+
+  }
+
+
+
+  function buildNewsScriptItems(activities) {
+
+    const groups = [];
+
+    const groupMap = new Map();
+
+    activities.forEach((act) => {
+
+      const gn = String(act.gnNameSi || act.gnDivision || "වෙනත්").trim();
+
+      if (state.sortBy === "division") {
+
+        if (!groupMap.has(gn)) {
+
+          const g = { gn, items: [] };
+
+          groupMap.set(gn, g);
+
+          groups.push(g);
+
+        }
+
+        groupMap.get(gn).items.push(act);
+
+      } else {
+
+        const last = groups[groups.length - 1];
+
+        if (last && last.gn === gn) last.items.push(act);
+
+        else groups.push({ gn, items: [act] });
+
+      }
+
+    });
+
+
+
+    const connectors = ["එමෙන්ම", "ඊට අමතරව", "තවද"];
+
+    let lastEndingTag = "";
+
+    let sentenceCounter = 0;
+
+
+
+    return groups.map((grp, gIdx) => {
+
+      const summaryParts = [];
+
+      const sentences = [];
+
+      let prevDate = "";
+
+      let prevYM = "";
+
+
+
+      // Sort items chronologically within the division for natural Sri Lankan TV news storytelling
+
+      const sortedItems = [...grp.items].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+
+
+
+      sortedItems.forEach((act, pIdx) => {
+
+        const defaults = cleanProgramTitleAndNews(act);
+
+        const edit = state.edits[act.id] || defaults;
+
+        const dStr = String(act.date || act.activityDate || "").trim();
+
+        const ym = dStr.slice(0, 7);
+
+        const shortDate = formatDateSiShort(dStr);
+
+        const spokenDate = formatDateSiSpoken(dStr, pIdx > 0 && ym && ym === prevYM);
+
+
+
+        summaryParts.push(`${shortDate ? shortDate + " – " : ""}${edit.subheading}`);
+
+
+
+        const userEdited = Boolean(state.edits[act.id] && state.edits[act.id].newsline && state.edits[act.id].newsline !== defaults.newsline);
+
+
+
+        // Choose the highest-quality clause: user edit > AI newsScriptClauseSi > AI descriptionSi body > core desc
+
+        let body = "";
+
+        if (userEdited) {
+
+          body = String(state.edits[act.id].newsline).trim();
+
+        } else if (act.newsScriptClauseSi && String(act.newsScriptClauseSi).trim().length >= 12) {
+
+          body = String(act.newsScriptClauseSi).trim();
+
+        } else if (act.aiPolished && act.descriptionSi) {
+
+          body = stripDivisionDatePrefix(act.descriptionSi, grp.gn);
+
+        } else {
+
+          body = extractCoreDescription(act);
+
+        }
+
+
+
+        if (grp.gn && body.startsWith(grp.gn)) {
+
+          body = body.slice(grp.gn.length).replace(/^[\s.,\-–—:]+/, "").trim();
+
+        }
+
+        if (body.length > 220) {
+
+          const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
+
+          body = sents[0] && sents[0].length >= 25 ? sents[0] : body.slice(0, 210).replace(/\s+\S*$/, "").trim();
+
+        }
+
+
+
+        const polished = polishBroadcastClause(body, sentenceCounter++, lastEndingTag);
+
+        lastEndingTag = polished.tag;
+
+        const clause = polished.text;
+
+
+
+        const cleanGn = grp.gn.replace(/\s*\/\s*/g, "/");
+
+        const divDisplay = cleanGn.endsWith("වසම") ? cleanGn : `${cleanGn} වසම`;
+
+
+
+        if (pIdx === 0) {
+
+          // Rotate natural Sri Lankan TV news anchor lead-ins (varying division at start vs after date!)
+
+          const styleIdx = gIdx % 5;
+
+          if (!spokenDate) {
+
+            sentences.push(`${divDisplay}ේදී ${clause}`);
+
+          } else if (styleIdx === 0) {
+
+            sentences.push(`${divDisplay}ේදී ${spokenDate} ${clause}`);
+
+          } else if (styleIdx === 1) {
+
+            sentences.push(`${spokenDate} ${divDisplay}ේදී ${clause}`);
+
+          } else if (styleIdx === 2) {
+
+            sentences.push(`${divDisplay}ේ ${spokenDate} ${clause}`);
+
+          } else if (styleIdx === 3) {
+
+            sentences.push(`${spokenDate} ${divDisplay} තුළ ${clause}`);
+
+          } else if (!clause.includes("ප්‍රජා සංවර්ධන සභා")) {
+
+            sentences.push(`${divDisplay}ේ ප්‍රජා සංවර්ධන සභාවේ මැදිහත්වීමෙන් ${spokenDate} ${clause}`);
+
+          } else {
+
+            sentences.push(`${divDisplay}ේදී ${spokenDate} ${clause}`);
+
+          }
+
+        } else if (dStr && dStr === prevDate) {
+
+          sentences.push(`එදිනම ${clause}`);
+
+        } else {
+
+          const conn = connectors[(pIdx - 1) % connectors.length];
+
+          const datePart = spokenDate ? ` ${spokenDate}` : "";
+
+          sentences.push(`${conn}${datePart} ${clause}`);
+
+        }
+
+        prevDate = dStr;
+
+        prevYM = ym;
+
+      });
+
+
+
+      const info = resolveDivision4u(grp.gn);
+
+      const groupKey = state.sortBy === "division" ? info.key : `${info.key}__${gIdx}`;
+
+      const defaultVoiceover = sentences.join(" ");
+
+      const override = state.scriptOverrides && state.scriptOverrides[groupKey];
+
+      const suggestedFile = window.CDCPptxAudio
+
+        ? window.CDCPptxAudio.suggestAudioFileName(gIdx + 1, info)
+
+        : `${String(gIdx + 1).padStart(2, "0")}_${info.key}.wav`;
+
+      return {
+
+        num: gIdx + 1,
+
+        groupKey,
+
+        info,
+
+        gn: grp.gn,
+
+        name: grp.gn,
+
+        items: sortedItems,
+
+        sentences,
+
+        summary: summaryParts.join(" | "),
+
+        defaultVoiceover,
+
+        voiceover: override !== undefined ? override : defaultVoiceover,
+
+        suggestedFile,
+
+        programCount: sortedItems.length,
+
+        aiCount: sortedItems.filter((x) => x.aiPolished).length
+
+      };
+
+    });
+
+  }
+
+
+
+  async function downloadNewsScriptDocx(periodLabel, scriptItems) {
+
+    const JSZip = await loadJSZip();
+
+    const zip = new JSZip();
+
+
+
+    const docTitle = `CDC ${periodLabel} — ප්‍රවෘත්ති නිවේදන පිටපත් (News Voiceover Scripts)`;
+
+    const docSub = "අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය | ප්‍රජා සංවර්ධන සභා (CDC) වැඩසටහන් | ප්‍රවෘත්ති නිවේදන ශෛලිය";
+
+
+
+    const makePara = (text, opts) => {
+
+      const align = opts.align ? `<w:jc w:val="${opts.align}"/>` : "";
+
+      const spacing = `<w:spacing w:before="${opts.before || 0}" w:after="${opts.after || 120}"${opts.line ? ` w:line="${opts.line}" w:lineRule="auto"` : ""}/>`;
+
+      const bold = opts.bold ? "<w:b/><w:bCs/>" : "";
+
+      const italic = opts.italic ? "<w:i/><w:iCs/>" : "";
+
+      const color = opts.color ? `<w:color w:val="${opts.color}"/>` : "";
+
+      const sz = opts.sz || 24;
+
+      return (
+
+        `<w:p>` +
+
+        `<w:pPr>${align}${spacing}</w:pPr>` +
+
+        `<w:r>` +
+
+        `<w:rPr><w:rFonts w:ascii="Iskoola Pota" w:hAnsi="Iskoola Pota" w:cs="Iskoola Pota"/>${bold}${italic}${color}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/></w:rPr>` +
+
+        `<w:t xml:space="preserve">${escapeXml(text)}</w:t>` +
+
+        `</w:r>` +
+
+        `</w:p>`
+
+      );
+
+    };
+
+
+
+    const bodyParts = [
+
+      makePara(docTitle, { align: "center", sz: 40, bold: true, color: "0F172A", before: 0, after: 100 }),
+
+      makePara(docSub, { align: "center", sz: 24, italic: true, color: "475569", before: 0, after: 260 })
+
+    ];
+
+
+
+    scriptItems.forEach((item) => {
+
+      bodyParts.push(
+
+        makePara(`${item.num}. ${item.name}`, { sz: 26, bold: true, color: "0E7490", before: 200, after: 60 }),
+
+        makePara(item.summary, { sz: 21, bold: true, color: "64748B", before: 0, after: 80 }),
+
+        makePara(item.voiceover, { sz: 24, color: "1E293B", before: 40, after: 220, line: 300 })
+
+      );
+
+    });
+
+
+
+    const contentTypesXml =
+
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+
+      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+
+      `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+
+      `<Default Extension="xml" ContentType="application/xml"/>` +
+
+      `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
+
+      `</Types>`;
+
+
+
+    const rootRelsXml =
+
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+
+      `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>` +
+
+      `</Relationships>`;
+
+
+
+    const docRelsXml =
+
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"/>`;
+
+
+
+    const documentXml =
+
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
+
+      `<w:body>` +
+
+      bodyParts.join("") +
+
+      `<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>` +
+
+      `</w:body>` +
+
+      `</w:document>`;
+
+
+
+    zip.file("[Content_Types].xml", contentTypesXml);
+
+    zip.file("_rels/.rels", rootRelsXml);
+
+    zip.file("word/_rels/document.xml.rels", docRelsXml);
+
+    zip.file("word/document.xml", documentXml);
+
+
+
+    const blob = await zip.generateAsync({
+
+      type: "blob",
+
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+
+      compression: "DEFLATE"
+
+    });
+
+
+
+    const baseName = computeSuggestedFileName().replace(/\.pptx$/i, "").replace(/^CDC_Presentation_/, "CDC_News_Script_");
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+
+    a.href = url;
+
+    a.download = `${baseName}.docx`;
+
+    document.body.appendChild(a);
+
+    a.click();
+
+    setTimeout(() => {
+
+      document.body.removeChild(a);
+
+      URL.revokeObjectURL(url);
+
+    }, 2000);
+
+  }
+
+
+
+  function downloadNewsScriptTxt(periodLabel, scriptItems) {
+
+    const lines = [
+
+      `CDC ${periodLabel} — ප්‍රවෘත්ති නිවේදන පිටපත් (News Voiceover Scripts)`,
+
+      `අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය | ප්‍රජා සංවර්ධන සභා (CDC) වැඩසටහන්`,
+
+      "=".repeat(64),
+
+      ""
+
+    ];
+
+    scriptItems.forEach((item) => {
+
+      lines.push(`${item.num}. ${item.name}`);
+
+      lines.push(`[${item.summary}]`);
+
+      lines.push(item.voiceover);
+
+      lines.push("");
+
+    });
+
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/plain;charset=utf-8" });
+
+    const baseName = computeSuggestedFileName().replace(/\.pptx$/i, "").replace(/^CDC_Presentation_/, "CDC_News_Script_");
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+
+    a.href = url;
+
+    a.download = `${baseName}.txt`;
+
+    document.body.appendChild(a);
+
+    a.click();
+
+    setTimeout(() => {
+
+      document.body.removeChild(a);
+
+      URL.revokeObjectURL(url);
+
+    }, 2000);
+
+  }
+
+
+
+  function getActivities() {
+
+    const appData = window.pssApp && window.pssApp.data && Array.isArray(window.pssApp.data.activities) ? window.pssApp.data.activities : null;
+
+    const globalData = window.PSS_DATA && Array.isArray(window.PSS_DATA.activities) ? window.PSS_DATA.activities : null;
+
+    return appData || globalData || [];
+
+  }
+
+
+
+  let _savedTtsKeys = "";
+
+  let _savedTtsVoice = "Kore";
+
+  let _savedTtsModel = "gemini-3.8-flash-lite-tts";
+
+  try {
+
+    _savedTtsKeys = localStorage.getItem("cdc_gemini_tts_keys_v1") || "";
+
+    _savedTtsVoice = localStorage.getItem("cdc_gemini_tts_voice_v1") || "Kore";
+
+    _savedTtsModel = localStorage.getItem("cdc_gemini_tts_model_v1") || "gemini-3.8-flash-lite-tts";
+
+    if (_savedTtsModel === "gemini-2.5-flash-preview-tts" || _savedTtsModel === "gemini-2.5-flash-tts") _savedTtsModel = "gemini-3.8-flash-lite-tts";
+
+    if (_savedTtsModel === "gemini-2.5-pro-preview-tts" || _savedTtsModel === "gemini-2.5-pro-tts") _savedTtsModel = "gemini-3.8-flash-tts";
+
+  } catch (_) {}
+
+
+
+  // State for the new tab
+
+  const state = {
+
+    mode: "month", // "month" | "range"
+
+    selectedMonths: new Set(),
+
+    startDate: "",
+
+    endDate: "",
+
+    selectedDivision: "__ALL__",
+
+    searchText: "",
+
+    includeIntroBlackSlide: true,
+
+    includeDivTitles: true,
+
+    includeTitleSwoosh: true,
+
+    slideDurationSec: 8,
+
+    sortBy: "division", // "division" | "date"
+
+    maxPhotosPerSlide: 5,
+
+    fileName: "",
+
+    excludedIds: new Set(),
+
+    edits: {}, // { [actId]: { subheading, newsline } }
+
+    scriptOverrides: {}, // { [groupKey]: customVoiceoverText }
+
+    audioMode: "upload", // "upload" | "auto"
+
+    divisionAudios: {}, // { [groupKey]: analyzedAudioEntry }
+
+    unmatchedAudios: [], // [{ id, fileName, arrayBuffer, size }]
+
+    ttsApiKeys: _savedTtsKeys,
+
+    ttsModel: _savedTtsModel,
+
+    ttsVoice: _savedTtsVoice,
+
+    ttsStylePrompt: "",
+
+    isTtsGenerating: false,
+
+    ttsCancelRequested: false,
+
+    templateBuffer: null,
+
+    isGenerating: false,
+
+    cancelRequested: false
+
+  };
+
+
+
+  let _audioUI = null;
+
+  function getAudioUI() {
+
+    if (!_audioUI && window.CDCPptxAudioUI) {
+
+      _audioUI = window.CDCPptxAudioUI.createController({
+
+        state,
+
+        getActiveGroups: () => buildNewsScriptItems(getFilteredActivities(false)),
+
+        refreshTabUI: () => refreshTabUI(),
+
+        loadJSZip
+
+      });
+
+    }
+
+    return _audioUI;
+
+  }
+
+
+
+  function loadJSZip() {
+
+    if (typeof window.JSZip === "function") return Promise.resolve(window.JSZip);
+
+    return new Promise((resolve, reject) => {
+
+      let idx = 0;
+
+      function tryNext() {
+
+        if (idx >= JSZIP_CDNS.length) {
+
+          reject(new Error("JSZip library load failed"));
+
+          return;
+
+        }
+
+        const s = document.createElement("script");
+
+        s.src = JSZIP_CDNS[idx++];
+
+        s.async = true;
+
+        s.onload = () => (typeof window.JSZip === "function" ? resolve(window.JSZip) : tryNext());
+
+        s.onerror = () => tryNext();
+
+        document.head.appendChild(s);
+
+      }
+
+      tryNext();
+
+    });
+
+  }
+
+
+
+  async function loadTemplateBuffer() {
+
+    if (state.templateBuffer) return state.templateBuffer;
+
+    const resp = await fetch(TEMPLATE_URL + "?v=6");
+
+    if (!resp.ok) throw new Error(`Template load failed (${resp.status})`);
+
+    state.templateBuffer = await resp.arrayBuffer();
+
+    return state.templateBuffer;
+
+  }
+
+
+
+  function extractDriveId(photo) {
+
+    if (!photo) return null;
+
+    if (typeof photo === "object" && photo.driveFileId) return photo.driveFileId;
+
+    const u = typeof photo === "string" ? photo : (photo.driveUrl || photo.url || photo.fullUrl || photo.thumbnailUrl || "");
+
+    const m = u.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || u.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
+
+    return m ? m[1] : null;
+
+  }
+
+
+
+  async function fetchPhotoBlob(photo) {
+
+    const fileId = extractDriveId(photo);
+
+    const urls = [];
+
+    if (fileId) {
+
+      urls.push(`https://lh3.googleusercontent.com/d/${fileId}=w1200`);
+
+      urls.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`);
+
+    }
+
+    const rawUrl = typeof photo === "string" ? photo : (photo.url || photo.thumbnailUrl || photo.fullUrl || "");
+
+    if (rawUrl && !urls.includes(rawUrl)) urls.push(rawUrl);
+
+
+
+    for (const url of urls) {
+
+      try {
+
+        const ctrl = new AbortController();
+
+        const timer = setTimeout(() => ctrl.abort(), 9000);
+
+        const resp = await fetch(url, { mode: "cors", referrerPolicy: "no-referrer", signal: ctrl.signal });
+
+        clearTimeout(timer);
+
+        if (!resp.ok) continue;
+
+        const ct = (resp.headers.get("content-type") || "").toLowerCase();
+
+        if (!ct.startsWith("image/")) continue;
+
+        const blob = await resp.blob();
+
+        if (blob.size > 1000) return blob;
+
+      } catch (_) {
+
+        // try next fallback URL
+
+      }
+
+    }
+
+    return null;
+
+  }
+
+
+
+  // Decodes photo upright (EXIF auto-orientation via createImageBitmap) and center-crops to exact slot aspect ratio
+
+  async function cropBlobToSlotJpeg(blob, slotWpt, slotHpt) {
+
+    let bmp = null;
+
+    try {
+
+      bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
+
+    } catch (_) {
+
+      bmp = await createImageBitmap(blob);
+
+    }
+
+    try {
+
+      const natW = bmp.width;
+
+      const natH = bmp.height;
+
+      const targetRatio = slotWpt / slotHpt;
+
+      const origRatio = natW / natH;
+
+
+
+      let sx = 0, sy = 0, sw = natW, sh = natH;
+
+      if (origRatio > targetRatio) {
+
+        sw = Math.round(natH * targetRatio);
+
+        sx = Math.round((natW - sw) / 2);
+
+      } else if (origRatio < targetRatio) {
+
+        sh = Math.round(natW / targetRatio);
+
+        // Slight top-bias (0.32) keeps people's heads/faces nicely framed
+
+        sy = Math.round((natH - sh) * 0.32);
+
+      }
+
+
+
+      // Render crisp slot image (~1.85px per pt -> ~1700px wide across TV frame)
+
+      const outW = Math.max(240, Math.min(1600, Math.round(slotWpt * 1.85)));
+
+      const outH = Math.max(200, Math.min(1000, Math.round(slotHpt * 1.85)));
+
+
+
+      const canvas = document.createElement("canvas");
+
+      canvas.width = outW;
+
+      canvas.height = outH;
+
+      const ctx = canvas.getContext("2d");
+
+      ctx.imageSmoothingEnabled = true;
+
+      ctx.imageSmoothingQuality = "high";
+
+      ctx.fillStyle = "#0F172A";
+
+      ctx.fillRect(0, 0, outW, outH);
+
+      ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, outW, outH);
+
+
+
+      const outBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+
+      const arrayBuf = await outBlob.arrayBuffer();
+
+      return { bytes: new Uint8Array(arrayBuf), natRatio: origRatio };
+
+    } finally {
+
+      if (bmp && typeof bmp.close === "function") bmp.close();
+
+    }
+
+  }
+
+
+
+  function buildPicXml(picId, rId, xEmu, yEmu, cxEmu, cyEmu, idx) {
+
+    return (
+
+      `<p:pic>` +
+
+      `<p:nvPicPr>` +
+
+      `<p:cNvPr id="${picId}" name="CDCCollagePic_${idx}"/>` +
+
+      `<p:cNvPicPr><a:picLocks noChangeAspect="0"/></p:cNvPicPr>` +
+
+      `<p:nvPr/>` +
+
+      `</p:nvPicPr>` +
+
+      `<p:blipFill>` +
+
+      `<a:blip r:embed="${rId}"/>` +
+
+      `<a:stretch><a:fillRect/></a:stretch>` +
+
+      `</p:blipFill>` +
+
+      `<p:spPr>` +
+
+      `<a:xfrm><a:off x="${xEmu}" y="${yEmu}"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>` +
+
+      `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
+
+      `<a:ln w="${BORDER_EMU}"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln>` +
+
+      `</p:spPr>` +
+
+      `</p:pic>`
+
+    );
+
+  }
+
+
+
+  function getFilteredActivities(includeExcluded = false, ignoreSearch = false) {
+
+    const all = getActivities();
+
+    const search = state.searchText.trim().toLowerCase();
+
+
+
+    const filtered = all.filter((act) => {
+
+      const d = String(act.date || act.activityDate || "").trim();
+
+      const ym = d.length >= 7 ? d.slice(0, 7) : String(act.month || act.yearMonth || "");
+
+      if (state.mode === "month") {
+
+        if (state.selectedMonths.size > 0 && !state.selectedMonths.has(ym)) return false;
+
+      } else {
+
+        if (state.startDate && d && d < state.startDate) return false;
+
+        if (state.endDate && d && d > state.endDate) return false;
+
+        if ((state.startDate || state.endDate) && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+
+      }
+
+      const gn = String(act.gnNameSi || act.gnDivision || "").trim();
+
+      if (state.selectedDivision !== "__ALL__" && gn !== state.selectedDivision) return false;
+
+      if (search && !ignoreSearch) {
+
+        const hay = `${gn} ${d} ${act.titleSi || ""} ${act.actionsSi || ""} ${act.categoryNameSi || ""}`.toLowerCase();
+
+        if (!hay.includes(search)) return false;
+
+      }
+
+      if (!includeExcluded && state.excludedIds.has(act.id)) return false;
+
+      return true;
+
+    });
+
+
+
+    // Sort cleanly
+
+    filtered.sort((a, b) => {
+
+      if (state.sortBy === "date") {
+
+        const dc = String(a.date || "").localeCompare(String(b.date || ""));
+
+        if (dc !== 0) return dc;
+
+      }
+
+      const da = resolveDivision4u(a.gnNameSi || a.gnDivision);
+
+      const db = resolveDivision4u(b.gnNameSi || b.gnDivision);
+
+      const sc = da.sort.localeCompare(db.sort);
+
+      if (sc !== 0) return sc;
+
+      return String(a.date || "").localeCompare(String(b.date || ""));
+
+    });
+
+
+
+    return filtered;
+
+  }
+
+
+
+  function computeSuggestedFileName() {
+
+    if (state.mode === "month") {
+
+      const ms = Array.from(state.selectedMonths).sort();
+
+      if (ms.length === 1) return `CDC_Presentation_${ms[0]}.pptx`;
+
+      if (ms.length > 1) return `CDC_Presentation_${ms[0]}_to_${ms[ms.length - 1]}.pptx`;
+
+      return "CDC_Presentation_All.pptx";
+
+    }
+
+    const s = state.startDate || "start";
+
+    const e = state.endDate || "end";
+
+    return `CDC_Presentation_${s}_to_${e}.pptx`;
+
+  }
+
+
+
+  function injectStyles() {
+
+    if (document.getElementById("cdc-pptx-tab-style")) return;
+
+    const style = document.createElement("style");
+
+    style.id = "cdc-pptx-tab-style";
+
+    style.textContent = `
+
+      #view-cdc-pptx .cdc-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+
+      #view-cdc-pptx .cdc-card { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 16px; padding: 1.15rem 1.25rem; backdrop-filter: blur(14px); }
+
+      #view-cdc-pptx .cdc-card-title { font-size: 0.95rem; font-weight: 700; color: #f8fafc; margin: 0 0 0.8rem 0; display: flex; align-items: center; gap: 0.5rem; }
+
+      #view-cdc-pptx .cdc-mode-pills { display: flex; gap: 0.5rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
+
+      #view-cdc-pptx .cdc-mode-btn { padding: 0.45rem 0.9rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.7); color: #cbd5e1; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+
+      #view-cdc-pptx .cdc-mode-btn.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border-color: rgba(56, 189, 248, 0.6); box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3); }
+
+      #view-cdc-pptx .cdc-month-grid { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+      #view-cdc-pptx .cdc-month-pill { padding: 0.38rem 0.72rem; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(30, 41, 59, 0.65); color: #cbd5e1; font-size: 0.79rem; font-weight: 600; cursor: pointer; transition: all 0.18s; display: inline-flex; align-items: center; gap: 0.35rem; }
+
+      #view-cdc-pptx .cdc-month-pill:hover { border-color: rgba(56, 189, 248, 0.55); color: #fff; }
+
+      #view-cdc-pptx .cdc-month-pill.selected { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border-color: rgba(52, 211, 153, 0.7); }
+
+      #view-cdc-pptx .cdc-month-pill .cnt { background: rgba(0,0,0,0.28); padding: 0.08rem 0.4rem; border-radius: 999px; font-size: 0.72rem; }
+
+      #view-cdc-pptx .cdc-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
+
+      #view-cdc-pptx label.cdc-lbl { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.3rem; font-weight: 600; }
+
+      #view-cdc-pptx input.cdc-input, #view-cdc-pptx select.cdc-select { width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.28); color: #f8fafc; border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.85rem; outline: none; box-sizing: border-box; }
+
+      #view-cdc-pptx input.cdc-input:focus, #view-cdc-pptx select.cdc-select:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
+
+      #view-cdc-pptx .cdc-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
+
+      #view-cdc-pptx .cdc-kpi { background: linear-gradient(145deg, rgba(30, 41, 59, 0.82), rgba(15, 23, 42, 0.92)); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 14px; padding: 0.9rem 1rem; }
+
+      #view-cdc-pptx .cdc-kpi-val { font-size: 1.65rem; font-weight: 800; color: #f8fafc; line-height: 1.15; }
+
+      #view-cdc-pptx .cdc-kpi-lbl { font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem; }
+
+      #view-cdc-pptx .cdc-action-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1rem; padding: 1rem 1.2rem; border-radius: 16px; background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.14)); border: 1px solid rgba(56, 189, 248, 0.32); }
+
+      #view-cdc-pptx .cdc-gen-btn { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border: none; border-radius: 12px; padding: 0.78rem 1.45rem; font-size: 0.95rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.55rem; box-shadow: 0 8px 22px rgba(234, 88, 12, 0.35); transition: transform 0.15s, opacity 0.15s; }
+
+      #view-cdc-pptx .cdc-gen-btn:hover:not(:disabled) { transform: translateY(-1px); }
+
+      #view-cdc-pptx .cdc-gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      #view-cdc-pptx .cdc-sec-btn { background: rgba(30, 41, 59, 0.8); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px; padding: 0.45rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+
+      #view-cdc-pptx .cdc-sec-btn:hover { border-color: #38bdf8; color: #fff; }
+
+      #view-cdc-pptx .cdc-table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.16); }
+
+      #view-cdc-pptx table.cdc-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; color: #e2e8f0; }
+
+      #view-cdc-pptx table.cdc-tbl thead th { position: sticky; top: 0; background: #0f172a; color: #94a3b8; font-weight: 700; text-align: left; padding: 0.65rem 0.65rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2); z-index: 2; white-space: nowrap; }
+
+      #view-cdc-pptx table.cdc-tbl tbody td { padding: 0.55rem 0.65rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1); vertical-align: top; }
+
+      #view-cdc-pptx table.cdc-tbl tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+
+      #view-cdc-pptx table.cdc-tbl tbody tr.excluded { opacity: 0.42; }
+
+      #view-cdc-pptx .cdc-inline-edit { width: 100%; min-width: 170px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(148, 163, 184, 0.22); color: #f8fafc; border-radius: 8px; padding: 0.35rem 0.5rem; font-size: 0.8rem; font-family: inherit; box-sizing: border-box; }
+
+      #view-cdc-pptx .cdc-inline-edit:focus { border-color: #38bdf8; outline: none; background: rgba(15, 23, 42, 0.98); }
+
+      #view-cdc-pptx .cdc-photo-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); white-space: nowrap; }
+
+      #view-cdc-pptx .cdc-photo-badge.zero { background: rgba(248, 113, 113, 0.15); color: #f87171; border-color: rgba(248, 113, 113, 0.3); }
+
+      #view-cdc-pptx .cdc-check-wrap { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; color: #e2e8f0; cursor: pointer; user-select: none; }
+
+      #view-cdc-pptx .cdc-spec-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.5rem; }
+
+      #view-cdc-pptx .cdc-spec-tag { font-size: 0.74rem; padding: 0.22rem 0.6rem; border-radius: 999px; background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); }
+
+      #cdcPptxProgressModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(8px); z-index: 99999; display: none; align-items: center; justify-content: center; padding: 1rem; }
+
+      #cdcPptxProgressModal.open { display: flex; }
+
+      #cdcPptxProgressModal .cdc-modal-box { width: 100%; max-width: 480px; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; padding: 1.5rem; color: #f8fafc; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+
+      #cdcPptxProgressModal .cdc-bar-track { width: 100%; height: 12px; background: rgba(148, 163, 184, 0.18); border-radius: 999px; overflow: hidden; margin: 1rem 0 0.6rem 0; }
+
+      #cdcPptxProgressModal .cdc-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981, #f59e0b); border-radius: 999px; transition: width 0.22s ease; }
+
+      #view-cdc-pptx .cdc-action-btns { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
+
+      #view-cdc-pptx .cdc-script-btn { background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; border: none; border-radius: 12px; padding: 0.78rem 1.3rem; font-size: 0.92rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); transition: transform 0.15s, opacity 0.15s; }
+
+      #view-cdc-pptx .cdc-script-btn:hover:not(:disabled) { transform: translateY(-1px); }
+
+      #view-cdc-pptx .cdc-script-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+      #cdcNewsScriptModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(8px); z-index: 99998; display: none; align-items: center; justify-content: center; padding: 1rem; }
+
+      #cdcNewsScriptModal.open { display: flex; }
+
+      #cdcNewsScriptModal .cdc-script-dialog { width: 100%; max-width: 920px; max-height: 88vh; display: flex; flex-direction: column; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; color: #f8fafc; box-shadow: 0 24px 64px rgba(0,0,0,0.7); overflow: hidden; }
+
+      #cdcNewsScriptModal .cdc-script-head { padding: 1.1rem 1.35rem; border-bottom: 1px solid rgba(148, 163, 184, 0.18); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+
+      #cdcNewsScriptModal .cdc-script-toolbar { padding: 0.75rem 1.35rem; background: rgba(15, 23, 42, 0.65); border-bottom: 1px solid rgba(148, 163, 184, 0.15); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; }
+
+      #cdcNewsScriptModal .cdc-script-body { padding: 1.1rem 1.35rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.9rem; }
+
+      #cdcNewsScriptModal .cdc-script-card { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 14px; padding: 0.9rem 1rem; }
+
+      #cdcNewsScriptModal .cdc-script-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
+
+      #cdcNewsScriptModal .cdc-script-div { font-weight: 700; color: #38bdf8; font-size: 0.94rem; }
+
+      #cdcNewsScriptModal .cdc-script-sum { font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.5rem; }
+
+      #cdcNewsScriptModal textarea.cdc-script-ta { width: 100%; min-height: 82px; resize: vertical; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 10px; color: #f1f5f9; padding: 0.65rem 0.8rem; font-size: 0.88rem; line-height: 1.55; font-family: inherit; box-sizing: border-box; }
+
+      #cdcNewsScriptModal textarea.cdc-script-ta:focus { outline: none; border-color: #10b981; }
+
+      #cdcNewsScriptModal .cdc-sbtn { border: none; border-radius: 10px; padding: 0.5rem 0.95rem; font-size: 0.82rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
+
+      #cdcNewsScriptModal .cdc-sbtn-docx { background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff; }
+
+      #cdcNewsScriptModal .cdc-sbtn-txt { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+
+      #cdcNewsScriptModal .cdc-sbtn-copy { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+
+      #cdcNewsScriptModal .cdc-sbtn-close { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; }
+
+      #view-cdc-pptx .cdc-audio-card { margin-bottom: 1rem; border-color: rgba(16, 185, 129, 0.28); }
+
+      #view-cdc-pptx .cdc-audio-dropzone { border: 2px dashed rgba(56, 189, 248, 0.38); border-radius: 14px; padding: 1rem 1.15rem; background: rgba(14, 165, 233, 0.06); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem; transition: all 0.2s; margin-bottom: 0.85rem; }
+
+      #view-cdc-pptx .cdc-audio-dropzone.dragover { border-color: #10b981; background: rgba(16, 185, 129, 0.14); }
+
+      #view-cdc-pptx .cdc-audio-btn { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border: none; border-radius: 10px; padding: 0.55rem 1rem; font-size: 0.83rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; }
+
+      #view-cdc-pptx .cdc-audio-btn.green { background: linear-gradient(135deg, #10b981, #059669); }
+
+      #view-cdc-pptx .cdc-audio-btn.purple { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+
+      #view-cdc-pptx .cdc-audio-btn.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+      #view-cdc-pptx .cdc-audio-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+      #view-cdc-pptx .cdc-audio-pill { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.58rem; border-radius: 999px; font-size: 0.73rem; font-weight: 700; white-space: nowrap; }
+
+      #view-cdc-pptx .cdc-audio-pill.ok { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+
+      #view-cdc-pptx .cdc-audio-pill.ai { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
+
+      #view-cdc-pptx .cdc-audio-pill.none { background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.22); }
+
+      #view-cdc-pptx .cdc-slide-sec-wrap { display: flex; flex-wrap: wrap; gap: 0.32rem; align-items: center; }
+
+      #view-cdc-pptx .cdc-slide-sec-chip { display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 8px; padding: 0.16rem 0.35rem; font-size: 0.72rem; color: #7dd3fc; }
+
+      #view-cdc-pptx .cdc-slide-sec-inp { width: 48px; background: transparent; border: none; color: #f8fafc; font-size: 0.74rem; font-weight: 700; text-align: right; outline: none; font-variant-numeric: tabular-nums; }
+
+      #view-cdc-pptx .cdc-mini-btn { background: rgba(30, 41, 59, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 8px; padding: 0.26rem 0.48rem; font-size: 0.74rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; }
+
+      #view-cdc-pptx .cdc-mini-btn:hover:not(:disabled) { border-color: #38bdf8; color: #fff; }
+
+      #view-cdc-pptx .cdc-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+      #view-cdc-pptx .cdc-mini-btn.play { color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
+
+      #view-cdc-pptx .cdc-mini-btn.del { color: #fca5a5; border-color: rgba(248, 113, 113, 0.32); }
+
+      #view-cdc-pptx .cdc-fname-copy { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.69rem; color: #94a3b8; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 6px; padding: 0.1rem 0.4rem; cursor: pointer; margin-top: 0.2rem; font-family: monospace; }
+
+      #view-cdc-pptx .cdc-fname-copy:hover { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
+
+      #view-cdc-pptx .cdc-unmatched-box { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 0.75rem 0.9rem; margin-bottom: 0.85rem; }
+
+      #view-cdc-pptx .cdc-tts-bar-track { width: 100%; height: 8px; background: rgba(148, 163, 184, 0.2); border-radius: 999px; overflow: hidden; margin-top: 0.45rem; }
+
+      #view-cdc-pptx .cdc-tts-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8b5cf6, #0ea5e9, #10b981); transition: width 0.25s; }
+
+      #view-cdc-pptx textarea.cdc-keys-ta { width: 100%; min-height: 58px; resize: vertical; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.28); color: #f8fafc; border-radius: 10px; padding: 0.48rem 0.7rem; font-size: 0.8rem; font-family: monospace; box-sizing: border-box; }
+
+      #view-cdc-pptx textarea.cdc-keys-ta.masked { -webkit-text-security: disc; }
+
+    `;
+
+    document.head.appendChild(style);
+
+  }
+
+
+
+  function injectProgressModal() {
+
+    if (document.getElementById("cdcPptxProgressModal")) return;
+
+    const modal = document.createElement("div");
+
+    modal.id = "cdcPptxProgressModal";
+
+    modal.innerHTML = `
+
+      <div class="cdc-modal-box">
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+
+          <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
+
+            <i class="bi bi-easel2-fill" style="color:#f59e0b;"></i>
+
+            <span>CDC PowerPoint සකසමින් පවතී...</span>
+
+          </h3>
+
+          <span id="cdcPptxPct" style="font-weight:800;font-size:1.05rem;color:#38bdf8;">0%</span>
+
+        </div>
+
+        <div class="cdc-bar-track"><div class="cdc-bar-fill" id="cdcPptxBarFill"></div></div>
+
+        <div id="cdcPptxStage" style="font-size:0.84rem;color:#cbd5e1;min-height:1.3rem;">සූදානම් වෙමින්...</div>
+
+        <div id="cdcPptxDetail" style="font-size:0.76rem;color:#94a3b8;margin-top:0.35rem;min-height:1.1rem;"></div>
+
+        <div style="margin-top:1.1rem;display:flex;justify-content:flex-end;">
+
+          <button type="button" id="cdcPptxCancelBtn" style="background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:0.42rem 0.9rem;font-size:0.8rem;font-weight:600;cursor:pointer;">අවලංගු කරන්න</button>
+
+        </div>
+
+      </div>
+
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.querySelector("#cdcPptxCancelBtn").addEventListener("click", () => {
+
+      state.cancelRequested = true;
+
+      modal.querySelector("#cdcPptxStage").textContent = "අවලංගු කරමින් පවතී...";
+
+    });
+
+  }
+
+
+
+  function setProgress(pct, stage, detail) {
+
+    const m = document.getElementById("cdcPptxProgressModal");
+
+    if (!m) return;
+
+    m.querySelector("#cdcPptxPct").textContent = `${Math.round(pct)}%`;
+
+    m.querySelector("#cdcPptxBarFill").style.width = `${Math.min(100, Math.max(0, pct))}%`;
+
+    if (stage !== undefined) m.querySelector("#cdcPptxStage").textContent = stage;
+
+    if (detail !== undefined) m.querySelector("#cdcPptxDetail").textContent = detail;
+
+  }
+
+
+
+  let _currentScriptItems = [];
+
+  let _currentScriptPeriod = "";
+
+
+
+  function openNewsScriptModal() {
+
+    const activities = getFilteredActivities(false);
+
+    if (!activities.length) return;
+
+
+
+    _currentScriptPeriod = computePeriodLabelSi();
+
+    _currentScriptItems = buildNewsScriptItems(activities);
+
+
+
+    let modal = document.getElementById("cdcNewsScriptModal");
+
+    if (!modal) {
+
+      modal = document.createElement("div");
+
+      modal.id = "cdcNewsScriptModal";
+
+      modal.innerHTML = `
+
+        <div class="cdc-script-dialog">
+
+          <div class="cdc-script-head">
+
+            <div>
+
+              <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
+
+                <i class="bi bi-mic-fill" style="color:#10b981;"></i>
+
+                <span id="cdcScriptModalTitle">ප්‍රවෘත්ති නිවේදන පිටපත (News Script)</span>
+
+              </h3>
+
+              <div id="cdcScriptModalMeta" style="font-size:0.78rem;color:#94a3b8;margin-top:0.2rem;"></div>
+
+            </div>
+
+            <button type="button" class="cdc-sbtn cdc-sbtn-close" id="cdcScriptCloseBtn"><i class="bi bi-x-lg"></i> වසන්න</button>
+
+          </div>
+
+          <div class="cdc-script-toolbar">
+
+            <span style="font-size:0.78rem;color:#cbd5e1;">අවශ්‍ය නම් ඕනෑම වසමක වාක්‍ය මෙහි සංස්කරණය කර Word / Text බාගත හෝ Copy කරගන්න.</span>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+
+              <button type="button" class="cdc-sbtn cdc-sbtn-docx" id="cdcScriptDocxBtn"><i class="bi bi-file-earmark-word-fill"></i> Word (.DOCX) බාගත කරන්න</button>
+
+              <button type="button" class="cdc-sbtn cdc-sbtn-txt" id="cdcScriptTxtBtn"><i class="bi bi-file-earmark-text"></i> Text (.TXT)</button>
+
+              <button type="button" class="cdc-sbtn cdc-sbtn-copy" id="cdcScriptCopyAllBtn"><i class="bi bi-clipboard-check"></i> සම්පූර්ණ Script Copy</button>
+
+            </div>
+
+          </div>
+
+          <div class="cdc-script-body" id="cdcScriptBody"></div>
+
+        </div>
+
+      `;
+
+      document.body.appendChild(modal);
+
+
+
+      modal.querySelector("#cdcScriptCloseBtn").addEventListener("click", () => modal.classList.remove("open"));
+
+      modal.addEventListener("click", (e) => {
+
+        if (e.target === modal) modal.classList.remove("open");
+
+      });
+
+
+
+      modal.querySelector("#cdcScriptDocxBtn").addEventListener("click", async () => {
+
+        const btn = modal.querySelector("#cdcScriptDocxBtn");
+
+        const orig = btn.innerHTML;
+
+        btn.disabled = true;
+
+        btn.innerHTML = `<i class="bi bi-hourglass-split"></i> සකසමින්...`;
+
+        try {
+
+          await downloadNewsScriptDocx(_currentScriptPeriod, _currentScriptItems);
+
+        } catch (err) {
+
+          alert("Word ගොනුව සෑදීමේදී දෝෂයක් ඇතිවිය: " + (err ? err.message : err));
+
+        } finally {
+
+          btn.disabled = false;
+
+          btn.innerHTML = orig;
+
+        }
+
+      });
+
+
+
+      modal.querySelector("#cdcScriptTxtBtn").addEventListener("click", () => {
+
+        downloadNewsScriptTxt(_currentScriptPeriod, _currentScriptItems);
+
+      });
+
+
+
+      modal.querySelector("#cdcScriptCopyAllBtn").addEventListener("click", async () => {
+
+        const btn = modal.querySelector("#cdcScriptCopyAllBtn");
+
+        const fullText = _currentScriptItems.map((it) => `${it.num}. ${it.name}\n${it.voiceover}`).join("\n\n");
+
+        try {
+
+          await navigator.clipboard.writeText(fullText);
+
+          const orig = btn.innerHTML;
+
+          btn.innerHTML = `<i class="bi bi-check2-circle"></i> Copy වුණා!`;
+
+          setTimeout(() => { btn.innerHTML = orig; }, 1800);
+
+        } catch (_) {
+
+          alert("Copy කිරීමට නොහැකි විය.");
+
+        }
+
+      });
+
+    }
+
+
+
+    const totalWords = _currentScriptItems.reduce((acc, it) => acc + it.voiceover.split(/\s+/).filter(Boolean).length, 0);
+
+    const estSec = Math.max(5, Math.round((totalWords / 115) * 60));
+
+    const estMinTxt = estSec >= 60 ? `${Math.floor(estSec / 60)} මිනි. ${estSec % 60} තත්.` : `${estSec} තත්.`;
+
+
+
+    modal.querySelector("#cdcScriptModalTitle").textContent = `CDC ${_currentScriptPeriod} — ප්‍රවෘත්ති නිවේදන පිටපත`;
+
+    modal.querySelector("#cdcScriptModalMeta").textContent = `වසම් ${_currentScriptItems.length} | වැඩසටහන් ${activities.length} | වචන ~${totalWords} | ඇස්තමේන්තු කියවීමේ කාලය: ~${estMinTxt}`;
+
+
+
+    const body = modal.querySelector("#cdcScriptBody");
+
+    body.innerHTML = _currentScriptItems
+
+      .map(
+
+        (it, idx) => `
+
+        <div class="cdc-script-card">
+
+          <div class="cdc-script-card-head">
+
+            <div>
+
+              <div class="cdc-script-div">${it.num}. ${escapeXml(it.name)}</div>
+
+              <div style="font-size:0.7rem;color:#94a3b8;font-family:monospace;margin-top:0.15rem;">Audio ගොනු නම: <span style="color:#7dd3fc;">${escapeXml(it.suggestedFile)}</span></div>
+
+            </div>
+
+            <div style="display:flex;gap:0.4rem;align-items:center;">
+
+              <button type="button" class="cdc-sbtn cdc-sbtn-txt cdc-copy-fname-btn" data-fname="${escapeXml(it.suggestedFile)}" style="padding:0.28rem 0.55rem;font-size:0.72rem;" title="Audio ගොනු නම Copy කරන්න"><i class="bi bi-file-earmark-music"></i> නම Copy</button>
+
+              <button type="button" class="cdc-sbtn cdc-sbtn-copy cdc-copy-one-btn" data-idx="${idx}" style="padding:0.3rem 0.65rem;font-size:0.75rem;"><i class="bi bi-clipboard"></i> Copy</button>
+
+            </div>
+
+          </div>
+
+          <div class="cdc-script-sum">${escapeXml(it.summary)}</div>
+
+          <textarea class="cdc-script-ta" data-idx="${idx}">${escapeXml(it.voiceover)}</textarea>
+
+        </div>
+
+      `
+
+      )
+
+      .join("");
+
+
+
+    body.querySelectorAll(".cdc-script-ta").forEach((ta) => {
+
+      ta.addEventListener("input", () => {
+
+        const i = parseInt(ta.getAttribute("data-idx"), 10);
+
+        if (_currentScriptItems[i]) {
+
+          _currentScriptItems[i].voiceover = ta.value;
+
+          state.scriptOverrides[_currentScriptItems[i].groupKey] = ta.value;
+
+        }
+
+      });
+
+    });
+
+
+
+    body.querySelectorAll(".cdc-copy-fname-btn").forEach((b) => {
+
+      b.addEventListener("click", async () => {
+
+        const fn = (b.getAttribute("data-fname") || "").replace(/\.wav$/i, "");
+
+        try {
+
+          await navigator.clipboard.writeText(fn);
+
+          const orig = b.innerHTML;
+
+          b.innerHTML = `<i class="bi bi-check2"></i> Copied`;
+
+          setTimeout(() => { b.innerHTML = orig; }, 1400);
+
+        } catch (_) {}
+
+      });
+
+    });
+
+
+
+    body.querySelectorAll(".cdc-copy-one-btn").forEach((b) => {
+
+      b.addEventListener("click", async () => {
+
+        const i = parseInt(b.getAttribute("data-idx"), 10);
+
+        if (!_currentScriptItems[i]) return;
+
+        try {
+
+          await navigator.clipboard.writeText(_currentScriptItems[i].voiceover);
+
+          const orig = b.innerHTML;
+
+          b.innerHTML = `<i class="bi bi-check2"></i> Copied`;
+
+          setTimeout(() => { b.innerHTML = orig; }, 1500);
+
+        } catch (_) {}
+
+      });
+
+    });
+
+
+
+    modal.classList.add("open");
+
+  }
+
+
+
+  function renderViewShell() {
+
+    const reportsView = document.getElementById("view-reports") || document.querySelector(".tab-view");
+
+    if (!reportsView || !reportsView.parentElement) return false;
+
+    if (document.getElementById(`view-${TAB_ID}`)) return true;
+
+
+
+    const section = document.createElement("section");
+
+    section.className = "tab-view admin-only";
+
+    section.id = `view-${TAB_ID}`;
+
+    section.innerHTML = `
+
+      <div class="tab-header-box">
+
+        <div class="tab-title-wrap">
+
+          <span class="tab-kicker"><i class="bi bi-easel2-fill"></i> අක්මීමන CDC සම්මත ප්‍රවෘත්ති ආකෘතිය (TV Frame &amp; News Ticker)</span>
+
+          <h1 class="tab-main-title">CDC ප්‍රවෘත්ති PowerPoint (.PPTX) සකසනය</h1>
+
+          <p class="tab-subtitle">ඔබට අවශ්‍ය මාසය, දින පරාසය හෝ වසම් පමණක් තෝරා, සම්මත CDC PowerPoint ආකෘතියටම ස්වයංක්‍රීයව ඉදිරිපත් කිරීමක් නිර්මාණය කර බාගත කරගන්න.</p>
+
+          <div class="cdc-spec-tags">
+
+            <span class="cdc-spec-tag"><i class="bi bi-tv"></i> TV Frame + Auto-Cropped Collage</span>
+
+            <span class="cdc-spec-tag"><i class="bi bi-award"></i> 4u-Ananda 20pt වසම් Badge (වසම් 63ම)</span>
+
+            <span class="cdc-spec-tag"><i class="bi bi-calendar-event"></i> 4u-Emanee 18pt දින පෙට්ටිය</span>
+
+            <span class="cdc-spec-tag"><i class="bi bi-broadcast"></i> News Line 18pt + Crawl Animation</span>
+
+            <span class="cdc-spec-tag"><i class="bi bi-music-note-beamed"></i> Slide 1 කළු පසුබිම + BG සංගීතය + වසම් Woosh</span>
+
+            <span class="cdc-spec-tag"><i class="bi bi-mic-fill"></i> Auto TTS + Folder Upload Exact Sync</span>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+
+      <div class="cdc-grid-2">
+
+        <div class="cdc-card">
+
+          <h3 class="cdc-card-title"><i class="bi bi-calendar-range" style="color:#38bdf8;"></i> 1. කාල සීමාව තෝරන්න</h3>
+
+          <div class="cdc-mode-pills">
+
+            <button type="button" class="cdc-mode-btn active" id="cdcModeMonthBtn"><i class="bi bi-calendar-month"></i> මාසය අනුව</button>
+
+            <button type="button" class="cdc-mode-btn" id="cdcModeRangeBtn"><i class="bi bi-calendar3"></i> නිශ්චිත දින පරාසය</button>
+
+          </div>
+
+          <div id="cdcMonthPickerWrap">
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+
+              <span style="font-size:0.78rem;color:#94a3b8;">මාස එකක් හෝ කිහිපයක් click කර තෝරන්න:</span>
+
+              <div style="display:flex;gap:0.4rem;">
+
+                <button type="button" class="cdc-sec-btn" id="cdcSelectLatestMonthBtn">අලුත්ම මාසය</button>
+
+                <button type="button" class="cdc-sec-btn" id="cdcSelectAllMonthsBtn">සියල්ල</button>
+
+              </div>
+
+            </div>
+
+            <div class="cdc-month-grid" id="cdcMonthGrid"></div>
+
+          </div>
+
+          <div id="cdcRangePickerWrap" style="display:none;">
+
+            <div class="cdc-field-row">
+
+              <div>
+
+                <label class="cdc-lbl" for="cdcStartDate">ආරම්භක දිනය (From)</label>
+
+                <input type="date" id="cdcStartDate" class="cdc-input">
+
+              </div>
+
+              <div>
+
+                <label class="cdc-lbl" for="cdcEndDate">අවසාන දිනය (To)</label>
+
+                <input type="date" id="cdcEndDate" class="cdc-input">
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+
+        <div class="cdc-card">
+
+          <h3 class="cdc-card-title"><i class="bi bi-sliders" style="color:#10b981;"></i> 2. වසම් සහ Slide සැකසුම්</h3>
+
+          <div class="cdc-field-row">
+
+            <div>
+
+              <label class="cdc-lbl" for="cdcDivisionSelect">ග්‍රාම නිලධාරී වසම</label>
+
+              <select id="cdcDivisionSelect" class="cdc-select"></select>
+
+            </div>
+
+            <div>
+
+              <label class="cdc-lbl" for="cdcSortSelect">අනුපිළිවෙළ (Order)</label>
+
+              <select id="cdcSortSelect" class="cdc-select">
+
+                <option value="division">වසම් අංක පිළිවෙළට (109 → 155)</option>
+
+                <option value="date">දින පිළිවෙළට (Date)</option>
+
+              </select>
+
+            </div>
+
+          </div>
+
+          <div class="cdc-field-row">
+
+            <div>
+
+              <label class="cdc-lbl" for="cdcDurationInput">Slide ධාවන කාලය / Crawl (තත්පර)</label>
+
+              <input type="number" id="cdcDurationInput" class="cdc-input" min="3" max="25" step="0.5" value="8">
+
+            </div>
+
+            <div>
+
+              <label class="cdc-lbl" for="cdcFileNameInput">ගොනුවේ නම (.pptx)</label>
+
+              <input type="text" id="cdcFileNameInput" class="cdc-input" placeholder="CDC_Presentation.pptx">
+
+            </div>
+
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:0.45rem;margin-top:0.45rem;">
+
+            <label class="cdc-check-wrap">
+
+              <input type="checkbox" id="cdcIncludeIntroBlack" checked>
+
+              <span>මුල් කළු Slide එක + සම්පූර්ණ ඉදිරිපත් කිරීම පුරාම යන පසුබිම් සංගීතය (Slide 1)</span>
+
+            </label>
+
+            <label class="cdc-check-wrap">
+
+              <input type="checkbox" id="cdcIncludeDivTitles" checked>
+
+              <span>වසම් නාම Title Slides එක් කරන්න (තත්පර 2)</span>
+
+            </label>
+
+            <label class="cdc-check-wrap" style="padding-left:1.35rem;">
+
+              <input type="checkbox" id="cdcIncludeTitleSwoosh" checked>
+
+              <span>වසම් නාම Slides වලට Woosh ශබ්දය එක් කරන්න</span>
+
+            </label>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+
+      <div class="cdc-kpi-row">
+
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiDivs">0</div><div class="cdc-kpi-lbl">තෝරාගත් වසම් ගණන</div></div>
+
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiProgs">0</div><div class="cdc-kpi-lbl">තෝරාගත් වැඩසටහන්</div></div>
+
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiPhotos">0</div><div class="cdc-kpi-lbl">සත්‍ය ඡායාරූප ගණන</div></div>
+
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiSlides" style="color:#38bdf8;">0</div><div class="cdc-kpi-lbl">සෑදෙන මුළු Slides</div></div>
+
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiAudio" style="color:#34d399;">0/0</div><div class="cdc-kpi-lbl">සූදානම් Voiceover Audio</div></div>
+
+      </div>
+
+
+
+      <div class="cdc-card cdc-audio-card" id="cdcAudioStudioCard">
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;">
+
+          <h3 class="cdc-card-title" style="margin:0;">
+
+            <i class="bi bi-soundwave" style="color:#34d399;"></i>
+
+            <span>3. ප්‍රවෘත්ති Voiceover Audio &amp; Exact Timing Sync (ක්‍රම 2න්ම)</span>
+
+          </h3>
+
+          <div class="cdc-mode-pills" style="margin:0;">
+
+            <button type="button" class="cdc-mode-btn active" id="cdcAudioModeUploadBtn"><i class="bi bi-folder2-open"></i> Audio Folder / ගොනු Upload</button>
+
+            <button type="button" class="cdc-mode-btn" id="cdcAudioModeAutoBtn"><i class="bi bi-stars"></i> AI Auto-Generate (Gemini TTS)</button>
+
+          </div>
+
+        </div>
+
+
+
+        <div id="cdcAudioUploadPane">
+
+          <div class="cdc-audio-dropzone" id="cdcAudioDropzone">
+
+            <div style="flex:1;min-width:240px;">
+
+              <div style="font-weight:700;color:#f8fafc;font-size:0.88rem;">වසම් අනුව සැකසූ Audio ෆෝල්ඩරයම හෝ ගොනු සියල්ල එකවර Upload කරන්න</div>
+
+              <div style="font-size:0.76rem;color:#94a3b8;margin-top:0.2rem;line-height:1.45;">
+
+                <code>.wav</code> / <code>.mp3</code> / <code>.m4a</code> ගොනු වසම් අංකය (<code>109</code>, <code>109A</code>, <code>109/ඒ</code>), වසමේ නම (<code>Ihalagoda</code>, <code>පිලාන</code>) හෝ අනුක්‍රමික අංකය (<code>01.wav</code>) අනුව ස්වයංක්‍රීයව හඳුනාගෙන, එක් එක් slide එකේ කාලය (<code>advTm</code>) හා News Line වේගය exact sync කරයි.
+
+              </div>
+
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+
+              <button type="button" class="cdc-audio-btn green" id="cdcAudioFolderBtn"><i class="bi bi-folder-plus"></i> Audio ෆෝල්ඩරයම තෝරන්න</button>
+
+              <button type="button" class="cdc-audio-btn" id="cdcAudioFilesBtn"><i class="bi bi-file-earmark-music"></i> Audio ගොනු තෝරන්න</button>
+
+              <input type="file" id="cdcAudioFolderInput" webkitdirectory directory multiple style="display:none;">
+
+              <input type="file" id="cdcAudioFilesInput" multiple accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.aac,.flac" style="display:none;">
+
+            </div>
+
+          </div>
+
+          <div id="cdcUnmatchedWrap" style="display:none;" class="cdc-unmatched-box"></div>
+
+        </div>
+
+
+
+        <div id="cdcAudioAutoPane" style="display:none;">
+
+          <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.28);border-radius:14px;padding:0.9rem 1rem;margin-bottom:0.85rem;">
+            <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);border-radius:10px;padding:0.55rem 0.8rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.55rem;font-size:0.79rem;color:#a7f3d0;">
+              <i class="bi bi-shield-check" style="font-size:1.05rem;color:#34d399;"></i>
+              <span><b>ස්ථිර Cloud AI Proxy සක්‍රීයයි:</b> කිසිම API Key එකක් නොදා ඕනෑම Browser / පරිගණකයකින් සෘජුවම <b>🎙️ සාදන්න</b> හෝ <b>සියලුම වසම් එකවර සාදන්න</b> භාවිතා කළ හැක. (අවශ්‍ය නම් පමණක් පහතින් අමතර පෞද්ගලික API Key එකක් එක් කළ හැක.)</span>
+            </div>
+
+            <div class="cdc-field-row" style="margin-bottom:0.65rem;">
+
+              <div style="grid-column:span 2;">
+
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
+
+                  <label class="cdc-lbl" style="margin:0;" for="cdcTtsKeysInput">අමතර පෞද්ගලික API Key(s) (විකල්පයි) <span id="cdcTtsKeyCount" style="color:#34d399;margin-left:0.35rem;"></span></label>
+
+                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+
+                    <button type="button" class="cdc-mini-btn play" id="cdcSaveKeysBtn" title="API Keys Browser එකේ ස්ථිරව සුරකින්න"><i class="bi bi-floppy-fill"></i> සුරකින්න</button>
+
+                    <button type="button" class="cdc-mini-btn" id="cdcImportKeysBtn" title="ඕනෑම Browser එකකට Keys .txt ගොනුව Upload කරන්න"><i class="bi bi-upload"></i> Key Upload</button>
+
+                    <button type="button" class="cdc-mini-btn" id="cdcExportKeysBtn" title="Keys Backup .txt ගොනුවක් ලෙස බාගත කරන්න"><i class="bi bi-download"></i> Backup</button>
+
+                    <button type="button" class="cdc-mini-btn" id="cdcToggleKeysBtn"><i class="bi bi-eye"></i> පෙන්වන්න</button>
+
+                    <button type="button" class="cdc-mini-btn del" id="cdcClearKeysBtn"><i class="bi bi-trash"></i> මකන්න</button>
+
+                    <input type="file" id="cdcImportKeysInput" accept=".txt,.json,text/plain" style="display:none;">
+
+                  </div>
+
+                </div>
+
+                <textarea id="cdcTtsKeysInput" class="cdc-keys-ta masked" placeholder="හිස්ව තැබුවොත් ස්ථිර Cloud AI Proxy ස්වයංක්‍රීයව භාවිතා වේ. (අවශ්‍ය නම් පමණක් අමතර Gemini API Key එකක් හෝ කිහිපයක් මෙහි paste කරන්න හෝ Key Upload කරන්න.)"></textarea>
+
+              </div>
+
+            </div>
+
+            <div class="cdc-field-row" style="margin-bottom:0.75rem;">
+
+              <div>
+
+                <label class="cdc-lbl" for="cdcTtsVoiceSelect">නිවේදන හඬ (Voice)</label>
+
+                <select id="cdcTtsVoiceSelect" class="cdc-select">
+
+                  <option value="Kore" selected>Kore — කාන්තා ප්‍රවෘත්ති නිවේදිකා (නිර්දේශිත)</option>
+
+                  <option value="Aoede">Aoede — කාන්තා (මෘදු ප්‍රවෘත්ති හඬ)</option>
+
+                  <option value="Leda">Leda — කාන්තා (පැහැදිලි නිවේදන හඬ)</option>
+
+                  <option value="Zephyr">Zephyr — කාන්තා (ප්‍රබෝධමත් හඬ)</option>
+
+                  <option value="Charon">Charon — පිරිමි (ගැඹුරු ප්‍රවෘත්ති හඬ)</option>
+
+                  <option value="Puck">Puck — පිරිමි (ස්වභාවික හඬ)</option>
+
+                </select>
+
+              </div>
+
+              <div>
+
+                <label class="cdc-lbl" for="cdcTtsModelSelect">Gemini TTS මොඩලය</label>
+
+                <select id="cdcTtsModelSelect" class="cdc-select">
+
+                  <option value="gemini-3.8-flash-lite-tts" selected>Gemini 3.8 Flash Lite TTS (වේගවත් ~3.7s / නිර්දේශිත)</option>
+
+                  <option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS (Studio Quality)</option>
+
+                </select>
+
+              </div>
+
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.65rem;">
+
+              <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
+
+                <button type="button" class="cdc-audio-btn purple" id="cdcTtsGenAllBtn"><i class="bi bi-mic-fill"></i> සියලුම වසම් සඳහා එකවර සාදන්න</button>
+
+                <button type="button" class="cdc-audio-btn" id="cdcTtsRegenAllBtn" style="display:none;"><i class="bi bi-arrow-repeat"></i> සියල්ලම මුල සිට නැවත සාදන්න</button>
+
+                <button type="button" class="cdc-audio-btn danger" id="cdcTtsStopBtn" style="display:none;"><i class="bi bi-stop-circle"></i> නවත්වන්න</button>
+
+              </div>
+
+              <span style="font-size:0.74rem;color:#cbd5e1;">එක Key එකකදී Auto-Delay + 429 Retry මගින් Limit වීම අවම කරයි. දැනටමත් සැකසූ වසම් නැවත නොසාදා ඉතිරි ඒවා පමණක් සාදයි.</span>
+
+            </div>
+
+            <div id="cdcTtsProgressWrap" style="display:none;margin-top:0.7rem;">
+
+              <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#e2e8f0;">
+
+                <span id="cdcTtsStatusText">සූදානම් වෙමින්...</span>
+
+                <span id="cdcTtsPctText" style="font-weight:700;color:#38bdf8;">0%</span>
+
+              </div>
+
+              <div class="cdc-tts-bar-track"><div class="cdc-tts-bar-fill" id="cdcTtsBarFill"></div></div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
+
+          <div style="font-size:0.8rem;color:#cbd5e1;font-weight:600;" id="cdcAudioSummaryText">වසම් අනුව Audio සහ Slide කාල සැකැස්ම:</div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+
+            <button type="button" class="cdc-sec-btn" id="cdcAudioLoadServerBtn" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);"><i class="bi bi-cloud-arrow-down-fill"></i> සූදානම් Audio Load කරන්න</button>
+
+            <button type="button" class="cdc-sec-btn" id="cdcAudioDownloadZipBtn" disabled><i class="bi bi-file-zip"></i> සියලුම Audio (.ZIP) බාගත කරන්න</button>
+
+            <button type="button" class="cdc-sec-btn" id="cdcAudioClearAllBtn" style="color:#fca5a5;"><i class="bi bi-x-circle"></i> සියලු Audio ඉවත් කරන්න</button>
+
+          </div>
+
+        </div>
+
+        <div class="cdc-table-wrap" style="max-height:310px;">
+
+          <table class="cdc-tbl">
+
+            <thead>
+
+              <tr>
+
+                <th style="width:34px;">#</th>
+
+                <th style="width:210px;">වසම (වැඩසටහන්)</th>
+
+                <th style="width:205px;">Voiceover Audio තත්ත්වය</th>
+
+                <th style="min-width:210px;">Slide කාලයන් (Exact Sync තත්.)</th>
+
+                <th style="width:155px;">ක්‍රියා</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody id="cdcAudioMapTbody"></tbody>
+
+          </table>
+
+        </div>
+
+        <input type="file" id="cdcAudioSingleInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.aac,.flac" style="display:none;">
+
+      </div>
+
+
+
+      <div class="cdc-action-bar">
+
+        <div>
+
+          <div style="font-weight:700;color:#f8fafc;font-size:0.92rem;" id="cdcSummaryLine">වැඩසටහන් තෝරා Generate click කරන්න</div>
+
+          <div style="font-size:0.78rem;color:#94a3b8;margin-top:0.15rem;">පහත වගුවෙන් අවශ්‍ය නම් ඕනෑම වැඩසටහනක Subheading / News Line වෙනස් කර හෝ ඉවත් කර Generate කළ හැක.</div>
+
+        </div>
+
+        <div class="cdc-action-btns">
+
+          <button type="button" class="cdc-script-btn" id="cdcGenerateScriptBtn">
+
+            <i class="bi bi-mic-fill"></i>
+
+            <span>News Script සාදන්න (DOCX)</span>
+
+          </button>
+
+          <button type="button" class="cdc-gen-btn" id="cdcGeneratePptxBtn">
+
+            <i class="bi bi-file-earmark-slides-fill"></i>
+
+            <span>CDC Format PPTX සාදා බාගත කරන්න</span>
+
+          </button>
+
+        </div>
+
+      </div>
+
+
+
+      <div class="cdc-card">
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.8rem;">
+
+          <h3 class="cdc-card-title" style="margin:0;"><i class="bi bi-list-check" style="color:#f59e0b;"></i> 4. ඇතුළත් වන වැඩසටහන් පෙරදසුන (Preview &amp; Quick Edit)</h3>
+
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+
+            <input type="text" id="cdcSearchInput" class="cdc-input" style="width:220px;padding:0.38rem 0.65rem;font-size:0.8rem;" placeholder="වසම හෝ වැඩසටහන සොයන්න...">
+
+            <button type="button" class="cdc-sec-btn" id="cdcCheckAllBtn">සියල්ල තෝරන්න</button>
+
+            <button type="button" class="cdc-sec-btn" id="cdcUncheckAllBtn">සියල්ල ඉවත් කරන්න</button>
+
+          </div>
+
+        </div>
+
+        <div class="cdc-table-wrap">
+
+          <table class="cdc-tbl">
+
+            <thead>
+
+              <tr>
+
+                <th style="width:36px;">✓</th>
+
+                <th style="width:170px;">වසම</th>
+
+                <th style="width:96px;">දිනය</th>
+
+                <th style="width:74px;">ඡායාරූප</th>
+
+                <th style="min-width:200px;">Subheading (20pt)</th>
+
+                <th style="min-width:260px;">පහළ News Line (18pt)</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody id="cdcPreviewTbody"></tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+
+    `;
+
+
+
+    // Insert right after the last .tab-view so footer stays at bottom
+
+    const allViews = document.querySelectorAll(".tab-view");
+
+    const lastView = allViews[allViews.length - 1];
+
+    lastView.insertAdjacentElement("afterend", section);
+
+
+
+    bindViewEvents(section);
+
+    return true;
+
+  }
+
+
+
+  function injectSidebarButton() {
+
+    if (document.querySelector(`.nav-tab-btn[data-tab="${TAB_ID}"]`)) return true;
+
+    const reportsBtn = document.querySelector('.nav-tab-btn[data-tab="reports"]');
+
+    const nav = reportsBtn ? reportsBtn.parentElement : document.querySelector(".sidebar-nav");
+
+    if (!nav) return false;
+
+
+
+    const btn = document.createElement("button");
+
+    btn.className = "nav-tab-btn admin-only";
+
+    btn.setAttribute("data-tab", TAB_ID);
+
+    btn.id = "navBtnCdcPptx";
+
+    btn.innerHTML = `
+
+      <span class="nav-icon-badge" style="background:linear-gradient(135deg,rgba(245,158,11,0.28),rgba(234,88,12,0.22));color:#fbbf24;"><i class="bi bi-easel2-fill"></i></span>
+
+      <span>CDC ප්‍රවෘත්ති PPTX</span>
+
+    `;
+
+    nav.appendChild(btn);
+
+
+
+    btn.addEventListener("click", () => {
+
+      openCdcTab();
+
+    });
+
+    return true;
+
+  }
+
+
+
+  function openCdcTab() {
+
+    if (window.pssApp && window.pssApp.tabTitles) {
+
+      window.pssApp.tabTitles[TAB_ID] = TAB_TITLE;
+
+      if (typeof window.pssApp.switchTab === "function") {
+
+        window.pssApp.switchTab(TAB_ID);
+
+      }
+
+    } else {
+
+      document.querySelectorAll(".nav-tab-btn").forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === TAB_ID));
+
+      document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${TAB_ID}`));
+
+      const t = document.getElementById("currentViewTitle");
+
+      if (t) t.textContent = TAB_TITLE;
+
+    }
+
+    // Close mobile sidebar if open
+
+    document.querySelector(".app-sidebar")?.classList.remove("open");
+
+    document.querySelector(".sidebar-backdrop")?.classList.remove("active");
+
+    refreshTabUI();
+
+  }
+
+
+
+  function populateMonthPillsAndDivisions() {
+
+    const acts = getActivities();
+
+    const monthCounts = {};
+
+    const divCounts = {};
+
+    let minDate = "", maxDate = "";
+
+
+
+    acts.forEach((a) => {
+
+      const d = String(a.date || a.activityDate || "").trim();
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+
+        if (!minDate || d < minDate) minDate = d;
+
+        if (!maxDate || d > maxDate) maxDate = d;
+
+        const ym = d.slice(0, 7);
+
+        monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+
+      }
+
+      const gn = String(a.gnNameSi || a.gnDivision || "").trim();
+
+      if (gn) divCounts[gn] = (divCounts[gn] || 0) + 1;
+
+    });
+
+
+
+    const sortedMonths = Object.keys(monthCounts).sort().reverse();
+
+    if (state.selectedMonths.size === 0 && sortedMonths.length > 0) {
+
+      state.selectedMonths.add(sortedMonths[0]); // Default to latest month
+
+    }
+
+    if (!state.startDate && maxDate) {
+
+      state.startDate = maxDate.slice(0, 7) + "-01";
+
+      state.endDate = maxDate;
+
+    }
+
+
+
+    const startInp = document.getElementById("cdcStartDate");
+
+    const endInp = document.getElementById("cdcEndDate");
+
+    if (startInp && !startInp.value && state.startDate) startInp.value = state.startDate;
+
+    if (endInp && !endInp.value && state.endDate) endInp.value = state.endDate;
+
+
+
+    const monthGrid = document.getElementById("cdcMonthGrid");
+
+    if (monthGrid) {
+
+      monthGrid.innerHTML = sortedMonths
+
+        .map((ym) => {
+
+          const sel = state.selectedMonths.has(ym) ? " selected" : "";
+
+          return `<button type="button" class="cdc-month-pill${sel}" data-ym="${ym}"><span>${formatMonthSi(ym)}</span><span class="cnt">${monthCounts[ym]}</span></button>`;
+
+        })
+
+        .join("");
+
+
+
+      monthGrid.querySelectorAll(".cdc-month-pill").forEach((pill) => {
+
+        pill.addEventListener("click", () => {
+
+          const ym = pill.getAttribute("data-ym");
+
+          if (state.selectedMonths.has(ym)) {
+
+            if (state.selectedMonths.size > 1) state.selectedMonths.delete(ym);
+
+          } else {
+
+            state.selectedMonths.add(ym);
+
+          }
+
+          state.fileName = "";
+
+          refreshTabUI();
+
+        });
+
+      });
+
+    }
+
+
+
+    const divSel = document.getElementById("cdcDivisionSelect");
+
+    if (divSel) {
+
+      const sortedDivs = Object.keys(divCounts).sort((a, b) => resolveDivision4u(a).sort.localeCompare(resolveDivision4u(b).sort));
+
+      const cur = state.selectedDivision;
+
+      divSel.innerHTML =
+
+        `<option value="__ALL__">සියලුම වසම් (${sortedDivs.length})</option>` +
+
+        sortedDivs.map((gn) => `<option value="${escapeXml(gn)}">${escapeXml(gn)} (${divCounts[gn]})</option>`).join("");
+
+      divSel.value = sortedDivs.includes(cur) ? cur : "__ALL__";
+
+    }
+
+  }
+
+
+
+  function refreshTabUI() {
+
+    populateMonthPillsAndDivisions();
+
+    const allMatched = getFilteredActivities(true);
+
+    const activeMatched = getFilteredActivities(false, true);
+
+
+
+    const divSet = new Set();
+
+    let totalPhotos = 0;
+
+    activeMatched.forEach((a) => {
+
+      divSet.add(String(a.gnNameSi || a.gnDivision || "").trim());
+
+      const pArr = Array.isArray(a.photos) ? a.photos : [];
+
+      totalPhotos += Math.min(state.maxPhotosPerSlide, pArr.length);
+
+    });
+
+
+
+    const divGroups = buildNewsScriptItems(activeMatched);
+
+    const aui = getAudioUI();
+
+    const audioReadyCount = aui ? divGroups.filter((g) => Boolean(aui.getDivisionAudio(g))).length : 0;
+
+    const totalSlides =
+
+      activeMatched.length +
+
+      (state.includeDivTitles ? divGroups.length : 0) +
+
+      (state.includeIntroBlackSlide && activeMatched.length > 0 ? 1 : 0);
+
+
+
+    const setTxt = (id, v) => {
+
+      const el = document.getElementById(id);
+
+      if (el) el.textContent = String(v);
+
+    };
+
+    setTxt("cdcKpiDivs", divGroups.length);
+
+    setTxt("cdcKpiProgs", activeMatched.length);
+
+    setTxt("cdcKpiPhotos", totalPhotos);
+
+    setTxt("cdcKpiSlides", totalSlides);
+
+    setTxt("cdcKpiAudio", `${audioReadyCount}/${divGroups.length}`);
+
+    if (aui) {
+
+      aui.renderAudioMappingTable(divGroups);
+
+      if (typeof aui.maybeAutoLoadServerAudios === "function") aui.maybeAutoLoadServerAudios(divGroups);
+
+    }
+
+
+
+    const fnInput = document.getElementById("cdcFileNameInput");
+
+    if (fnInput && !state.fileName) {
+
+      fnInput.value = computeSuggestedFileName();
+
+    }
+
+
+
+    const summaryEl = document.getElementById("cdcSummaryLine");
+
+    if (summaryEl) {
+
+      if (activeMatched.length === 0) {
+
+        summaryEl.textContent = "තෝරාගත් කාල සීමාවට වැඩසටහන් හමු නොවීය — වෙනත් කාල සීමාවක් තෝරන්න.";
+
+      } else {
+
+        summaryEl.textContent = `වසම් ${divGroups.length} ක වැඩසටහන් ${activeMatched.length} ක් (සමස්ත Slides ${totalSlides} ක්${audioReadyCount > 0 ? ` • 🎙️ Sync Voiceover ${audioReadyCount}/${divGroups.length}` : ""}) සෑදීමට සූදානම්.`;
+
+      }
+
+    }
+
+
+
+    const genBtn = document.getElementById("cdcGeneratePptxBtn");
+
+    if (genBtn) genBtn.disabled = activeMatched.length === 0 || state.isGenerating;
+
+    const scriptBtn = document.getElementById("cdcGenerateScriptBtn");
+
+    if (scriptBtn) scriptBtn.disabled = activeMatched.length === 0;
+
+
+
+    const tbody = document.getElementById("cdcPreviewTbody");
+
+    if (!tbody) return;
+
+
+
+    if (allMatched.length === 0) {
+
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:#94a3b8;">තෝරාගත් කාල සීමාවට වැඩසටහන් කිසිවක් නොමැත.</td></tr>`;
+
+      return;
+
+    }
+
+
+
+    tbody.innerHTML = allMatched
+
+      .map((act) => {
+
+        const isExcl = state.excludedIds.has(act.id);
+
+        const defaults = cleanProgramTitleAndNews(act);
+
+        const edit = state.edits[act.id] || defaults;
+
+        const pCount = Array.isArray(act.photos) ? act.photos.length : 0;
+
+        const gn = String(act.gnNameSi || act.gnDivision || "");
+
+        const dStr = String(act.date || act.activityDate || "");
+
+        return `
+
+          <tr class="${isExcl ? "excluded" : ""}" data-act-id="${escapeXml(act.id)}">
+
+            <td><input type="checkbox" class="cdc-row-chk" data-id="${escapeXml(act.id)}" ${isExcl ? "" : "checked"}></td>
+
+            <td><div style="font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${escapeXml(gn)}</span>${act.aiPolished ? '<span style="font-size:0.62rem;padding:0.08rem 0.35rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;" title="AI මගින් පිරිසිදු කළ වැඩසටහනකි">AI</span>' : ""}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
+
+            <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeXml(dStr)}</td>
+
+            <td><span class="cdc-photo-badge ${pCount === 0 ? "zero" : ""}"><i class="bi bi-images"></i> ${pCount}</span></td>
+
+            <td><input type="text" class="cdc-inline-edit cdc-edit-sub" data-id="${escapeXml(act.id)}" value="${escapeXml(edit.subheading)}"></td>
+
+            <td><input type="text" class="cdc-inline-edit cdc-edit-news" data-id="${escapeXml(act.id)}" value="${escapeXml(edit.newsline)}"></td>
+
+          </tr>
+
+        `;
+
+      })
+
+      .join("");
+
+
+
+    tbody.querySelectorAll(".cdc-row-chk").forEach((chk) => {
+
+      chk.addEventListener("change", () => {
+
+        const id = chk.getAttribute("data-id");
+
+        if (chk.checked) state.excludedIds.delete(id);
+
+        else state.excludedIds.add(id);
+
+        refreshTabUI();
+
+      });
+
+    });
+
+
+
+    tbody.querySelectorAll(".cdc-edit-sub").forEach((inp) => {
+
+      inp.addEventListener("input", () => {
+
+        const id = inp.getAttribute("data-id");
+
+        const act = allMatched.find((a) => a.id === id);
+
+        if (!state.edits[id]) state.edits[id] = cleanProgramTitleAndNews(act || {});
+
+        state.edits[id].subheading = inp.value;
+
+      });
+
+    });
+
+
+
+    tbody.querySelectorAll(".cdc-edit-news").forEach((inp) => {
+
+      inp.addEventListener("input", () => {
+
+        const id = inp.getAttribute("data-id");
+
+        const act = allMatched.find((a) => a.id === id);
+
+        if (!state.edits[id]) state.edits[id] = cleanProgramTitleAndNews(act || {});
+
+        state.edits[id].newsline = inp.value;
+
+      });
+
+    });
+
+  }
+
+
+
+  function bindViewEvents(sec) {
+
+    const modeMonth = sec.querySelector("#cdcModeMonthBtn");
+
+    const modeRange = sec.querySelector("#cdcModeRangeBtn");
+
+    const mWrap = sec.querySelector("#cdcMonthPickerWrap");
+
+    const rWrap = sec.querySelector("#cdcRangePickerWrap");
+
+
+
+    modeMonth.addEventListener("click", () => {
+
+      state.mode = "month";
+
+      state.fileName = "";
+
+      modeMonth.classList.add("active");
+
+      modeRange.classList.remove("active");
+
+      mWrap.style.display = "";
+
+      rWrap.style.display = "none";
+
+      refreshTabUI();
+
+    });
+
+
+
+    modeRange.addEventListener("click", () => {
+
+      state.mode = "range";
+
+      const _ms = Array.from(state.selectedMonths).sort();
+
+      if (_ms.length) {
+
+        state.startDate = _ms[0] + "-01";
+
+        const _p = _ms[_ms.length - 1].split("-").map(Number);
+
+        const _last = new Date(_p[0], _p[1], 0).getDate();
+
+        state.endDate = _ms[_ms.length - 1] + "-" + String(_last).padStart(2, "0");
+
+        const _si = document.getElementById("cdcStartDate");
+
+        const _ei = document.getElementById("cdcEndDate");
+
+        if (_si) _si.value = state.startDate;
+
+        if (_ei) _ei.value = state.endDate;
+
+      }
+
+      state.fileName = "";
+
+      modeRange.classList.add("active");
+
+      modeMonth.classList.remove("active");
+
+      mWrap.style.display = "none";
+
+      rWrap.style.display = "";
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcSelectLatestMonthBtn").addEventListener("click", () => {
+
+      const pills = Array.from(sec.querySelectorAll(".cdc-month-pill"));
+
+      state.selectedMonths.clear();
+
+      if (pills.length > 0) state.selectedMonths.add(pills[0].getAttribute("data-ym"));
+
+      state.fileName = "";
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcSelectAllMonthsBtn").addEventListener("click", () => {
+
+      state.selectedMonths.clear();
+
+      sec.querySelectorAll(".cdc-month-pill").forEach((p) => state.selectedMonths.add(p.getAttribute("data-ym")));
+
+      state.fileName = "";
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcStartDate").addEventListener("change", (e) => {
+
+      state.startDate = e.target.value;
+
+      state.fileName = "";
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcEndDate").addEventListener("change", (e) => {
+
+      state.endDate = e.target.value;
+
+      state.fileName = "";
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcDivisionSelect").addEventListener("change", (e) => {
+
+      state.selectedDivision = e.target.value;
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcSortSelect").addEventListener("change", (e) => {
+
+      state.sortBy = e.target.value;
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcDurationInput").addEventListener("change", (e) => {
+
+      const v = parseFloat(e.target.value);
+
+      state.slideDurationSec = Number.isFinite(v) && v >= 3 && v <= 25 ? v : 8;
+
+    });
+
+
+
+    sec.querySelector("#cdcFileNameInput").addEventListener("input", (e) => {
+
+      state.fileName = e.target.value.trim();
+
+    });
+
+
+
+    sec.querySelector("#cdcIncludeDivTitles").addEventListener("change", (e) => {
+
+      state.includeDivTitles = e.target.checked;
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcSearchInput").addEventListener("input", (e) => {
+
+      state.searchText = e.target.value;
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcCheckAllBtn").addEventListener("click", () => {
+
+      getFilteredActivities(true).forEach((a) => state.excludedIds.delete(a.id));
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcUncheckAllBtn").addEventListener("click", () => {
+
+      getFilteredActivities(true).forEach((a) => state.excludedIds.add(a.id));
+
+      refreshTabUI();
+
+    });
+
+
+
+    sec.querySelector("#cdcGeneratePptxBtn").addEventListener("click", () => {
+
+      generateCdcPptx();
+
+    });
+
+    sec.querySelector("#cdcGenerateScriptBtn").addEventListener("click", () => {
+
+      openNewsScriptModal();
+
+    });
+
+    const aui = getAudioUI();
+
+    if (aui) aui.bindAudioEvents(sec);
+
+  }
+
+
+
+  async function generateCdcPptx() {
+
+    if (state.isGenerating) return;
+
+    const activities = getFilteredActivities(false);
+
+    if (!activities.length) return;
+
+
+
+    state.isGenerating = true;
+
+    state.cancelRequested = false;
+
+    injectProgressModal();
+
+    const modal = document.getElementById("cdcPptxProgressModal");
+
+    modal.classList.add("open");
+
+    setProgress(2, "CDC Template ගොනුව පූරණය කරමින්...", "assets/cdc-pptx-template.pptx");
+
+
+
+    try {
+
+      const JSZip = await loadJSZip();
+
+      const tplBuf = await loadTemplateBuffer();
+
+      const tplZip = await JSZip.loadAsync(tplBuf);
+
+
+
+      const tplTitleXml = await tplZip.file("ppt/slides/slide1.xml").async("string");
+
+      const tplTitleRels = await tplZip.file("ppt/slides/_rels/slide1.xml.rels").async("string");
+
+      const tplProgXml = await tplZip.file("ppt/slides/slide2.xml").async("string");
+
+      const tplProgRels = await tplZip.file("ppt/slides/_rels/slide2.xml.rels").async("string");
+
+      const origPresXml = await tplZip.file("ppt/presentation.xml").async("string");
+
+      const origPresRels = await tplZip.file("ppt/_rels/presentation.xml.rels").async("string");
+
+      const origContentTypes = await tplZip.file("[Content_Types].xml").async("string");
+
+
+
+      const AudioEngine = window.CDCPptxAudio;
+
+      const aui = getAudioUI();
+
+      const useIntroBlack = Boolean(state.includeIntroBlackSlide && AudioEngine);
+
+      const useSwoosh = Boolean(state.includeDivTitles && state.includeTitleSwoosh && AudioEngine);
+
+
+
+      // Build clean output zip copying all shared non-slide files from template
+
+      const outZip = new JSZip();
+
+      const copyTasks = [];
+
+      tplZip.forEach((relPath, entry) => {
+
+        if (entry.dir) return;
+
+        if (relPath.startsWith("ppt/slides/")) return;
+
+        if (relPath === "ppt/media/image6.jpg") return;
+
+        if (!useIntroBlack && relPath === "ppt/media/cdc_bg_music.mp3") return;
+
+        if (!useSwoosh && relPath === "ppt/media/cdc_title_swoosh.mp3") return;
+
+        if (relPath === "ppt/presentation.xml" || relPath === "ppt/_rels/presentation.xml.rels" || relPath === "[Content_Types].xml" || relPath === "docProps/app.xml") return;
+
+        copyTasks.push(entry.async("uint8array").then((bytes) => outZip.file(relPath, bytes)));
+
+      });
+
+      await Promise.all(copyTasks);
+
+
+
+      // Unified division grouping (exact same order as News Script & Audio Mapping Table!)
+
+      const groups = buildNewsScriptItems(activities);
+
+
+
+      let slideNum = 0;
+
+      let doneProgs = 0;
+
+      const totalProgs = activities.length;
+
+
+
+      // 0. Optional Slide 1: Pure Black Opening Slide + Full-Presentation Background Music (NO video slide!)
+
+      if (useIntroBlack) {
+
+        slideNum++;
+
+        outZip.file(`ppt/slides/slide${slideNum}.xml`, AudioEngine.buildIntroBlackSlideXml());
+
+        outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, AudioEngine.buildIntroBlackSlideRels());
+
+      }
+
+
+
+      for (const grp of groups) {
+
+        if (state.cancelRequested) throw new Error("__CANCELLED__");
+
+
+
+        // 1. Optional Division Title Slide (+ optional Woosh sound!)
+
+        if (state.includeDivTitles) {
+
+          slideNum++;
+
+          let sXml = tplTitleXml
+
+            .replace("{{DIV_TITLE_L1}}", escapeXml(grp.info.l1))
+
+            .replace("{{DIV_TITLE_L2}}", escapeXml(grp.info.l2));
+
+          let sRels = tplTitleRels;
+
+          if (useSwoosh) {
+
+            const injected = AudioEngine.injectTitleSwooshXml(sXml, sRels);
+
+            sXml = injected.xml;
+
+            sRels = injected.rels;
+
+          }
+
+          outZip.file(`ppt/slides/slide${slideNum}.xml`, sXml);
+
+          outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, sRels);
+
+        }
+
+
+
+        // Lookup attached / auto-generated division voiceover audio & exact synced per-slide timings
+
+        const divAudio = aui ? aui.getDivisionAudio(grp) : null;
+
+        if (divAudio && aui) aui.ensureSlideDurationsMatchCount(divAudio, grp);
+
+
+
+        // 2. Program Slides
+
+        for (let pIdx = 0; pIdx < grp.items.length; pIdx++) {
+
+          const act = grp.items[pIdx];
+
+          const durSec = (divAudio && Array.isArray(divAudio.slideDurations) && divAudio.slideDurations[pIdx])
+
+            ? divAudio.slideDurations[pIdx]
+
+            : (state.slideDurationSec || 8);
+
+          const durMs = Math.round(durSec * 1000);
+
+          const crawlStartX = (CRAWL_END_X + CRAWL_SPEED * durSec).toFixed(5);
+
+          if (state.cancelRequested) throw new Error("__CANCELLED__");
+
+          slideNum++;
+
+          doneProgs++;
+
+
+
+          const pct = 8 + (doneProgs / totalProgs) * 82;
+
+          setProgress(
+
+            pct,
+
+            `Slide ${slideNum} සකසමින් (${doneProgs}/${totalProgs}) — ${grp.gn}`,
+
+            `${act.date || ""} • ඡායාරූප බාගත කර crop කරමින්...`
+
+          );
+
+
+
+          const defaults = cleanProgramTitleAndNews(act);
+
+          const textData = state.edits[act.id] || defaults;
+
+          const dateStr = String(act.date || act.activityDate || "").trim();
+
+
+
+          // Fetch real photos (strictly NO AI images!)
+
+          const rawPhotos = (Array.isArray(act.photos) ? act.photos : []).slice(0, state.maxPhotosPerSlide);
+
+          const fetchedBlobs = [];
+
+          if (rawPhotos.length > 0) {
+
+            const blobs = await Promise.all(rawPhotos.map((p) => fetchPhotoBlob(p)));
+
+            blobs.forEach((b) => {
+
+              if (b) fetchedBlobs.push(b);
+
+            });
+
+          }
+
+
+
+          // Compute exact collage slots inside TV Frame bounds
+
+          const picXmlParts = [];
+
+          const extraRels = [];
+
+          const nImgs = fetchedBlobs.length;
+
+
+
+          if (nImgs === 0) {
+
+            const xEmu = Math.round(COLLAGE_LEFT_PT * EMU_PER_PT);
+
+            const yEmu = Math.round(COLLAGE_TOP_PT * EMU_PER_PT);
+
+            const cxEmu = Math.round(COLLAGE_W_PT * EMU_PER_PT);
+
+            const cyEmu = Math.round(COLLAGE_H_PT * EMU_PER_PT);
+
+            picXmlParts.push(
+
+              `<p:sp><p:nvSpPr><p:cNvPr id="1001" name="CDCEmptyFrame"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
+
+              `<p:spPr><a:xfrm><a:off x="${xEmu}" y="${yEmu}"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>` +
+
+              `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
+
+              `<a:solidFill><a:srgbClr val="0F172A"/></a:solidFill>` +
+
+              `<a:ln w="${BORDER_EMU}"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></p:spPr></p:sp>`
+
+            );
+
+          } else if (nImgs === 1) {
+
+            // Single real photo: keep natural upright look without distorting or duplicating
+
+            const testCrop = await cropBlobToSlotJpeg(fetchedBlobs[0], COLLAGE_W_PT, COLLAGE_H_PT);
+
+            let slotW = COLLAGE_W_PT;
+
+            let slotLeft = COLLAGE_LEFT_PT;
+
+            let finalBytes = testCrop.bytes;
+
+            if (testCrop.natRatio < 1.25) {
+
+              // Portrait or near-square single photo -> center nicely inside TV frame
+
+              slotW = Math.min(COLLAGE_W_PT, Math.max(300, Math.round(COLLAGE_H_PT * Math.max(0.95, testCrop.natRatio))));
+
+              slotLeft = COLLAGE_LEFT_PT + (COLLAGE_W_PT - slotW) / 2;
+
+              const recrop = await cropBlobToSlotJpeg(fetchedBlobs[0], slotW, COLLAGE_H_PT);
+
+              finalBytes = recrop.bytes;
+
+            }
+
+            const mName = `cdc_s${slideNum}_p1.jpg`;
+
+            outZip.file(`ppt/media/${mName}`, finalBytes);
+
+            const rId = "rId21";
+
+            extraRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mName}"/>`);
+
+            picXmlParts.push(
+
+              buildPicXml(
+
+                1001,
+
+                rId,
+
+                Math.round(slotLeft * EMU_PER_PT),
+
+                Math.round(COLLAGE_TOP_PT * EMU_PER_PT),
+
+                Math.round(slotW * EMU_PER_PT),
+
+                Math.round(COLLAGE_H_PT * EMU_PER_PT),
+
+                1
+
+              )
+
+            );
+
+          } else if (nImgs > 1) {
+
+            const slotW = COLLAGE_W_PT / nImgs;
+
+            for (let i = 0; i < nImgs; i++) {
+
+              const slotLeft = COLLAGE_LEFT_PT + i * slotW;
+
+              const cropped = await cropBlobToSlotJpeg(fetchedBlobs[i], slotW, COLLAGE_H_PT);
+
+              const mName = `cdc_s${slideNum}_p${i + 1}.jpg`;
+
+              outZip.file(`ppt/media/${mName}`, cropped.bytes);
+
+              const rId = `rId${21 + i}`;
+
+              extraRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mName}"/>`);
+
+              picXmlParts.push(
+
+                buildPicXml(
+
+                  1001 + i,
+
+                  rId,
+
+                  Math.round(slotLeft * EMU_PER_PT),
+
+                  Math.round(COLLAGE_TOP_PT * EMU_PER_PT),
+
+                  Math.round(slotW * EMU_PER_PT),
+
+                  Math.round(COLLAGE_H_PT * EMU_PER_PT),
+
+                  i + 1
+
+                )
+
+              );
+
+            }
+
+          }
+
+
+
+          // Fit Subheading strictly inside red Parallelogram 10 (keeps 20pt; only scales down if genuinely too long)
+
+          const fittedSub = fitSubheadingToRedBar(textData.subheading);
+
+          // Fit News Line strictly inside bottom white strip at 18pt so it NEVER overflows
+
+          const fittedNews = fitNewsLineToWhiteBar(textData.newsline);
+
+          // Space-align top-left division badge inside both slanted parallelograms without clipping
+
+          const badgeLines = formatBadgeLines(grp.info);
+
+
+
+          // Replace placeholders in Program Slide XML
+
+          let pXml = tplProgXml
+
+            .replace("{{BADGE_L1}}", escapeXml(badgeLines.l1))
+
+            .replace("{{BADGE_L2}}", escapeXml(badgeLines.l2))
+
+            .replace("{{PROG_DATE}}", escapeXml(dateStr))
+
+            .replace("{{PROG_NEWSLINE}}", escapeXml(fittedNews));
+
+
+
+          // Update shape id="3" (Subheading inside red Parallelogram 10) with fitted text & exact font size
+
+          pXml = pXml.replace(
+
+            /(<p:sp><p:nvSpPr><p:cNvPr id="3" name="Content Placeholder 2"[\s\S]*?<a:rPr[^>]*\ssz=")\d+("[\s\S]*?<a:t>)\s*\{\{PROG_SUBHEADING\}\}(<\/a:t>[\s\S]*?<a:endParaRPr[^>]*\ssz=")\d+(")/,
+
+            `$1${fittedSub.szHundredths}$2${escapeXml(fittedSub.text)}$3${fittedSub.szHundredths}$4`
+
+          );
+
+          // Fallback token replace in case XML attributes ever differ
+
+          pXml = pXml.replace("{{PROG_SUBHEADING}}", escapeXml(fittedSub.text));
+
+
+
+          // Update News Line crawl animation path & duration (exact fixed end point & speed)
+
+          pXml = pXml.replace(
+
+            /(<p:animMotion[^>]*\spath=")[^"]+("[\s\S]*?<p:cTn\s+id="30"\s+dur=")\d+(")/,
+
+            `$1M ${crawlStartX} 0.00139 L ${CRAWL_END_X} 0.00139 $2${durMs}$3`
+
+          );
+
+
+
+          // Update slide transition advance time to match duration
+
+          pXml = pXml.replace(/advTm="\d+"/g, `advTm="${durMs}"`);
+
+
+
+          // Replace placeholder <p:pic> inside Group 32 (id="29") with real cropped collage pics
+
+          pXml = pXml.replace(
+
+            /(<p:grpSp><p:nvGrpSpPr><p:cNvPr id="29" name="Group 32"[\s\S]*?<\/p:grpSpPr>)[\s\S]*?(<\/p:grpSp>)/,
+
+            `$1${picXmlParts.join("")}$2`
+
+          );
+
+
+
+          // Build clean slide rels (remove placeholder rId7, add new real photo rels)
+
+          let pRels = tplProgRels.replace(/<Relationship[^>]*Id="rId7"[^>]*\/>/g, "");
+
+          pRels = pRels.replace("</Relationships>", `${extraRels.join("")}</Relationships>`);
+
+
+
+          // Embed division Voiceover Audio on the FIRST program slide of this division (plays across all slides of this division!)
+
+          if (pIdx === 0 && divAudio && divAudio.bytes && AudioEngine) {
+
+            const voExt = divAudio.ext || "wav";
+
+            const voMediaName = `cdc_vo_${String(grp.num).padStart(2, "0")}_${grp.info.key}.${voExt}`;
+
+            outZip.file(`ppt/media/${voMediaName}`, divAudio.bytes);
+
+            const injectedVo = AudioEngine.injectVoiceoverAudioXml(
+
+              pXml,
+
+              pRels,
+
+              voMediaName,
+
+              divAudio.name || voMediaName,
+
+              grp.items.length
+
+            );
+
+            pXml = injectedVo.xml;
+
+            pRels = injectedVo.rels;
+
+          }
+
+
+
+          outZip.file(`ppt/slides/slide${slideNum}.xml`, pXml);
+
+          outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, pRels);
+
+        }
+
+      }
+
+
+
+      if (state.cancelRequested) throw new Error("__CANCELLED__");
+
+      setProgress(93, "PowerPoint ගොනුව අසුරමින් (Packaging .PPTX)...", `සමස්ත Slides ${slideNum} ක්`);
+
+
+
+      // Update presentation.xml <p:sldIdLst>
+
+      const sldIdsXml = [];
+
+      const presSlideRels = [];
+
+      const ctOverrides = [];
+
+      for (let i = 1; i <= slideNum; i++) {
+
+        const sldId = 255 + i;
+
+        const rId = `rId${100 + i}`;
+
+        sldIdsXml.push(`<p:sldId id="${sldId}" r:id="${rId}"/>`);
+
+        presSlideRels.push(
+
+          `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i}.xml"/>`
+
+        );
+
+        ctOverrides.push(
+
+          `<Override PartName="/ppt/slides/slide${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`
+
+        );
+
+      }
+
+
+
+      const newPresXml = origPresXml.replace(/<p:sldIdLst>[\s\S]*?<\/p:sldIdLst>/, `<p:sldIdLst>${sldIdsXml.join("")}</p:sldIdLst>`);
+
+      let newPresRels = origPresRels.replace(/<Relationship[^>]*Type="[^"]*\/slide"[^>]*\/>/g, "");
+
+      newPresRels = newPresRels.replace("</Relationships>", `${presSlideRels.join("")}</Relationships>`);
+
+
+
+      let newContentTypes = origContentTypes.replace(/<Override[^>]*PartName="\/ppt\/slides\/slide\d+\.xml"[^>]*\/>/g, "");
+
+      newContentTypes = newContentTypes.replace("</Types>", `${ctOverrides.join("")}</Types>`);
+
+
+
+      const newAppXml =
+
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+
+        `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">` +
+
+        `<Application>Microsoft Office PowerPoint</Application>` +
+
+        `<Slides>${slideNum}</Slides>` +
+
+        `</Properties>`;
+
+
+
+      outZip.file("ppt/presentation.xml", newPresXml);
+
+      outZip.file("ppt/_rels/presentation.xml.rels", newPresRels);
+
+      outZip.file("[Content_Types].xml", newContentTypes);
+
+      outZip.file("docProps/app.xml", newAppXml);
+
+
+
+      const blob = await outZip.generateAsync(
+
+        {
+
+          type: "blob",
+
+          mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+
+          compression: "DEFLATE",
+
+          compressionOptions: { level: 6 }
+
+        },
+
+        (meta) => {
+
+          setProgress(93 + (meta.percent || 0) * 0.06, "PowerPoint ගොනුව අසුරමින්...", `${Math.round(meta.percent || 0)}%`);
+
+        }
+
+      );
+
+
+
+      setProgress(100, "සාර්ථකයි! ගොනුව බාගත වෙමින් පවතී...", `Slides ${slideNum} ක් සාර්ථකව සැකසුණා.`);
+
+
+
+      let fname = (state.fileName || computeSuggestedFileName()).trim();
+
+      if (!fname.toLowerCase().endsWith(".pptx")) fname += ".pptx";
+
+
+
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+
+      a.href = url;
+
+      a.download = fname;
+
+      document.body.appendChild(a);
+
+      a.click();
+
+      setTimeout(() => {
+
+        document.body.removeChild(a);
+
+        URL.revokeObjectURL(url);
+
+      }, 2000);
+
+
+
+      setTimeout(() => {
+
+        modal.classList.remove("open");
+
+      }, 1100);
+
+    } catch (err) {
+
+      if (err && err.message === "__CANCELLED__") {
+
+        modal.classList.remove("open");
+
+      } else {
+
+        console.error("[CDC PPTX Tab] Error:", err);
+
+        setProgress(0, "දෝෂයක් ඇතිවිය: " + (err ? err.message : "Unknown error"), "නැවත උත්සාහ කරන්න.");
+
+        setTimeout(() => modal.classList.remove("open"), 3200);
+
+      }
+
+    } finally {
+
+      state.isGenerating = false;
+
+      const genBtn = document.getElementById("cdcGeneratePptxBtn");
+
+      if (genBtn) genBtn.disabled = false;
+
+    }
+
+  }
+
+
+
+  function init() {
+
+    injectStyles();
+
+    const okBtn = injectSidebarButton();
+
+    const okView = renderViewShell();
+
+    if (!okBtn || !okView) return;
+
+
+
+    if (window.pssApp && window.pssApp.tabTitles) {
+
+      window.pssApp.tabTitles[TAB_ID] = TAB_TITLE;
+
+    }
+
+
+
+    refreshTabUI();
+
+
+
+    // If page loaded directly with #cdc-pptx hash
+
+    if (window.location.hash === `#${TAB_ID}`) {
+
+      setTimeout(openCdcTab, 300);
+
+    }
+
+  }
+
+
+
+  // Wait cleanly for dashboard DOM & pssApp to initialize without modifying app.js
+
+  function boot() {
+
+    init();
+
+    setTimeout(init, 600);
+
+    setTimeout(() => {
+
+      if (window.pssApp && window.pssApp.tabTitles) {
+
+        window.pssApp.tabTitles[TAB_ID] = TAB_TITLE;
+
+      }
+
+      refreshTabUI();
+
+    }, 1500);
+
+  }
+
+
+
+  if (document.readyState === "loading") {
+
+    document.addEventListener("DOMContentLoaded", boot);
+
+  } else {
+
+    boot();
+
+  }
+
+})();
+

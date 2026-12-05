@@ -1,1009 +1,2009 @@
-/**
- * CDC Akmeemana — Voiceover Audio Studio UI Controller
- * Connects Upload (Folder / Multi-File / Drag & Drop / Auto-Match) +
- * Auto-Generate (Gemini TTS with Multi-Key Rotation & Persistent Saved Keys) +
- * Exact Per-Slide Timing Editor cleanly to js/cdc-pptx-tab.js.
- */
-(function () {
-  "use strict";
-
-  const TTS_KEYS_STORAGE = "cdc_gemini_tts_keys_v1";
-  const TTS_VOICE_STORAGE = "cdc_gemini_tts_voice_v1";
-  const TTS_MODEL_STORAGE = "cdc_gemini_tts_model_v1";
-  let _activeAudioEl = null;
-  let _activePlayKey = null;
-  let _singleTargetGroupKey = null;
-  const _checkedServerMonths = new Set();
-  let _isLoadingServerAudio = false;
-
-  function esc(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&apos;");
-  }
-
-  function formatSec(s) {
-    const n = Number(s);
-    return Number.isFinite(n) ? n.toFixed(2) : "0.00";
-  }
-
-  function stopPreviewPlayback() {
-    if (_activeAudioEl) {
-      try { _activeAudioEl.pause(); } catch (_) {}
-      _activeAudioEl = null;
-    }
-    _activePlayKey = null;
-  }
-
-  function createController(ctx) {
-    const { state, getActiveGroups, refreshTabUI, loadJSZip } = ctx;
-    const AudioEngine = window.CDCPptxAudio;
-
-    function getDivisionAudio(grp) {
-      if (!grp) return null;
-      return state.divisionAudios[grp.groupKey] || state.divisionAudios[grp.info.key] || null;
-    }
-
-    function setDivisionAudio(grp, entry) {
-      const prev = state.divisionAudios[grp.groupKey];
-      if (prev && prev.objectUrl && prev.objectUrl !== (entry && entry.objectUrl)) {
-        try { URL.revokeObjectURL(prev.objectUrl); } catch (_) {}
-      }
-      if (!entry) {
-        delete state.divisionAudios[grp.groupKey];
-        if (state.sortBy === "division") delete state.divisionAudios[grp.info.key];
-      } else {
-        state.divisionAudios[grp.groupKey] = entry;
-      }
-    }
-
-    function ensureSlideDurationsMatchCount(entry, grp) {
-      if (!entry || !grp) return;
-      const n = grp.items.length;
-      if (Array.isArray(entry.slideDurations) && entry.slideDurations.length === n) return;
-      entry.slideDurations = AudioEngine.computeSyncedSlideDurations(
-        null,
-        0,
-        entry.durationSec,
-        grp.sentences,
-        n
-      );
-      entry.customEdited = false;
-    }
-
-    function persistTtsSettings(cleanKeys = false) {
-      if (cleanKeys && AudioEngine) {
-        const parsed = AudioEngine.parseApiKeys(state.ttsApiKeys);
-        state.ttsApiKeys = parsed.join("\n");
-        const ta = document.getElementById("cdcTtsKeysInput");
-        if (ta) ta.value = state.ttsApiKeys;
-      }
-      try {
-        if (state.ttsApiKeys && state.ttsApiKeys.trim()) {
-          localStorage.setItem(TTS_KEYS_STORAGE, state.ttsApiKeys);
-        } else {
-          localStorage.removeItem(TTS_KEYS_STORAGE);
-        }
-        if (state.ttsVoice) localStorage.setItem(TTS_VOICE_STORAGE, state.ttsVoice);
-        if (state.ttsModel) localStorage.setItem(TTS_MODEL_STORAGE, state.ttsModel);
-      } catch (_) {}
-    }
-
-    function updateKeyCountBadge(justSaved = false) {
-      const el = document.getElementById("cdcTtsKeyCount");
-      if (!el || !AudioEngine) return;
-      const keys = AudioEngine.parseApiKeys(state.ttsApiKeys);
-      if (keys.length > 0) {
-        el.textContent = justSaved
-          ? `(✓ Keys ${keys.length} ක් ස්ථිරව සුරැකුණා!)`
-          : `(✓ Keys ${keys.length} ක් ස්ථිරව සුරැකී ඇත — ඊළඟ මාසවලදී නැවත දැමීම අවශ්‍ය නැත)`;
-        el.style.color = "#34d399";
-      } else {
-        el.textContent = "(API Key ඇතුළත් කර නැත)";
-        el.style.color = "#fbbf24";
-      }
-    }
-
-    function setTtsProgress(show, pct, text) {
-      const wrap = document.getElementById("cdcTtsProgressWrap");
-      if (!wrap) return;
-      wrap.style.display = show ? "" : "none";
-      const txt = document.getElementById("cdcTtsStatusText");
-      const pctEl = document.getElementById("cdcTtsPctText");
-      const fill = document.getElementById("cdcTtsBarFill");
-      if (txt && text !== undefined) txt.textContent = text;
-      if (pctEl && pct !== undefined) pctEl.textContent = `${Math.round(pct)}%`;
-      if (fill && pct !== undefined) fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-    }
-
-    function updateBatchButtons(groups) {
-      const genBtn = document.getElementById("cdcTtsGenAllBtn");
-      const regenBtn = document.getElementById("cdcTtsRegenAllBtn");
-      const total = groups.length;
-      const ready = groups.filter((g) => Boolean(getDivisionAudio(g))).length;
-      const missing = total - ready;
-
-      if (genBtn) {
-        genBtn.disabled = state.isTtsGenerating || total === 0 || missing === 0;
-        if (total === 0) {
-          genBtn.innerHTML = `<i class="bi bi-mic-fill"></i> සියලුම වසම් සඳහා එකවර සාදන්න`;
-        } else if (ready === 0) {
-          genBtn.innerHTML = `<i class="bi bi-mic-fill"></i> සියලුම වසම් (${total}) සඳහා එකවර සාදන්න`;
-        } else if (missing > 0) {
-          genBtn.innerHTML = `<i class="bi bi-mic-fill"></i> ඉතිරි වසම් (${missing}/${total}) සඳහා එකවර සාදන්න`;
-        } else {
-          genBtn.innerHTML = `<i class="bi bi-check-circle-fill"></i> වසම් ${total} ම සූදානම් ✓`;
-        }
-      }
-      if (regenBtn) {
-        regenBtn.style.display = ready > 0 && total > 0 ? "" : "none";
-        regenBtn.disabled = state.isTtsGenerating;
-        regenBtn.innerHTML = `<i class="bi bi-arrow-repeat"></i> සියලුම වසම් (${total}) මුල සිට නැවත සාදන්න`;
-      }
-    }
-
-    function renderUnmatched(groups) {
-      const box = document.getElementById("cdcUnmatchedWrap");
-      if (!box) return;
-      if (!state.unmatchedAudios.length) {
-        box.style.display = "none";
-        box.innerHTML = "";
-        return;
-      }
-      const divOpts = groups
-        .map((g) => `<option value="${esc(g.groupKey)}">${g.num}. ${esc(g.gn)}</option>`)
-        .join("");
-
-      box.style.display = "";
-      box.innerHTML = `
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
-          <div style="font-size:0.8rem;font-weight:700;color:#fcd34d;">
-            <i class="bi bi-exclamation-triangle-fill"></i>
-            ස්වයංක්‍රීයව වසම හඳුනාගත නොහැකි වූ ගොනු ${state.unmatchedAudios.length} ක් — පහතින් වසම තෝරන්න හෝ පිළිවෙළ අනුව ගළපන්න:
-          </div>
-          <div style="display:flex;gap:0.4rem;">
-            <button type="button" class="cdc-mini-btn" id="cdcAssignOrderBtn" style="color:#34d399;border-color:rgba(52,211,153,0.4);">
-              <i class="bi bi-sort-numeric-down"></i> පිළිවෙළ අනුව සියල්ල ගළපන්න
-            </button>
-            <button type="button" class="cdc-mini-btn del" id="cdcClearUnmatchedBtn">ඉවත් කරන්න</button>
-          </div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:0.4rem;">
-          ${state.unmatchedAudios
-            .map(
-              (u) => `
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;font-size:0.78rem;">
-              <span style="color:#f8fafc;font-family:monospace;flex:1;min-width:160px;">${esc(u.fileName)}</span>
-              <select class="cdc-select cdc-unmatched-sel" data-uid="${esc(u.id)}" style="width:240px;padding:0.32rem 0.5rem;font-size:0.78rem;">
-                <option value="">-- වසම තෝරන්න --</option>
-                ${divOpts}
-              </select>
-            </div>
-          `
-            )
-            .join("")}
-        </div>
-      `;
-
-      box.querySelectorAll(".cdc-unmatched-sel").forEach((sel) => {
-        sel.addEventListener("change", async () => {
-          const gk = sel.value;
-          const uid = sel.getAttribute("data-uid");
-          if (!gk) return;
-          const idx = state.unmatchedAudios.findIndex((x) => x.id === uid);
-          const grp = groups.find((g) => g.groupKey === gk);
-          if (idx === -1 || !grp) return;
-          const item = state.unmatchedAudios[idx];
-          try {
-            const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
-              item.arrayBuffer,
-              item.fileName,
-              grp.sentences,
-              grp.items.length,
-              "upload"
-            );
-            analyzed.matchReason = "අතින් තෝරා ගැළපූ";
-            setDivisionAudio(grp, analyzed);
-            state.unmatchedAudios.splice(idx, 1);
-            refreshTabUI();
-          } catch (err) {
-            alert(`Audio කියවීම අසාර්ථකයි (${item.fileName}): ${err.message}`);
-          }
-        });
-      });
-
-      const orderBtn = box.querySelector("#cdcAssignOrderBtn");
-      if (orderBtn) {
-        orderBtn.addEventListener("click", async () => {
-          const missing = groups.filter((g) => !getDivisionAudio(g));
-          const sortedFiles = [...state.unmatchedAudios].sort((a, b) =>
-            a.fileName.localeCompare(b.fileName, undefined, { numeric: true, sensitivity: "base" })
-          );
-          const remaining = [];
-          for (let i = 0; i < sortedFiles.length; i++) {
-            const f = sortedFiles[i];
-            const target = missing[i];
-            if (!target) {
-              remaining.push(f);
-              continue;
-            }
-            try {
-              const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
-                f.arrayBuffer,
-                f.fileName,
-                target.sentences,
-                target.items.length,
-                "upload"
-              );
-              analyzed.matchReason = "පිළිවෙළ අනුව";
-              setDivisionAudio(target, analyzed);
-            } catch (_) {
-              remaining.push(f);
-            }
-          }
-          state.unmatchedAudios = remaining;
-          refreshTabUI();
-        });
-      }
-
-      const clrBtn = box.querySelector("#cdcClearUnmatchedBtn");
-      if (clrBtn) {
-        clrBtn.addEventListener("click", () => {
-          state.unmatchedAudios = [];
-          refreshTabUI();
-        });
-      }
-    }
-
-    async function handleBulkFiles(fileList) {
-      const files = Array.from(fileList || []).filter((f) => {
-        const n = (f.name || "").toLowerCase();
-        return /\.(wav|mp3|m4a|ogg|webm|aac|flac)$/.test(n) || (f.type && f.type.startsWith("audio/"));
-      });
-      if (!files.length) {
-        alert("තෝරාගත් ෆෝල්ඩරයේ / ගොනු අතර Audio ගොනු (.wav, .mp3, .m4a) හමු නොවීය.");
-        return;
-      }
-
-      const groups = getActiveGroups();
-      if (!groups.length) {
-        alert("පළමුව වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.");
-        return;
-      }
-
-      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
-
-      const usedKeys = new Set();
-      let matchedCount = 0;
-      let failedDecode = [];
-
-      for (const file of files) {
-        const buf = await file.arrayBuffer();
-        const match = AudioEngine.matchAudioFileToGroup(file.name, groups, usedKeys);
-        if (match && match.group) {
-          usedKeys.add(match.group.groupKey);
-          try {
-            const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
-              buf,
-              file.name,
-              match.group.sentences,
-              match.group.items.length,
-              "upload"
-            );
-            analyzed.matchReason = match.reason;
-            setDivisionAudio(match.group, analyzed);
-            matchedCount++;
-          } catch (err) {
-            failedDecode.push(`${file.name}: ${err.message}`);
-          }
-        } else {
-          state.unmatchedAudios.push({
-            id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-            fileName: file.name,
-            arrayBuffer: buf,
-            size: file.size
-          });
-        }
-      }
-
-      refreshTabUI();
-      if (failedDecode.length) {
-        alert(`සමහර Audio ගොනු decode කිරීමට නොහැකි විය:\n${failedDecode.slice(0, 5).join("\n")}`);
-      } else if (matchedCount > 0 && state.unmatchedAudios.length === 0) {
-        const sumEl = document.getElementById("cdcAudioSummaryText");
-        if (sumEl) {
-          sumEl.innerHTML = `<span style="color:#34d399;">✓ Audio ගොනු ${matchedCount} ක් වසම් වලට ස්වයංක්‍රීයව ගළපා Exact Slide කාලයන් sync කළා!</span>`;
-        }
-      }
-    }
-
-    async function generateOneDivisionTts(grp, keyState) {
-      const wavBytes = await AudioEngine.generateGeminiTtsWav({
-        text: grp.voiceover,
-        apiKeysText: state.ttsApiKeys,
-        model: state.ttsModel,
-        voiceName: state.ttsVoice,
-        stylePrompt: state.ttsStylePrompt || AudioEngine.DEFAULT_TTS_STYLE_PROMPT,
-        keyState,
-        isCancelled: () => state.ttsCancelRequested,
-        onStatus: (msg) => setTtsProgress(true, undefined, `${grp.num}. ${grp.gn} — ${msg}`)
-      });
-      const fname = grp.suggestedFile || `${String(grp.num).padStart(2, "0")}_${grp.info.key}.wav`;
-      const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
-        wavBytes.buffer.slice(wavBytes.byteOffset, wavBytes.byteOffset + wavBytes.byteLength),
-        fname,
-        grp.sentences,
-        grp.items.length,
-        "auto"
-      );
-      analyzed.matchReason = `Gemini TTS (${state.ttsVoice})`;
-      setDivisionAudio(grp, analyzed);
-      return analyzed;
-    }
-
-    async function runBatchTts(forceAll = false) {
-      if (state.isTtsGenerating) return;
-      persistTtsSettings(false);
-      const keys = AudioEngine.parseApiKeys(state.ttsApiKeys);
-      if (!keys.length) {
-        alert("Browser එකෙන් කෙළින්ම Audio සෑදීමට Gemini API Key එක ඉහත කොටුවේ එක් වරක් paste කර සුරකින්න.\n\n(Key එකක් නොදා සූදානම් Audio ගැනීමට GitHub Actions → Generate Division Voiceovers run කර, \"සූදානම් Audio Load කරන්න\" click කරන්න.)");
-        return;
-      }
-      const groups = getActiveGroups();
-      if (!groups.length) {
-        alert("පළමුව වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.");
-        return;
-      }
-      const targets = forceAll ? groups : groups.filter((g) => !getDivisionAudio(g));
-      if (!targets.length) {
-        alert("තෝරාගත් සියලුම වසම් සඳහා දැනටමත් Audio සූදානම්! නැවත සෑදීමට 'මුල සිට නැවත සාදන්න' හෝ අදාළ වසමේ '🎙️' බොත්තම click කරන්න.");
-        return;
-      }
-      if (forceAll && groups.some((g) => getDivisionAudio(g))) {
-        const ok = confirm(`සියලුම වසම් ${groups.length} සඳහාම Voiceover Audio මුල සිට නැවත සාදන්නද?`);
-        if (!ok) return;
-      }
-
-      state.isTtsGenerating = true;
-      state.ttsCancelRequested = false;
-      const genBtn = document.getElementById("cdcTtsGenAllBtn");
-      const regenBtn = document.getElementById("cdcTtsRegenAllBtn");
-      const stopBtn = document.getElementById("cdcTtsStopBtn");
-      if (genBtn) genBtn.disabled = true;
-      if (regenBtn) regenBtn.disabled = true;
-      if (stopBtn) stopBtn.style.display = "";
-
-      const keyState = { idx: 0, cooldownUntil: {} };
-      const politeDelayMs = keys.length >= 3 ? 1200 : keys.length === 2 ? 2400 : 4200;
-      let done = 0;
-      let errMsg = null;
-
-      try {
-        for (let i = 0; i < targets.length; i++) {
-          if (state.ttsCancelRequested) break;
-          const grp = targets[i];
-          setTtsProgress(
-            true,
-            (i / targets.length) * 100,
-            `වසම ${i + 1}/${targets.length} සකසමින් — ${grp.gn} (Gemini ${state.ttsVoice})...`
-          );
-          await generateOneDivisionTts(grp, keyState);
-          done++;
-          refreshTabUI();
-          setTtsProgress(
-            true,
-            (done / targets.length) * 100,
-            `වසම ${done}/${targets.length} අවසන් — ${grp.gn} ✓`
-          );
-          if (i < targets.length - 1 && !state.ttsCancelRequested) {
-            await new Promise((r) => setTimeout(r, politeDelayMs));
-          }
-        }
-      } catch (err) {
-        if (!err || err.message !== "__CANCELLED__") {
-          errMsg = err ? err.message : String(err);
-        }
-      } finally {
-        state.isTtsGenerating = false;
-        if (stopBtn) stopBtn.style.display = "none";
-        refreshTabUI();
-        if (errMsg) {
-          setTtsProgress(
-            true,
-            (done / targets.length) * 100,
-            `නතර විය (${done}/${targets.length} සාර්ථකයි): ${errMsg} — දැනට සැකසූ Audio සුරැකී ඇත.`
-          );
-        } else if (state.ttsCancelRequested) {
-          setTtsProgress(true, (done / targets.length) * 100, `පරිශීලක විසින් නවත්වන ලදී (${done}/${targets.length} සුරැකී ඇත).`);
-        } else {
-          setTtsProgress(true, 100, `සාර්ථකයි! වසම් ${done} සඳහාම Voiceover Audio හා Exact Slide කාලයන් sync විය. දැන් පහළ PPTX බොත්තම click කරන්න.`);
-        }
-      }
-    }
-
-    function getActiveMonthsFromGroups(groups) {
-      const ms = new Set();
-      if (state.mode === "month" && state.selectedMonths && state.selectedMonths.size) {
-        state.selectedMonths.forEach((m) => ms.add(m));
-      }
-      (groups || []).forEach((g) => {
-        (g.items || []).forEach((it) => {
-          const d = String((it && it.date) || "");
-          if (d.length >= 7) ms.add(d.slice(0, 7));
-        });
-      });
-      return Array.from(ms).sort();
-    }
-
-    async function loadServerPublishedAudios(groups, opts = {}) {
-      const silent = Boolean(opts.silent);
-      const force = Boolean(opts.force);
-      if (_isLoadingServerAudio || !groups || !groups.length) return 0;
-      const months = getActiveMonthsFromGroups(groups);
-      if (!months.length) return 0;
-
-      const targetMonths = force ? months : months.filter((m) => !_checkedServerMonths.has(m));
-      if (!targetMonths.length) return 0;
-
-      _isLoadingServerAudio = true;
-      const btn = document.getElementById("cdcAudioLoadServerBtn");
-      const oldBtnHtml = btn ? btn.innerHTML : "";
-      if (btn && !silent) {
-        btn.disabled = true;
-        btn.innerHTML = `<i class="bi bi-arrow-repeat"></i> සූදානම් Audio පරීක්ෂා කරමින්...`;
-      }
-
-      let loadedCount = 0;
-      try {
-        for (const ym of targetMonths) {
-          _checkedServerMonths.add(ym);
-          const mUrl = `assets/voiceovers/${encodeURIComponent(ym)}/manifest.json?t=${Date.now()}`;
-          let manifest = null;
-          try {
-            const resp = await fetch(mUrl, { cache: "no-store" });
-            if (!resp.ok) continue;
-            manifest = await resp.json();
-          } catch (_) {
-            continue;
-          }
-          const divs = (manifest && Array.isArray(manifest.divisions)) ? manifest.divisions : [];
-          if (!divs.length) continue;
-
-          const bySlug = new Map();
-          divs.forEach((d) => { if (d && d.slug && d.file) bySlug.set(String(d.slug).toLowerCase(), d); });
-
-          for (const grp of groups) {
-            if (!force && getDivisionAudio(grp)) continue;
-            const slug = grp.info && grp.info.key ? String(grp.info.key).toLowerCase() : "";
-            const item = bySlug.get(slug);
-            if (!item) continue;
-            try {
-              const aUrl = `assets/voiceovers/${encodeURIComponent(ym)}/${encodeURIComponent(item.file)}?t=${Date.now()}`;
-              const aResp = await fetch(aUrl);
-              if (!aResp.ok) continue;
-              const buf = await aResp.arrayBuffer();
-              const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
-                buf,
-                item.file,
-                grp.sentences,
-                grp.items.length,
-                "auto"
-              );
-              analyzed.matchReason = `Server Audio (${item.voice || "Kore"} • Key අවශ්‍ය නැත)`;
-              setDivisionAudio(grp, analyzed);
-              loadedCount++;
-            } catch (_) {}
-          }
-        }
-        if (loadedCount > 0) {
-          refreshTabUI();
-          const sumEl = document.getElementById("cdcAudioSummaryText");
-          if (sumEl) {
-            sumEl.innerHTML = `<span style="color:#34d399;">✓ Server මගින් සැකසූ Voiceover Audio ${loadedCount} ක් ස්වයංක්‍රීයව load විය (API Key අවශ්‍ය නැත)!</span>`;
-          }
-        } else if (!silent) {
-          alert(
-            `තෝරාගත් මාසය (${months.join(", ")}) සඳහා තවම Server Voiceovers ප්‍රකාශයට පත් කර නැත.\n\n` +
-            `GitHub Actions → "Generate Division Voiceovers" run කළ පසු, මෙම බොත්තමෙන් (හෝ පිටුව refresh කළ විට) API Key නොමැතිව සියලුම Audio ස්වයංක්‍රීයව load වේ.`
-          );
-        }
-      } finally {
-        _isLoadingServerAudio = false;
-        if (btn && !silent) {
-          btn.disabled = false;
-          btn.innerHTML = oldBtnHtml;
-        }
-      }
-      return loadedCount;
-    }
-
-    function maybeAutoLoadServerAudios(groups) {
-      loadServerPublishedAudios(groups, { silent: true, force: false });
-    }
-
-    async function downloadAllAudiosZip() {
-      const groups = getActiveGroups();
-      const ready = groups.map((g) => ({ grp: g, audio: getDivisionAudio(g) })).filter((x) => x.audio && x.audio.bytes);
-      if (!ready.length) return;
-      const JSZip = await loadJSZip();
-      const zip = new JSZip();
-      ready.forEach(({ grp, audio }) => {
-        const base = (grp.suggestedFile || `${String(grp.num).padStart(2, "0")}_${grp.info.key}`).replace(/\.[^.]+$/, "");
-        zip.file(`${base}.${audio.ext || "wav"}`, audio.bytes);
-      });
-      const blob = await zip.generateAsync({ type: "blob" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "CDC_Division_Voiceovers.zip";
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 2000);
-    }
-
-    function renderAudioMappingTable(groups) {
-      renderUnmatched(groups);
-      updateBatchButtons(groups);
-
-      const tbody = document.getElementById("cdcAudioMapTbody");
-      if (!tbody) return;
-
-      const readyCount = groups.filter((g) => Boolean(getDivisionAudio(g))).length;
-      const sumEl = document.getElementById("cdcAudioSummaryText");
-      if (sumEl) {
-        const totalDur = groups.reduce((acc, g) => {
-          const a = getDivisionAudio(g);
-          return acc + (a ? a.durationSec : g.items.length * (state.slideDurationSec || 8));
-        }, 0) + (state.includeDivTitles ? groups.length * 2 : 0);
-        const min = Math.floor(totalDur / 60);
-        const sec = Math.round(totalDur % 60);
-        sumEl.textContent = `වසම් ${groups.length} න් ${readyCount} කට Voiceover Audio සූදානම් (මුළු වැඩසටහන් ධාවන කාලය ~${min} මිනි. ${sec} තත්.)`;
-      }
-
-      const zipBtn = document.getElementById("cdcAudioDownloadZipBtn");
-      if (zipBtn) zipBtn.disabled = readyCount === 0;
-      const clearBtn = document.getElementById("cdcAudioClearAllBtn");
-      if (clearBtn) clearBtn.disabled = readyCount === 0 && !(state.unmatchedAudios && state.unmatchedAudios.length);
-
-      if (!groups.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:1.4rem;color:#94a3b8;">වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = groups
-        .map((g) => {
-          const audio = getDivisionAudio(g);
-          if (audio) ensureSlideDurationsMatchCount(audio, g);
-
-          let statusHtml = `<span class="cdc-audio-pill none"><i class="bi bi-volume-mute"></i> Audio නැත (Default ${state.slideDurationSec}s)</span>`;
-          if (audio) {
-            const pillCls = audio.source === "auto" ? "ai" : "ok";
-            const srcIcon = audio.source === "auto" ? "bi-stars" : "bi-check-circle-fill";
-            statusHtml = `
-              <div>
-                <span class="cdc-audio-pill ${pillCls}"><i class="bi ${srcIcon}"></i> ${formatSec(audio.durationSec)}s</span>
-                <div style="font-size:0.71rem;color:#cbd5e1;margin-top:0.2rem;word-break:break-all;">${esc(audio.name)}</div>
-                ${audio.matchReason ? `<div style="font-size:0.67rem;color:#94a3b8;">${esc(audio.matchReason)}</div>` : ""}
-              </div>
-            `;
-          }
-
-          let timingHtml = `<span style="font-size:0.74rem;color:#94a3b8;">Slide ${g.items.length} × ${state.slideDurationSec}s</span>`;
-          if (audio && Array.isArray(audio.slideDurations)) {
-            const chips = audio.slideDurations
-              .map(
-                (sec, sIdx) => `
-                <label class="cdc-slide-sec-chip" title="Slide ${sIdx + 1} කාලය (තත්පර)">
-                  <span>S${sIdx + 1}:</span>
-                  <input type="number" step="0.05" min="1.5" max="60" class="cdc-slide-sec-inp" data-gkey="${esc(g.groupKey)}" data-sidx="${sIdx}" value="${formatSec(sec)}">
-                  <span>s</span>
-                </label>`
-              )
-              .join("");
-            const sumSec = audio.slideDurations.reduce((a, b) => a + b, 0);
-            timingHtml = `
-              <div class="cdc-slide-sec-wrap">${chips}</div>
-              <div style="font-size:0.68rem;color:#34d399;margin-top:0.2rem;">එකතුව: ${formatSec(sumSec)}s / Audio: ${formatSec(audio.durationSec)}s</div>
-            `;
-          }
-
-          const isPlaying = _activePlayKey === g.groupKey;
-          return `
-            <tr>
-              <td style="font-weight:700;color:#94a3b8;">${g.num}</td>
-              <td>
-                <div style="font-weight:700;color:#f8fafc;">${esc(g.gn)}</div>
-                <div style="font-size:0.71rem;color:#94a3b8;">Slides ${g.items.length}</div>
-                <button type="button" class="cdc-fname-copy cdc-copy-sug-btn" data-fname="${esc(g.suggestedFile)}" title="Audio ගොනු නම Copy කරන්න">
-                  <i class="bi bi-clipboard"></i> ${esc(g.suggestedFile)}
-                </button>
-              </td>
-              <td>${statusHtml}</td>
-              <td>${timingHtml}</td>
-              <td>
-                <div style="display:flex;flex-wrap:wrap;gap:0.32rem;">
-                  ${audio ? `<button type="button" class="cdc-mini-btn play cdc-row-play-btn" data-gkey="${esc(g.groupKey)}" title="අසන්න"><i class="bi ${isPlaying ? "bi-stop-fill" : "bi-play-fill"}"></i></button>` : ""}
-                  <button type="button" class="cdc-mini-btn cdc-row-up-btn" data-gkey="${esc(g.groupKey)}" title="මෙම වසමට Audio Upload කරන්න"><i class="bi bi-upload"></i></button>
-                  <button type="button" class="cdc-mini-btn cdc-row-tts-btn" data-gkey="${esc(g.groupKey)}" title="${audio ? "මෙම වසමට AI Voiceover නැවත සාදන්න" : "මෙම වසමට පමණක් AI Voiceover සාදන්න"}" style="color:#c4b5fd;border-color:rgba(167,139,250,0.38);" ${state.isTtsGenerating ? "disabled" : ""}><i class="bi ${audio ? "bi-arrow-repeat" : "bi-mic-fill"}"></i> ${audio ? "AI" : "සාදන්න"}</button>
-                  ${audio ? `<button type="button" class="cdc-mini-btn cdc-row-dl-btn" data-gkey="${esc(g.groupKey)}" title="Audio බාගත කරන්න"><i class="bi bi-download"></i></button>` : ""}
-                  ${audio ? `<button type="button" class="cdc-mini-btn del cdc-row-del-btn" data-gkey="${esc(g.groupKey)}" title="ඉවත් කරන්න"><i class="bi bi-x-lg"></i></button>` : ""}
-                </div>
-              </td>
-            </tr>
-          `;
-        })
-        .join("");
-
-      // Bind per-row actions
-      tbody.querySelectorAll(".cdc-copy-sug-btn").forEach((b) => {
-        b.addEventListener("click", async () => {
-          const fn = (b.getAttribute("data-fname") || "").replace(/\.wav$/i, "");
-          try {
-            await navigator.clipboard.writeText(fn);
-            const old = b.innerHTML;
-            b.innerHTML = `<i class="bi bi-check2"></i> Copied!`;
-            setTimeout(() => { b.innerHTML = old; }, 1200);
-          } catch (_) {}
-        });
-      });
-
-      tbody.querySelectorAll(".cdc-slide-sec-inp").forEach((inp) => {
-        inp.addEventListener("change", () => {
-          const gk = inp.getAttribute("data-gkey");
-          const sIdx = parseInt(inp.getAttribute("data-sidx"), 10);
-          const grp = groups.find((g) => g.groupKey === gk);
-          const audio = grp && getDivisionAudio(grp);
-          const val = parseFloat(inp.value);
-          if (!audio || !Number.isFinite(val) || val < 1.5) return;
-          audio.slideDurations[sIdx] = Number(val.toFixed(2));
-          audio.customEdited = true;
-          renderAudioMappingTable(groups);
-        });
-      });
-
-      tbody.querySelectorAll(".cdc-row-play-btn").forEach((b) => {
-        b.addEventListener("click", () => {
-          const gk = b.getAttribute("data-gkey");
-          if (_activePlayKey === gk) {
-            stopPreviewPlayback();
-            renderAudioMappingTable(groups);
-            return;
-          }
-          stopPreviewPlayback();
-          const grp = groups.find((g) => g.groupKey === gk);
-          const audio = grp && getDivisionAudio(grp);
-          if (!audio || !audio.objectUrl) return;
-          _activeAudioEl = new Audio(audio.objectUrl);
-          _activePlayKey = gk;
-          _activeAudioEl.onended = () => {
-            stopPreviewPlayback();
-            renderAudioMappingTable(getActiveGroups());
-          };
-          _activeAudioEl.play().catch(() => {});
-          renderAudioMappingTable(groups);
-        });
-      });
-
-      tbody.querySelectorAll(".cdc-row-up-btn").forEach((b) => {
-        b.addEventListener("click", () => {
-          _singleTargetGroupKey = b.getAttribute("data-gkey");
-          const inp = document.getElementById("cdcAudioSingleInput");
-          if (inp) {
-            inp.value = "";
-            inp.click();
-          }
-        });
-      });
-
-      tbody.querySelectorAll(".cdc-row-tts-btn").forEach((b) => {
-        b.addEventListener("click", async () => {
-          if (state.isTtsGenerating) return;
-          const gk = b.getAttribute("data-gkey");
-          const grp = groups.find((g) => g.groupKey === gk);
-          if (!grp) return;
-          if (!AudioEngine.parseApiKeys(state.ttsApiKeys).length) {
-            switchAudioMode("auto");
-            const ta = document.getElementById("cdcTtsKeysInput");
-            if (ta) ta.focus();
-            alert("Browser එකෙන් තනි වසමකට live Audio සෑදීමට Gemini API Key එක ඉහත කොටුවේ එක් වරක් paste කර සුරකින්න.\n\n(Key එකක් නොදා සූදානම් Audio ගැනීමට \"සූදානම් Audio Load කරන්න\" click කරන්න.)");
-            return;
-          }
-          persistTtsSettings(false);
-          state.isTtsGenerating = true;
-          state.ttsCancelRequested = false;
-          switchAudioMode("auto");
-          setTtsProgress(true, 20, `${grp.gn} සඳහා Gemini TTS Voiceover සකසමින්...`);
-          renderAudioMappingTable(groups);
-          try {
-            await generateOneDivisionTts(grp, { idx: 0, cooldownUntil: {} });
-            setTtsProgress(true, 100, `${grp.gn} — Voiceover සාර්ථකව සැකසුණා ✓`);
-          } catch (err) {
-            setTtsProgress(true, 0, `${grp.gn} දෝෂය: ${err ? err.message : err}`);
-          } finally {
-            state.isTtsGenerating = false;
-            refreshTabUI();
-          }
-        });
-      });
-
-      tbody.querySelectorAll(".cdc-row-dl-btn").forEach((b) => {
-        b.addEventListener("click", () => {
-          const gk = b.getAttribute("data-gkey");
-          const grp = groups.find((g) => g.groupKey === gk);
-          const audio = grp && getDivisionAudio(grp);
-          if (!audio || !audio.objectUrl) return;
-          const a = document.createElement("a");
-          a.href = audio.objectUrl;
-          a.download = audio.name || grp.suggestedFile || "voiceover.wav";
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(() => document.body.removeChild(a), 500);
-        });
-      });
-
-      tbody.querySelectorAll(".cdc-row-del-btn").forEach((b) => {
-        b.addEventListener("click", () => {
-          const gk = b.getAttribute("data-gkey");
-          const grp = groups.find((g) => g.groupKey === gk);
-          if (!grp) return;
-          if (_activePlayKey === gk) stopPreviewPlayback();
-          setDivisionAudio(grp, null);
-          refreshTabUI();
-        });
-      });
-    }
-
-    function switchAudioMode(mode) {
-      state.audioMode = mode === "auto" ? "auto" : "upload";
-      const upBtn = document.getElementById("cdcAudioModeUploadBtn");
-      const autoBtn = document.getElementById("cdcAudioModeAutoBtn");
-      const upPane = document.getElementById("cdcAudioUploadPane");
-      const autoPane = document.getElementById("cdcAudioAutoPane");
-      if (upBtn) upBtn.classList.toggle("active", state.audioMode === "upload");
-      if (autoBtn) autoBtn.classList.toggle("active", state.audioMode === "auto");
-      if (upPane) upPane.style.display = state.audioMode === "upload" ? "" : "none";
-      if (autoPane) autoPane.style.display = state.audioMode === "auto" ? "" : "none";
-    }
-
-    function bindAudioEvents(sec) {
-      const introChk = sec.querySelector("#cdcIncludeIntroBlack");
-      if (introChk) {
-        introChk.addEventListener("change", (e) => {
-          state.includeIntroBlackSlide = e.target.checked;
-          refreshTabUI();
-        });
-      }
-
-      const swooshChk = sec.querySelector("#cdcIncludeTitleSwoosh");
-      if (swooshChk) {
-        swooshChk.addEventListener("change", (e) => {
-          state.includeTitleSwoosh = e.target.checked;
-        });
-      }
-
-      const upModeBtn = sec.querySelector("#cdcAudioModeUploadBtn");
-      const autoModeBtn = sec.querySelector("#cdcAudioModeAutoBtn");
-      if (upModeBtn) upModeBtn.addEventListener("click", () => switchAudioMode("upload"));
-      if (autoModeBtn) autoModeBtn.addEventListener("click", () => switchAudioMode("auto"));
-
-      const folderBtn = sec.querySelector("#cdcAudioFolderBtn");
-      const folderInp = sec.querySelector("#cdcAudioFolderInput");
-      const filesBtn = sec.querySelector("#cdcAudioFilesBtn");
-      const filesInp = sec.querySelector("#cdcAudioFilesInput");
-      const dropzone = sec.querySelector("#cdcAudioDropzone");
-
-      if (folderBtn && folderInp) {
-        folderBtn.addEventListener("click", () => { folderInp.value = ""; folderInp.click(); });
-        folderInp.addEventListener("change", () => handleBulkFiles(folderInp.files));
-      }
-      if (filesBtn && filesInp) {
-        filesBtn.addEventListener("click", () => { filesInp.value = ""; filesInp.click(); });
-        filesInp.addEventListener("change", () => handleBulkFiles(filesInp.files));
-      }
-      if (dropzone) {
-        dropzone.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          dropzone.classList.add("dragover");
-        });
-        dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-        dropzone.addEventListener("drop", (e) => {
-          e.preventDefault();
-          dropzone.classList.remove("dragover");
-          if (e.dataTransfer && e.dataTransfer.files) handleBulkFiles(e.dataTransfer.files);
-        });
-      }
-
-      const singleInp = sec.querySelector("#cdcAudioSingleInput");
-      if (singleInp) {
-        singleInp.addEventListener("change", async () => {
-          const f = singleInp.files && singleInp.files[0];
-          if (!f || !_singleTargetGroupKey) return;
-          const groups = getActiveGroups();
-          const grp = groups.find((g) => g.groupKey === _singleTargetGroupKey);
-          if (!grp) return;
-          try {
-            const buf = await f.arrayBuffer();
-            const analyzed = await AudioEngine.decodeAndAnalyzeAudio(buf, f.name, grp.sentences, grp.items.length, "upload");
-            analyzed.matchReason = "තනි වසමට Upload කළ";
-            setDivisionAudio(grp, analyzed);
-            refreshTabUI();
-          } catch (err) {
-            alert(`Audio කියවීම අසාර්ථකයි (${f.name}): ${err.message}`);
-          }
-        });
-      }
-
-      const keysTa = sec.querySelector("#cdcTtsKeysInput");
-      if (keysTa) {
-        keysTa.value = state.ttsApiKeys || "";
-        updateKeyCountBadge(false);
-        keysTa.addEventListener("input", () => {
-          state.ttsApiKeys = keysTa.value;
-          persistTtsSettings(false);
-          updateKeyCountBadge(false);
-        });
-      }
-
-      const saveKeysBtn = sec.querySelector("#cdcSaveKeysBtn");
-      if (saveKeysBtn && keysTa) {
-        saveKeysBtn.addEventListener("click", () => {
-          state.ttsApiKeys = keysTa.value;
-          persistTtsSettings(true);
-          updateKeyCountBadge(true);
-          const keys = AudioEngine ? AudioEngine.parseApiKeys(state.ttsApiKeys) : [];
-          const old = saveKeysBtn.innerHTML;
-          saveKeysBtn.innerHTML = keys.length > 0
-            ? `<i class="bi bi-check2-circle"></i> සුරැකුණා (${keys.length})`
-            : `<i class="bi bi-exclamation-circle"></i> Key නැත`;
-          setTimeout(() => {
-            saveKeysBtn.innerHTML = old;
-            updateKeyCountBadge(false);
-          }, 2200);
-        });
-      }
-
-      const importKeysBtn = sec.querySelector("#cdcImportKeysBtn");
-      const importKeysInp = sec.querySelector("#cdcImportKeysInput");
-      if (importKeysBtn && importKeysInp && keysTa) {
-        importKeysBtn.addEventListener("click", () => { importKeysInp.value = ""; importKeysInp.click(); });
-        importKeysInp.addEventListener("change", async () => {
-          const f = importKeysInp.files && importKeysInp.files[0];
-          if (!f) return;
-          try {
-            const raw = await f.text();
-            let extracted = raw;
-            try {
-              const obj = JSON.parse(raw);
-              if (Array.isArray(obj)) extracted = obj.join("\n");
-              else if (obj && Array.isArray(obj.keys)) extracted = obj.keys.join("\n");
-              else if (obj && typeof obj.keys === "string") extracted = obj.keys;
-            } catch (_) {}
-            const parsed = AudioEngine ? AudioEngine.parseApiKeys(extracted) : [];
-            if (!parsed.length) {
-              alert("මෙම ගොනුවේ වලංගු API Keys හමු නොවීය.");
-              return;
-            }
-            const existing = AudioEngine ? AudioEngine.parseApiKeys(state.ttsApiKeys) : [];
-            const merged = Array.from(new Set([...existing, ...parsed]));
-            state.ttsApiKeys = merged.join("\n");
-            keysTa.value = state.ttsApiKeys;
-            persistTtsSettings(true);
-            updateKeyCountBadge(true);
-          } catch (err) {
-            alert(`Key ගොනුව කියවීම අසාර්ථකයි: ${err.message}`);
-          }
-        });
-      }
-
-      const exportKeysBtn = sec.querySelector("#cdcExportKeysBtn");
-      if (exportKeysBtn) {
-        exportKeysBtn.addEventListener("click", () => {
-          const parsed = AudioEngine ? AudioEngine.parseApiKeys(state.ttsApiKeys) : [];
-          if (!parsed.length) {
-            alert("Backup කිරීමට පළමුව API Key එකක් ඇතුළත් කරන්න.");
-            return;
-          }
-          const blob = new Blob([parsed.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "cdc_gemini_api_keys_private.txt";
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
-        });
-      }
-
-      const toggleKeysBtn = sec.querySelector("#cdcToggleKeysBtn");
-      if (toggleKeysBtn && keysTa) {
-        toggleKeysBtn.addEventListener("click", () => {
-          const masked = keysTa.classList.toggle("masked");
-          toggleKeysBtn.innerHTML = masked ? `<i class="bi bi-eye"></i> පෙන්වන්න` : `<i class="bi bi-eye-slash"></i> සඟවන්න`;
-        });
-      }
-
-      const clearKeysBtn = sec.querySelector("#cdcClearKeysBtn");
-      if (clearKeysBtn && keysTa) {
-        clearKeysBtn.addEventListener("click", () => {
-          if (state.ttsApiKeys && state.ttsApiKeys.trim()) {
-            if (!confirm("සුරැකි Gemini API Keys සියල්ල මකා දමන්නද?")) return;
-          }
-          state.ttsApiKeys = "";
-          keysTa.value = "";
-          try { localStorage.removeItem(TTS_KEYS_STORAGE); } catch (_) {}
-          updateKeyCountBadge(false);
-        });
-      }
-
-      const voiceSel = sec.querySelector("#cdcTtsVoiceSelect");
-      if (voiceSel) {
-        if (state.ttsVoice) voiceSel.value = state.ttsVoice;
-        voiceSel.addEventListener("change", (e) => {
-          state.ttsVoice = e.target.value;
-          persistTtsSettings(false);
-        });
-      }
-
-      const modelSel = sec.querySelector("#cdcTtsModelSelect");
-      if (modelSel) {
-        if (state.ttsModel) modelSel.value = state.ttsModel;
-        modelSel.addEventListener("change", (e) => {
-          state.ttsModel = e.target.value;
-          persistTtsSettings(false);
-        });
-      }
-
-      const ttsGenBtn = sec.querySelector("#cdcTtsGenAllBtn");
-      if (ttsGenBtn) ttsGenBtn.addEventListener("click", () => runBatchTts(false));
-
-      const ttsRegenBtn = sec.querySelector("#cdcTtsRegenAllBtn");
-      if (ttsRegenBtn) ttsRegenBtn.addEventListener("click", () => runBatchTts(true));
-
-      const ttsStopBtn = sec.querySelector("#cdcTtsStopBtn");
-      if (ttsStopBtn) {
-        ttsStopBtn.addEventListener("click", () => {
-          state.ttsCancelRequested = true;
-          setTtsProgress(true, undefined, "නවත්වමින් පවතී...");
-        });
-      }
-
-      const loadSrvBtn = sec.querySelector("#cdcAudioLoadServerBtn");
-      if (loadSrvBtn) loadSrvBtn.addEventListener("click", () => loadServerPublishedAudios(getActiveGroups(), { silent: false, force: true }));
-
-      const zipBtn = sec.querySelector("#cdcAudioDownloadZipBtn");
-      if (zipBtn) zipBtn.addEventListener("click", downloadAllAudiosZip);
-
-      const clearAllBtn = sec.querySelector("#cdcAudioClearAllBtn");
-      if (clearAllBtn) {
-        clearAllBtn.addEventListener("click", () => {
-          stopPreviewPlayback();
-          Object.values(state.divisionAudios).forEach((a) => {
-            if (a && a.objectUrl) {
-              try { URL.revokeObjectURL(a.objectUrl); } catch (_) {}
-            }
-          });
-          state.divisionAudios = {};
-          state.unmatchedAudios = [];
-          refreshTabUI();
-        });
-      }
-    }
-
-    return {
-      getDivisionAudio,
-      ensureSlideDurationsMatchCount,
-      renderAudioMappingTable,
-      bindAudioEvents,
-      maybeAutoLoadServerAudios,
-      loadServerPublishedAudios
-    };
-  }
-
-  window.CDCPptxAudioUI = { createController };
-})();
+/**
+
+ * CDC Akmeemana — Voiceover Audio Studio UI Controller
+
+ * Connects Upload (Folder / Multi-File / Drag & Drop / Auto-Match) +
+
+ * Auto-Generate (Gemini TTS with Multi-Key Rotation & Persistent Saved Keys) +
+
+ * Exact Per-Slide Timing Editor cleanly to js/cdc-pptx-tab.js.
+
+ */
+
+(function () {
+
+  "use strict";
+
+
+
+  const TTS_KEYS_STORAGE = "cdc_gemini_tts_keys_v1";
+
+  const TTS_VOICE_STORAGE = "cdc_gemini_tts_voice_v1";
+
+  const TTS_MODEL_STORAGE = "cdc_gemini_tts_model_v1";
+
+  let _activeAudioEl = null;
+
+  let _activePlayKey = null;
+
+  let _singleTargetGroupKey = null;
+
+  const _checkedServerMonths = new Set();
+
+  let _isLoadingServerAudio = false;
+
+
+
+  function esc(str) {
+
+    return String(str || "")
+
+      .replace(/&/g, "&amp;")
+
+      .replace(/</g, "&lt;")
+
+      .replace(/>/g, "&gt;")
+
+      .replace(/"/g, "&quot;")
+
+      .replace(/'/g, "&apos;");
+
+  }
+
+
+
+  function formatSec(s) {
+
+    const n = Number(s);
+
+    return Number.isFinite(n) ? n.toFixed(2) : "0.00";
+
+  }
+
+
+
+  function stopPreviewPlayback() {
+
+    if (_activeAudioEl) {
+
+      try { _activeAudioEl.pause(); } catch (_) {}
+
+      _activeAudioEl = null;
+
+    }
+
+    _activePlayKey = null;
+
+  }
+
+
+
+  function createController(ctx) {
+
+    const { state, getActiveGroups, refreshTabUI, loadJSZip } = ctx;
+
+    const AudioEngine = window.CDCPptxAudio;
+
+
+
+    function getDivisionAudio(grp) {
+
+      if (!grp) return null;
+
+      return state.divisionAudios[grp.groupKey] || state.divisionAudios[grp.info.key] || null;
+
+    }
+
+
+
+    function setDivisionAudio(grp, entry) {
+
+      const prev = state.divisionAudios[grp.groupKey];
+
+      if (prev && prev.objectUrl && prev.objectUrl !== (entry && entry.objectUrl)) {
+
+        try { URL.revokeObjectURL(prev.objectUrl); } catch (_) {}
+
+      }
+
+      if (!entry) {
+
+        delete state.divisionAudios[grp.groupKey];
+
+        if (state.sortBy === "division") delete state.divisionAudios[grp.info.key];
+
+      } else {
+
+        state.divisionAudios[grp.groupKey] = entry;
+
+      }
+
+    }
+
+
+
+    function ensureSlideDurationsMatchCount(entry, grp) {
+
+      if (!entry || !grp) return;
+
+      const n = grp.items.length;
+
+      if (Array.isArray(entry.slideDurations) && entry.slideDurations.length === n) return;
+
+      entry.slideDurations = AudioEngine.computeSyncedSlideDurations(
+
+        null,
+
+        0,
+
+        entry.durationSec,
+
+        grp.sentences,
+
+        n
+
+      );
+
+      entry.customEdited = false;
+
+    }
+
+
+
+    function persistTtsSettings(cleanKeys = false) {
+
+      if (cleanKeys && AudioEngine) {
+
+        const parsed = AudioEngine.parseApiKeys(state.ttsApiKeys);
+
+        state.ttsApiKeys = parsed.join("\n");
+
+        const ta = document.getElementById("cdcTtsKeysInput");
+
+        if (ta) ta.value = state.ttsApiKeys;
+
+      }
+
+      try {
+
+        if (state.ttsApiKeys && state.ttsApiKeys.trim()) {
+
+          localStorage.setItem(TTS_KEYS_STORAGE, state.ttsApiKeys);
+
+        } else {
+
+          localStorage.removeItem(TTS_KEYS_STORAGE);
+
+        }
+
+        if (state.ttsVoice) localStorage.setItem(TTS_VOICE_STORAGE, state.ttsVoice);
+
+        if (state.ttsModel) localStorage.setItem(TTS_MODEL_STORAGE, state.ttsModel);
+
+      } catch (_) {}
+
+    }
+
+
+
+    function updateKeyCountBadge(justSaved = false) {
+
+      const el = document.getElementById("cdcTtsKeyCount");
+
+      if (!el || !AudioEngine) return;
+
+      const keys = AudioEngine.parseApiKeys(state.ttsApiKeys);
+
+      const hasProxy = Boolean(AudioEngine && AudioEngine.DEFAULT_TTS_PROXY_URL);
+      if (keys.length > 0) {
+        el.textContent = justSaved
+          ? `(✓ පෞද්ගලික Keys ${keys.length} ක් සුරැකුණා!)`
+          : `(✓ පෞද්ගලික Keys ${keys.length} ක් සක්‍රීයයි — Cloud Proxy ද සූදානම්)`;
+        el.style.color = "#34d399";
+      } else if (hasProxy) {
+        el.textContent = "(✓ ස්ථිර Cloud AI Proxy සක්‍රීයයි — API Key නොදා වැඩ කරයි)";
+        el.style.color = "#34d399";
+      } else {
+        el.textContent = "(API Key ඇතුළත් කර නැත)";
+        el.style.color = "#fbbf24";
+      }
+
+    }
+
+
+
+    function setTtsProgress(show, pct, text) {
+
+      const wrap = document.getElementById("cdcTtsProgressWrap");
+
+      if (!wrap) return;
+
+      wrap.style.display = show ? "" : "none";
+
+      const txt = document.getElementById("cdcTtsStatusText");
+
+      const pctEl = document.getElementById("cdcTtsPctText");
+
+      const fill = document.getElementById("cdcTtsBarFill");
+
+      if (txt && text !== undefined) txt.textContent = text;
+
+      if (pctEl && pct !== undefined) pctEl.textContent = `${Math.round(pct)}%`;
+
+      if (fill && pct !== undefined) fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+
+    }
+
+
+
+    function updateBatchButtons(groups) {
+
+      const genBtn = document.getElementById("cdcTtsGenAllBtn");
+
+      const regenBtn = document.getElementById("cdcTtsRegenAllBtn");
+
+      const total = groups.length;
+
+      const ready = groups.filter((g) => Boolean(getDivisionAudio(g))).length;
+
+      const missing = total - ready;
+
+
+
+      if (genBtn) {
+
+        genBtn.disabled = state.isTtsGenerating || total === 0 || missing === 0;
+
+        if (total === 0) {
+
+          genBtn.innerHTML = `<i class="bi bi-mic-fill"></i> සියලුම වසම් සඳහා එකවර සාදන්න`;
+
+        } else if (ready === 0) {
+
+          genBtn.innerHTML = `<i class="bi bi-mic-fill"></i> සියලුම වසම් (${total}) සඳහා එකවර සාදන්න`;
+
+        } else if (missing > 0) {
+
+          genBtn.innerHTML = `<i class="bi bi-mic-fill"></i> ඉතිරි වසම් (${missing}/${total}) සඳහා එකවර සාදන්න`;
+
+        } else {
+
+          genBtn.innerHTML = `<i class="bi bi-check-circle-fill"></i> වසම් ${total} ම සූදානම් ✓`;
+
+        }
+
+      }
+
+      if (regenBtn) {
+
+        regenBtn.style.display = ready > 0 && total > 0 ? "" : "none";
+
+        regenBtn.disabled = state.isTtsGenerating;
+
+        regenBtn.innerHTML = `<i class="bi bi-arrow-repeat"></i> සියලුම වසම් (${total}) මුල සිට නැවත සාදන්න`;
+
+      }
+
+    }
+
+
+
+    function renderUnmatched(groups) {
+
+      const box = document.getElementById("cdcUnmatchedWrap");
+
+      if (!box) return;
+
+      if (!state.unmatchedAudios.length) {
+
+        box.style.display = "none";
+
+        box.innerHTML = "";
+
+        return;
+
+      }
+
+      const divOpts = groups
+
+        .map((g) => `<option value="${esc(g.groupKey)}">${g.num}. ${esc(g.gn)}</option>`)
+
+        .join("");
+
+
+
+      box.style.display = "";
+
+      box.innerHTML = `
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
+
+          <div style="font-size:0.8rem;font-weight:700;color:#fcd34d;">
+
+            <i class="bi bi-exclamation-triangle-fill"></i>
+
+            ස්වයංක්‍රීයව වසම හඳුනාගත නොහැකි වූ ගොනු ${state.unmatchedAudios.length} ක් — පහතින් වසම තෝරන්න හෝ පිළිවෙළ අනුව ගළපන්න:
+
+          </div>
+
+          <div style="display:flex;gap:0.4rem;">
+
+            <button type="button" class="cdc-mini-btn" id="cdcAssignOrderBtn" style="color:#34d399;border-color:rgba(52,211,153,0.4);">
+
+              <i class="bi bi-sort-numeric-down"></i> පිළිවෙළ අනුව සියල්ල ගළපන්න
+
+            </button>
+
+            <button type="button" class="cdc-mini-btn del" id="cdcClearUnmatchedBtn">ඉවත් කරන්න</button>
+
+          </div>
+
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:0.4rem;">
+
+          ${state.unmatchedAudios
+
+            .map(
+
+              (u) => `
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;font-size:0.78rem;">
+
+              <span style="color:#f8fafc;font-family:monospace;flex:1;min-width:160px;">${esc(u.fileName)}</span>
+
+              <select class="cdc-select cdc-unmatched-sel" data-uid="${esc(u.id)}" style="width:240px;padding:0.32rem 0.5rem;font-size:0.78rem;">
+
+                <option value="">-- වසම තෝරන්න --</option>
+
+                ${divOpts}
+
+              </select>
+
+            </div>
+
+          `
+
+            )
+
+            .join("")}
+
+        </div>
+
+      `;
+
+
+
+      box.querySelectorAll(".cdc-unmatched-sel").forEach((sel) => {
+
+        sel.addEventListener("change", async () => {
+
+          const gk = sel.value;
+
+          const uid = sel.getAttribute("data-uid");
+
+          if (!gk) return;
+
+          const idx = state.unmatchedAudios.findIndex((x) => x.id === uid);
+
+          const grp = groups.find((g) => g.groupKey === gk);
+
+          if (idx === -1 || !grp) return;
+
+          const item = state.unmatchedAudios[idx];
+
+          try {
+
+            const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
+
+              item.arrayBuffer,
+
+              item.fileName,
+
+              grp.sentences,
+
+              grp.items.length,
+
+              "upload"
+
+            );
+
+            analyzed.matchReason = "අතින් තෝරා ගැළපූ";
+
+            setDivisionAudio(grp, analyzed);
+
+            state.unmatchedAudios.splice(idx, 1);
+
+            refreshTabUI();
+
+          } catch (err) {
+
+            alert(`Audio කියවීම අසාර්ථකයි (${item.fileName}): ${err.message}`);
+
+          }
+
+        });
+
+      });
+
+
+
+      const orderBtn = box.querySelector("#cdcAssignOrderBtn");
+
+      if (orderBtn) {
+
+        orderBtn.addEventListener("click", async () => {
+
+          const missing = groups.filter((g) => !getDivisionAudio(g));
+
+          const sortedFiles = [...state.unmatchedAudios].sort((a, b) =>
+
+            a.fileName.localeCompare(b.fileName, undefined, { numeric: true, sensitivity: "base" })
+
+          );
+
+          const remaining = [];
+
+          for (let i = 0; i < sortedFiles.length; i++) {
+
+            const f = sortedFiles[i];
+
+            const target = missing[i];
+
+            if (!target) {
+
+              remaining.push(f);
+
+              continue;
+
+            }
+
+            try {
+
+              const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
+
+                f.arrayBuffer,
+
+                f.fileName,
+
+                target.sentences,
+
+                target.items.length,
+
+                "upload"
+
+              );
+
+              analyzed.matchReason = "පිළිවෙළ අනුව";
+
+              setDivisionAudio(target, analyzed);
+
+            } catch (_) {
+
+              remaining.push(f);
+
+            }
+
+          }
+
+          state.unmatchedAudios = remaining;
+
+          refreshTabUI();
+
+        });
+
+      }
+
+
+
+      const clrBtn = box.querySelector("#cdcClearUnmatchedBtn");
+
+      if (clrBtn) {
+
+        clrBtn.addEventListener("click", () => {
+
+          state.unmatchedAudios = [];
+
+          refreshTabUI();
+
+        });
+
+      }
+
+    }
+
+
+
+    async function handleBulkFiles(fileList) {
+
+      const files = Array.from(fileList || []).filter((f) => {
+
+        const n = (f.name || "").toLowerCase();
+
+        return /\.(wav|mp3|m4a|ogg|webm|aac|flac)$/.test(n) || (f.type && f.type.startsWith("audio/"));
+
+      });
+
+      if (!files.length) {
+
+        alert("තෝරාගත් ෆෝල්ඩරයේ / ගොනු අතර Audio ගොනු (.wav, .mp3, .m4a) හමු නොවීය.");
+
+        return;
+
+      }
+
+
+
+      const groups = getActiveGroups();
+
+      if (!groups.length) {
+
+        alert("පළමුව වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.");
+
+        return;
+
+      }
+
+
+
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+
+
+
+      const usedKeys = new Set();
+
+      let matchedCount = 0;
+
+      let failedDecode = [];
+
+
+
+      for (const file of files) {
+
+        const buf = await file.arrayBuffer();
+
+        const match = AudioEngine.matchAudioFileToGroup(file.name, groups, usedKeys);
+
+        if (match && match.group) {
+
+          usedKeys.add(match.group.groupKey);
+
+          try {
+
+            const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
+
+              buf,
+
+              file.name,
+
+              match.group.sentences,
+
+              match.group.items.length,
+
+              "upload"
+
+            );
+
+            analyzed.matchReason = match.reason;
+
+            setDivisionAudio(match.group, analyzed);
+
+            matchedCount++;
+
+          } catch (err) {
+
+            failedDecode.push(`${file.name}: ${err.message}`);
+
+          }
+
+        } else {
+
+          state.unmatchedAudios.push({
+
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+
+            fileName: file.name,
+
+            arrayBuffer: buf,
+
+            size: file.size
+
+          });
+
+        }
+
+      }
+
+
+
+      refreshTabUI();
+
+      if (failedDecode.length) {
+
+        alert(`සමහර Audio ගොනු decode කිරීමට නොහැකි විය:\n${failedDecode.slice(0, 5).join("\n")}`);
+
+      } else if (matchedCount > 0 && state.unmatchedAudios.length === 0) {
+
+        const sumEl = document.getElementById("cdcAudioSummaryText");
+
+        if (sumEl) {
+
+          sumEl.innerHTML = `<span style="color:#34d399;">✓ Audio ගොනු ${matchedCount} ක් වසම් වලට ස්වයංක්‍රීයව ගළපා Exact Slide කාලයන් sync කළා!</span>`;
+
+        }
+
+      }
+
+    }
+
+
+
+    async function generateOneDivisionTts(grp, keyState) {
+
+      const wavBytes = await AudioEngine.generateGeminiTtsWav({
+
+        text: grp.voiceover,
+
+        apiKeysText: state.ttsApiKeys,
+
+        model: state.ttsModel,
+
+        voiceName: state.ttsVoice,
+
+        stylePrompt: state.ttsStylePrompt || AudioEngine.DEFAULT_TTS_STYLE_PROMPT,
+
+        keyState,
+
+        isCancelled: () => state.ttsCancelRequested,
+
+        onStatus: (msg) => setTtsProgress(true, undefined, `${grp.num}. ${grp.gn} — ${msg}`)
+
+      });
+
+      const fname = grp.suggestedFile || `${String(grp.num).padStart(2, "0")}_${grp.info.key}.wav`;
+
+      const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
+
+        wavBytes.buffer.slice(wavBytes.byteOffset, wavBytes.byteOffset + wavBytes.byteLength),
+
+        fname,
+
+        grp.sentences,
+
+        grp.items.length,
+
+        "auto"
+
+      );
+
+      const usingPersonal = AudioEngine.parseApiKeys(state.ttsApiKeys).length > 0;
+      analyzed.matchReason = usingPersonal
+        ? `Gemini TTS (${state.ttsVoice})`
+        : `Cloud AI Proxy (${state.ttsVoice} • Key අවශ්‍ය නැත)`;
+
+      setDivisionAudio(grp, analyzed);
+
+      return analyzed;
+
+    }
+
+
+
+    async function runBatchTts(forceAll = false) {
+
+      if (state.isTtsGenerating) return;
+
+      persistTtsSettings(false);
+
+      const keys = AudioEngine.parseApiKeys(state.ttsApiKeys);
+      const hasProxy = Boolean(AudioEngine && AudioEngine.DEFAULT_TTS_PROXY_URL);
+      if (!keys.length && !hasProxy) {
+        alert("Browser එකෙන් කෙළින්ම Audio සෑදීමට Gemini API Key එක ඉහත කොටුවේ එක් වරක් paste කර සුරකින්න.");
+        return;
+      }
+
+      const groups = getActiveGroups();
+
+      if (!groups.length) {
+
+        alert("පළමුව වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.");
+
+        return;
+
+      }
+
+      const targets = forceAll ? groups : groups.filter((g) => !getDivisionAudio(g));
+
+      if (!targets.length) {
+
+        alert("තෝරාගත් සියලුම වසම් සඳහා දැනටමත් Audio සූදානම්! නැවත සෑදීමට 'මුල සිට නැවත සාදන්න' හෝ අදාළ වසමේ '🎙️' බොත්තම click කරන්න.");
+
+        return;
+
+      }
+
+      if (forceAll && groups.some((g) => getDivisionAudio(g))) {
+
+        const ok = confirm(`සියලුම වසම් ${groups.length} සඳහාම Voiceover Audio මුල සිට නැවත සාදන්නද?`);
+
+        if (!ok) return;
+
+      }
+
+
+
+      state.isTtsGenerating = true;
+
+      state.ttsCancelRequested = false;
+
+      const genBtn = document.getElementById("cdcTtsGenAllBtn");
+
+      const regenBtn = document.getElementById("cdcTtsRegenAllBtn");
+
+      const stopBtn = document.getElementById("cdcTtsStopBtn");
+
+      if (genBtn) genBtn.disabled = true;
+
+      if (regenBtn) regenBtn.disabled = true;
+
+      if (stopBtn) stopBtn.style.display = "";
+
+
+
+      const keyState = { idx: 0, cooldownUntil: {} };
+
+      const politeDelayMs = (keys.length >= 3 || (!keys.length && hasProxy)) ? 1400 : keys.length === 2 ? 2400 : 4200;
+
+      let done = 0;
+
+      let errMsg = null;
+
+
+
+      try {
+
+        for (let i = 0; i < targets.length; i++) {
+
+          if (state.ttsCancelRequested) break;
+
+          const grp = targets[i];
+
+          setTtsProgress(
+
+            true,
+
+            (i / targets.length) * 100,
+
+            `වසම ${i + 1}/${targets.length} සකසමින් — ${grp.gn} (Gemini ${state.ttsVoice})...`
+
+          );
+
+          await generateOneDivisionTts(grp, keyState);
+
+          done++;
+
+          refreshTabUI();
+
+          setTtsProgress(
+
+            true,
+
+            (done / targets.length) * 100,
+
+            `වසම ${done}/${targets.length} අවසන් — ${grp.gn} ✓`
+
+          );
+
+          if (i < targets.length - 1 && !state.ttsCancelRequested) {
+
+            await new Promise((r) => setTimeout(r, politeDelayMs));
+
+          }
+
+        }
+
+      } catch (err) {
+
+        if (!err || err.message !== "__CANCELLED__") {
+
+          errMsg = err ? err.message : String(err);
+
+        }
+
+      } finally {
+
+        state.isTtsGenerating = false;
+
+        if (stopBtn) stopBtn.style.display = "none";
+
+        refreshTabUI();
+
+        if (errMsg) {
+
+          setTtsProgress(
+
+            true,
+
+            (done / targets.length) * 100,
+
+            `නතර විය (${done}/${targets.length} සාර්ථකයි): ${errMsg} — දැනට සැකසූ Audio සුරැකී ඇත.`
+
+          );
+
+        } else if (state.ttsCancelRequested) {
+
+          setTtsProgress(true, (done / targets.length) * 100, `පරිශීලක විසින් නවත්වන ලදී (${done}/${targets.length} සුරැකී ඇත).`);
+
+        } else {
+
+          setTtsProgress(true, 100, `සාර්ථකයි! වසම් ${done} සඳහාම Voiceover Audio හා Exact Slide කාලයන් sync විය. දැන් පහළ PPTX බොත්තම click කරන්න.`);
+
+        }
+
+      }
+
+    }
+
+
+
+    function getActiveMonthsFromGroups(groups) {
+
+      const ms = new Set();
+
+      if (state.mode === "month" && state.selectedMonths && state.selectedMonths.size) {
+
+        state.selectedMonths.forEach((m) => ms.add(m));
+
+      }
+
+      (groups || []).forEach((g) => {
+
+        (g.items || []).forEach((it) => {
+
+          const d = String((it && it.date) || "");
+
+          if (d.length >= 7) ms.add(d.slice(0, 7));
+
+        });
+
+      });
+
+      return Array.from(ms).sort();
+
+    }
+
+
+
+    async function loadServerPublishedAudios(groups, opts = {}) {
+
+      const silent = Boolean(opts.silent);
+
+      const force = Boolean(opts.force);
+
+      if (_isLoadingServerAudio || !groups || !groups.length) return 0;
+
+      const months = getActiveMonthsFromGroups(groups);
+
+      if (!months.length) return 0;
+
+
+
+      const targetMonths = force ? months : months.filter((m) => !_checkedServerMonths.has(m));
+
+      if (!targetMonths.length) return 0;
+
+
+
+      _isLoadingServerAudio = true;
+
+      const btn = document.getElementById("cdcAudioLoadServerBtn");
+
+      const oldBtnHtml = btn ? btn.innerHTML : "";
+
+      if (btn && !silent) {
+
+        btn.disabled = true;
+
+        btn.innerHTML = `<i class="bi bi-arrow-repeat"></i> සූදානම් Audio පරීක්ෂා කරමින්...`;
+
+      }
+
+
+
+      let loadedCount = 0;
+
+      try {
+
+        for (const ym of targetMonths) {
+
+          _checkedServerMonths.add(ym);
+
+          const mUrl = `assets/voiceovers/${encodeURIComponent(ym)}/manifest.json?t=${Date.now()}`;
+
+          let manifest = null;
+
+          try {
+
+            const resp = await fetch(mUrl, { cache: "no-store" });
+
+            if (!resp.ok) continue;
+
+            manifest = await resp.json();
+
+          } catch (_) {
+
+            continue;
+
+          }
+
+          const divs = (manifest && Array.isArray(manifest.divisions)) ? manifest.divisions : [];
+
+          if (!divs.length) continue;
+
+
+
+          const bySlug = new Map();
+
+          divs.forEach((d) => { if (d && d.slug && d.file) bySlug.set(String(d.slug).toLowerCase(), d); });
+
+
+
+          for (const grp of groups) {
+
+            if (!force && getDivisionAudio(grp)) continue;
+
+            const slug = grp.info && grp.info.key ? String(grp.info.key).toLowerCase() : "";
+
+            const item = bySlug.get(slug);
+
+            if (!item) continue;
+
+            try {
+
+              const aUrl = `assets/voiceovers/${encodeURIComponent(ym)}/${encodeURIComponent(item.file)}?t=${Date.now()}`;
+
+              const aResp = await fetch(aUrl);
+
+              if (!aResp.ok) continue;
+
+              const buf = await aResp.arrayBuffer();
+
+              const analyzed = await AudioEngine.decodeAndAnalyzeAudio(
+
+                buf,
+
+                item.file,
+
+                grp.sentences,
+
+                grp.items.length,
+
+                "auto"
+
+              );
+
+              analyzed.matchReason = `Server Audio (${item.voice || "Kore"} • Key අවශ්‍ය නැත)`;
+
+              setDivisionAudio(grp, analyzed);
+
+              loadedCount++;
+
+            } catch (_) {}
+
+          }
+
+        }
+
+        if (loadedCount > 0) {
+
+          refreshTabUI();
+
+          const sumEl = document.getElementById("cdcAudioSummaryText");
+
+          if (sumEl) {
+
+            sumEl.innerHTML = `<span style="color:#34d399;">✓ Server මගින් සැකසූ Voiceover Audio ${loadedCount} ක් ස්වයංක්‍රීයව load විය (API Key අවශ්‍ය නැත)!</span>`;
+
+          }
+
+        } else if (!silent) {
+
+          alert(
+
+            `තෝරාගත් මාසය (${months.join(", ")}) සඳහා තවම Server Voiceovers ප්‍රකාශයට පත් කර නැත.\n\n` +
+
+            `GitHub Actions → "Generate Division Voiceovers" run කළ පසු, මෙම බොත්තමෙන් (හෝ පිටුව refresh කළ විට) API Key නොමැතිව සියලුම Audio ස්වයංක්‍රීයව load වේ.`
+
+          );
+
+        }
+
+      } finally {
+
+        _isLoadingServerAudio = false;
+
+        if (btn && !silent) {
+
+          btn.disabled = false;
+
+          btn.innerHTML = oldBtnHtml;
+
+        }
+
+      }
+
+      return loadedCount;
+
+    }
+
+
+
+    function maybeAutoLoadServerAudios(groups) {
+
+      loadServerPublishedAudios(groups, { silent: true, force: false });
+
+    }
+
+
+
+    async function downloadAllAudiosZip() {
+
+      const groups = getActiveGroups();
+
+      const ready = groups.map((g) => ({ grp: g, audio: getDivisionAudio(g) })).filter((x) => x.audio && x.audio.bytes);
+
+      if (!ready.length) return;
+
+      const JSZip = await loadJSZip();
+
+      const zip = new JSZip();
+
+      ready.forEach(({ grp, audio }) => {
+
+        const base = (grp.suggestedFile || `${String(grp.num).padStart(2, "0")}_${grp.info.key}`).replace(/\.[^.]+$/, "");
+
+        zip.file(`${base}.${audio.ext || "wav"}`, audio.bytes);
+
+      });
+
+      const blob = await zip.generateAsync({ type: "blob" });
+
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+
+      a.href = url;
+
+      a.download = "CDC_Division_Voiceovers.zip";
+
+      document.body.appendChild(a);
+
+      a.click();
+
+      setTimeout(() => {
+
+        document.body.removeChild(a);
+
+        URL.revokeObjectURL(url);
+
+      }, 2000);
+
+    }
+
+
+
+    function renderAudioMappingTable(groups) {
+
+      renderUnmatched(groups);
+
+      updateBatchButtons(groups);
+
+
+
+      const tbody = document.getElementById("cdcAudioMapTbody");
+
+      if (!tbody) return;
+
+
+
+      const readyCount = groups.filter((g) => Boolean(getDivisionAudio(g))).length;
+
+      const sumEl = document.getElementById("cdcAudioSummaryText");
+
+      if (sumEl) {
+
+        const totalDur = groups.reduce((acc, g) => {
+
+          const a = getDivisionAudio(g);
+
+          return acc + (a ? a.durationSec : g.items.length * (state.slideDurationSec || 8));
+
+        }, 0) + (state.includeDivTitles ? groups.length * 2 : 0);
+
+        const min = Math.floor(totalDur / 60);
+
+        const sec = Math.round(totalDur % 60);
+
+        sumEl.textContent = `වසම් ${groups.length} න් ${readyCount} කට Voiceover Audio සූදානම් (මුළු වැඩසටහන් ධාවන කාලය ~${min} මිනි. ${sec} තත්.)`;
+
+      }
+
+
+
+      const zipBtn = document.getElementById("cdcAudioDownloadZipBtn");
+
+      if (zipBtn) zipBtn.disabled = readyCount === 0;
+
+      const clearBtn = document.getElementById("cdcAudioClearAllBtn");
+
+      if (clearBtn) clearBtn.disabled = readyCount === 0 && !(state.unmatchedAudios && state.unmatchedAudios.length);
+
+
+
+      if (!groups.length) {
+
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:1.4rem;color:#94a3b8;">වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.</td></tr>`;
+
+        return;
+
+      }
+
+
+
+      tbody.innerHTML = groups
+
+        .map((g) => {
+
+          const audio = getDivisionAudio(g);
+
+          if (audio) ensureSlideDurationsMatchCount(audio, g);
+
+
+
+          let statusHtml = `<span class="cdc-audio-pill none"><i class="bi bi-volume-mute"></i> Audio නැත (Default ${state.slideDurationSec}s)</span>`;
+
+          if (audio) {
+
+            const pillCls = audio.source === "auto" ? "ai" : "ok";
+
+            const srcIcon = audio.source === "auto" ? "bi-stars" : "bi-check-circle-fill";
+
+            statusHtml = `
+
+              <div>
+
+                <span class="cdc-audio-pill ${pillCls}"><i class="bi ${srcIcon}"></i> ${formatSec(audio.durationSec)}s</span>
+
+                <div style="font-size:0.71rem;color:#cbd5e1;margin-top:0.2rem;word-break:break-all;">${esc(audio.name)}</div>
+
+                ${audio.matchReason ? `<div style="font-size:0.67rem;color:#94a3b8;">${esc(audio.matchReason)}</div>` : ""}
+
+              </div>
+
+            `;
+
+          }
+
+
+
+          let timingHtml = `<span style="font-size:0.74rem;color:#94a3b8;">Slide ${g.items.length} × ${state.slideDurationSec}s</span>`;
+
+          if (audio && Array.isArray(audio.slideDurations)) {
+
+            const chips = audio.slideDurations
+
+              .map(
+
+                (sec, sIdx) => `
+
+                <label class="cdc-slide-sec-chip" title="Slide ${sIdx + 1} කාලය (තත්පර)">
+
+                  <span>S${sIdx + 1}:</span>
+
+                  <input type="number" step="0.05" min="1.5" max="60" class="cdc-slide-sec-inp" data-gkey="${esc(g.groupKey)}" data-sidx="${sIdx}" value="${formatSec(sec)}">
+
+                  <span>s</span>
+
+                </label>`
+
+              )
+
+              .join("");
+
+            const sumSec = audio.slideDurations.reduce((a, b) => a + b, 0);
+
+            timingHtml = `
+
+              <div class="cdc-slide-sec-wrap">${chips}</div>
+
+              <div style="font-size:0.68rem;color:#34d399;margin-top:0.2rem;">එකතුව: ${formatSec(sumSec)}s / Audio: ${formatSec(audio.durationSec)}s</div>
+
+            `;
+
+          }
+
+
+
+          const isPlaying = _activePlayKey === g.groupKey;
+
+          return `
+
+            <tr>
+
+              <td style="font-weight:700;color:#94a3b8;">${g.num}</td>
+
+              <td>
+
+                <div style="font-weight:700;color:#f8fafc;">${esc(g.gn)}</div>
+
+                <div style="font-size:0.71rem;color:#94a3b8;">Slides ${g.items.length}</div>
+
+                <button type="button" class="cdc-fname-copy cdc-copy-sug-btn" data-fname="${esc(g.suggestedFile)}" title="Audio ගොනු නම Copy කරන්න">
+
+                  <i class="bi bi-clipboard"></i> ${esc(g.suggestedFile)}
+
+                </button>
+
+              </td>
+
+              <td>${statusHtml}</td>
+
+              <td>${timingHtml}</td>
+
+              <td>
+
+                <div style="display:flex;flex-wrap:wrap;gap:0.32rem;">
+
+                  ${audio ? `<button type="button" class="cdc-mini-btn play cdc-row-play-btn" data-gkey="${esc(g.groupKey)}" title="අසන්න"><i class="bi ${isPlaying ? "bi-stop-fill" : "bi-play-fill"}"></i></button>` : ""}
+
+                  <button type="button" class="cdc-mini-btn cdc-row-up-btn" data-gkey="${esc(g.groupKey)}" title="මෙම වසමට Audio Upload කරන්න"><i class="bi bi-upload"></i></button>
+
+                  <button type="button" class="cdc-mini-btn cdc-row-tts-btn" data-gkey="${esc(g.groupKey)}" title="${audio ? "මෙම වසමට AI Voiceover නැවත සාදන්න" : "මෙම වසමට පමණක් AI Voiceover සාදන්න"}" style="color:#c4b5fd;border-color:rgba(167,139,250,0.38);" ${state.isTtsGenerating ? "disabled" : ""}><i class="bi ${audio ? "bi-arrow-repeat" : "bi-mic-fill"}"></i> ${audio ? "AI" : "සාදන්න"}</button>
+
+                  ${audio ? `<button type="button" class="cdc-mini-btn cdc-row-dl-btn" data-gkey="${esc(g.groupKey)}" title="Audio බාගත කරන්න"><i class="bi bi-download"></i></button>` : ""}
+
+                  ${audio ? `<button type="button" class="cdc-mini-btn del cdc-row-del-btn" data-gkey="${esc(g.groupKey)}" title="ඉවත් කරන්න"><i class="bi bi-x-lg"></i></button>` : ""}
+
+                </div>
+
+              </td>
+
+            </tr>
+
+          `;
+
+        })
+
+        .join("");
+
+
+
+      // Bind per-row actions
+
+      tbody.querySelectorAll(".cdc-copy-sug-btn").forEach((b) => {
+
+        b.addEventListener("click", async () => {
+
+          const fn = (b.getAttribute("data-fname") || "").replace(/\.wav$/i, "");
+
+          try {
+
+            await navigator.clipboard.writeText(fn);
+
+            const old = b.innerHTML;
+
+            b.innerHTML = `<i class="bi bi-check2"></i> Copied!`;
+
+            setTimeout(() => { b.innerHTML = old; }, 1200);
+
+          } catch (_) {}
+
+        });
+
+      });
+
+
+
+      tbody.querySelectorAll(".cdc-slide-sec-inp").forEach((inp) => {
+
+        inp.addEventListener("change", () => {
+
+          const gk = inp.getAttribute("data-gkey");
+
+          const sIdx = parseInt(inp.getAttribute("data-sidx"), 10);
+
+          const grp = groups.find((g) => g.groupKey === gk);
+
+          const audio = grp && getDivisionAudio(grp);
+
+          const val = parseFloat(inp.value);
+
+          if (!audio || !Number.isFinite(val) || val < 1.5) return;
+
+          audio.slideDurations[sIdx] = Number(val.toFixed(2));
+
+          audio.customEdited = true;
+
+          renderAudioMappingTable(groups);
+
+        });
+
+      });
+
+
+
+      tbody.querySelectorAll(".cdc-row-play-btn").forEach((b) => {
+
+        b.addEventListener("click", () => {
+
+          const gk = b.getAttribute("data-gkey");
+
+          if (_activePlayKey === gk) {
+
+            stopPreviewPlayback();
+
+            renderAudioMappingTable(groups);
+
+            return;
+
+          }
+
+          stopPreviewPlayback();
+
+          const grp = groups.find((g) => g.groupKey === gk);
+
+          const audio = grp && getDivisionAudio(grp);
+
+          if (!audio || !audio.objectUrl) return;
+
+          _activeAudioEl = new Audio(audio.objectUrl);
+
+          _activePlayKey = gk;
+
+          _activeAudioEl.onended = () => {
+
+            stopPreviewPlayback();
+
+            renderAudioMappingTable(getActiveGroups());
+
+          };
+
+          _activeAudioEl.play().catch(() => {});
+
+          renderAudioMappingTable(groups);
+
+        });
+
+      });
+
+
+
+      tbody.querySelectorAll(".cdc-row-up-btn").forEach((b) => {
+
+        b.addEventListener("click", () => {
+
+          _singleTargetGroupKey = b.getAttribute("data-gkey");
+
+          const inp = document.getElementById("cdcAudioSingleInput");
+
+          if (inp) {
+
+            inp.value = "";
+
+            inp.click();
+
+          }
+
+        });
+
+      });
+
+
+
+      tbody.querySelectorAll(".cdc-row-tts-btn").forEach((b) => {
+
+        b.addEventListener("click", async () => {
+
+          if (state.isTtsGenerating) return;
+
+          const gk = b.getAttribute("data-gkey");
+
+          const grp = groups.find((g) => g.groupKey === gk);
+
+          if (!grp) return;
+
+          const hasProxy = Boolean(AudioEngine && AudioEngine.DEFAULT_TTS_PROXY_URL);
+          if (!AudioEngine.parseApiKeys(state.ttsApiKeys).length && !hasProxy) {
+            switchAudioMode("auto");
+            const ta = document.getElementById("cdcTtsKeysInput");
+            if (ta) ta.focus();
+            alert("Browser එකෙන් තනි වසමකට live Audio සෑදීමට Gemini API Key එක ඉහත කොටුවේ එක් වරක් paste කර සුරකින්න.");
+            return;
+          }
+
+          persistTtsSettings(false);
+
+          state.isTtsGenerating = true;
+
+          state.ttsCancelRequested = false;
+
+          switchAudioMode("auto");
+
+          setTtsProgress(true, 20, `${grp.gn} සඳහා Gemini TTS Voiceover සකසමින්...`);
+
+          renderAudioMappingTable(groups);
+
+          try {
+
+            await generateOneDivisionTts(grp, { idx: 0, cooldownUntil: {} });
+
+            setTtsProgress(true, 100, `${grp.gn} — Voiceover සාර්ථකව සැකසුණා ✓`);
+
+          } catch (err) {
+
+            setTtsProgress(true, 0, `${grp.gn} දෝෂය: ${err ? err.message : err}`);
+
+          } finally {
+
+            state.isTtsGenerating = false;
+
+            refreshTabUI();
+
+          }
+
+        });
+
+      });
+
+
+
+      tbody.querySelectorAll(".cdc-row-dl-btn").forEach((b) => {
+
+        b.addEventListener("click", () => {
+
+          const gk = b.getAttribute("data-gkey");
+
+          const grp = groups.find((g) => g.groupKey === gk);
+
+          const audio = grp && getDivisionAudio(grp);
+
+          if (!audio || !audio.objectUrl) return;
+
+          const a = document.createElement("a");
+
+          a.href = audio.objectUrl;
+
+          a.download = audio.name || grp.suggestedFile || "voiceover.wav";
+
+          document.body.appendChild(a);
+
+          a.click();
+
+          setTimeout(() => document.body.removeChild(a), 500);
+
+        });
+
+      });
+
+
+
+      tbody.querySelectorAll(".cdc-row-del-btn").forEach((b) => {
+
+        b.addEventListener("click", () => {
+
+          const gk = b.getAttribute("data-gkey");
+
+          const grp = groups.find((g) => g.groupKey === gk);
+
+          if (!grp) return;
+
+          if (_activePlayKey === gk) stopPreviewPlayback();
+
+          setDivisionAudio(grp, null);
+
+          refreshTabUI();
+
+        });
+
+      });
+
+    }
+
+
+
+    function switchAudioMode(mode) {
+
+      state.audioMode = mode === "auto" ? "auto" : "upload";
+
+      const upBtn = document.getElementById("cdcAudioModeUploadBtn");
+
+      const autoBtn = document.getElementById("cdcAudioModeAutoBtn");
+
+      const upPane = document.getElementById("cdcAudioUploadPane");
+
+      const autoPane = document.getElementById("cdcAudioAutoPane");
+
+      if (upBtn) upBtn.classList.toggle("active", state.audioMode === "upload");
+
+      if (autoBtn) autoBtn.classList.toggle("active", state.audioMode === "auto");
+
+      if (upPane) upPane.style.display = state.audioMode === "upload" ? "" : "none";
+
+      if (autoPane) autoPane.style.display = state.audioMode === "auto" ? "" : "none";
+
+    }
+
+
+
+    function bindAudioEvents(sec) {
+
+      const introChk = sec.querySelector("#cdcIncludeIntroBlack");
+
+      if (introChk) {
+
+        introChk.addEventListener("change", (e) => {
+
+          state.includeIntroBlackSlide = e.target.checked;
+
+          refreshTabUI();
+
+        });
+
+      }
+
+
+
+      const swooshChk = sec.querySelector("#cdcIncludeTitleSwoosh");
+
+      if (swooshChk) {
+
+        swooshChk.addEventListener("change", (e) => {
+
+          state.includeTitleSwoosh = e.target.checked;
+
+        });
+
+      }
+
+
+
+      const upModeBtn = sec.querySelector("#cdcAudioModeUploadBtn");
+
+      const autoModeBtn = sec.querySelector("#cdcAudioModeAutoBtn");
+
+      if (upModeBtn) upModeBtn.addEventListener("click", () => switchAudioMode("upload"));
+
+      if (autoModeBtn) autoModeBtn.addEventListener("click", () => switchAudioMode("auto"));
+
+
+
+      const folderBtn = sec.querySelector("#cdcAudioFolderBtn");
+
+      const folderInp = sec.querySelector("#cdcAudioFolderInput");
+
+      const filesBtn = sec.querySelector("#cdcAudioFilesBtn");
+
+      const filesInp = sec.querySelector("#cdcAudioFilesInput");
+
+      const dropzone = sec.querySelector("#cdcAudioDropzone");
+
+
+
+      if (folderBtn && folderInp) {
+
+        folderBtn.addEventListener("click", () => { folderInp.value = ""; folderInp.click(); });
+
+        folderInp.addEventListener("change", () => handleBulkFiles(folderInp.files));
+
+      }
+
+      if (filesBtn && filesInp) {
+
+        filesBtn.addEventListener("click", () => { filesInp.value = ""; filesInp.click(); });
+
+        filesInp.addEventListener("change", () => handleBulkFiles(filesInp.files));
+
+      }
+
+      if (dropzone) {
+
+        dropzone.addEventListener("dragover", (e) => {
+
+          e.preventDefault();
+
+          dropzone.classList.add("dragover");
+
+        });
+
+        dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+
+        dropzone.addEventListener("drop", (e) => {
+
+          e.preventDefault();
+
+          dropzone.classList.remove("dragover");
+
+          if (e.dataTransfer && e.dataTransfer.files) handleBulkFiles(e.dataTransfer.files);
+
+        });
+
+      }
+
+
+
+      const singleInp = sec.querySelector("#cdcAudioSingleInput");
+
+      if (singleInp) {
+
+        singleInp.addEventListener("change", async () => {
+
+          const f = singleInp.files && singleInp.files[0];
+
+          if (!f || !_singleTargetGroupKey) return;
+
+          const groups = getActiveGroups();
+
+          const grp = groups.find((g) => g.groupKey === _singleTargetGroupKey);
+
+          if (!grp) return;
+
+          try {
+
+            const buf = await f.arrayBuffer();
+
+            const analyzed = await AudioEngine.decodeAndAnalyzeAudio(buf, f.name, grp.sentences, grp.items.length, "upload");
+
+            analyzed.matchReason = "තනි වසමට Upload කළ";
+
+            setDivisionAudio(grp, analyzed);
+
+            refreshTabUI();
+
+          } catch (err) {
+
+            alert(`Audio කියවීම අසාර්ථකයි (${f.name}): ${err.message}`);
+
+          }
+
+        });
+
+      }
+
+
+
+      const keysTa = sec.querySelector("#cdcTtsKeysInput");
+
+      if (keysTa) {
+
+        keysTa.value = state.ttsApiKeys || "";
+
+        updateKeyCountBadge(false);
+
+        keysTa.addEventListener("input", () => {
+
+          state.ttsApiKeys = keysTa.value;
+
+          persistTtsSettings(false);
+
+          updateKeyCountBadge(false);
+
+        });
+
+      }
+
+
+
+      const saveKeysBtn = sec.querySelector("#cdcSaveKeysBtn");
+
+      if (saveKeysBtn && keysTa) {
+
+        saveKeysBtn.addEventListener("click", () => {
+
+          state.ttsApiKeys = keysTa.value;
+
+          persistTtsSettings(true);
+
+          updateKeyCountBadge(true);
+
+          const keys = AudioEngine ? AudioEngine.parseApiKeys(state.ttsApiKeys) : [];
+
+          const old = saveKeysBtn.innerHTML;
+
+          saveKeysBtn.innerHTML = keys.length > 0
+
+            ? `<i class="bi bi-check2-circle"></i> සුරැකුණා (${keys.length})`
+
+            : `<i class="bi bi-exclamation-circle"></i> Key නැත`;
+
+          setTimeout(() => {
+
+            saveKeysBtn.innerHTML = old;
+
+            updateKeyCountBadge(false);
+
+          }, 2200);
+
+        });
+
+      }
+
+
+
+      const importKeysBtn = sec.querySelector("#cdcImportKeysBtn");
+
+      const importKeysInp = sec.querySelector("#cdcImportKeysInput");
+
+      if (importKeysBtn && importKeysInp && keysTa) {
+
+        importKeysBtn.addEventListener("click", () => { importKeysInp.value = ""; importKeysInp.click(); });
+
+        importKeysInp.addEventListener("change", async () => {
+
+          const f = importKeysInp.files && importKeysInp.files[0];
+
+          if (!f) return;
+
+          try {
+
+            const raw = await f.text();
+
+            let extracted = raw;
+
+            try {
+
+              const obj = JSON.parse(raw);
+
+              if (Array.isArray(obj)) extracted = obj.join("\n");
+
+              else if (obj && Array.isArray(obj.keys)) extracted = obj.keys.join("\n");
+
+              else if (obj && typeof obj.keys === "string") extracted = obj.keys;
+
+            } catch (_) {}
+
+            const parsed = AudioEngine ? AudioEngine.parseApiKeys(extracted) : [];
+
+            if (!parsed.length) {
+
+              alert("මෙම ගොනුවේ වලංගු API Keys හමු නොවීය.");
+
+              return;
+
+            }
+
+            const existing = AudioEngine ? AudioEngine.parseApiKeys(state.ttsApiKeys) : [];
+
+            const merged = Array.from(new Set([...existing, ...parsed]));
+
+            state.ttsApiKeys = merged.join("\n");
+
+            keysTa.value = state.ttsApiKeys;
+
+            persistTtsSettings(true);
+
+            updateKeyCountBadge(true);
+
+          } catch (err) {
+
+            alert(`Key ගොනුව කියවීම අසාර්ථකයි: ${err.message}`);
+
+          }
+
+        });
+
+      }
+
+
+
+      const exportKeysBtn = sec.querySelector("#cdcExportKeysBtn");
+
+      if (exportKeysBtn) {
+
+        exportKeysBtn.addEventListener("click", () => {
+
+          const parsed = AudioEngine ? AudioEngine.parseApiKeys(state.ttsApiKeys) : [];
+
+          if (!parsed.length) {
+
+            alert("Backup කිරීමට පළමුව API Key එකක් ඇතුළත් කරන්න.");
+
+            return;
+
+          }
+
+          const blob = new Blob([parsed.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+
+          const url = URL.createObjectURL(blob);
+
+          const a = document.createElement("a");
+
+          a.href = url;
+
+          a.download = "cdc_gemini_api_keys_private.txt";
+
+          document.body.appendChild(a);
+
+          a.click();
+
+          setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+
+        });
+
+      }
+
+
+
+      const toggleKeysBtn = sec.querySelector("#cdcToggleKeysBtn");
+
+      if (toggleKeysBtn && keysTa) {
+
+        toggleKeysBtn.addEventListener("click", () => {
+
+          const masked = keysTa.classList.toggle("masked");
+
+          toggleKeysBtn.innerHTML = masked ? `<i class="bi bi-eye"></i> පෙන්වන්න` : `<i class="bi bi-eye-slash"></i> සඟවන්න`;
+
+        });
+
+      }
+
+
+
+      const clearKeysBtn = sec.querySelector("#cdcClearKeysBtn");
+
+      if (clearKeysBtn && keysTa) {
+
+        clearKeysBtn.addEventListener("click", () => {
+
+          if (state.ttsApiKeys && state.ttsApiKeys.trim()) {
+
+            if (!confirm("සුරැකි Gemini API Keys සියල්ල මකා දමන්නද?")) return;
+
+          }
+
+          state.ttsApiKeys = "";
+
+          keysTa.value = "";
+
+          try { localStorage.removeItem(TTS_KEYS_STORAGE); } catch (_) {}
+
+          updateKeyCountBadge(false);
+
+        });
+
+      }
+
+
+
+      const voiceSel = sec.querySelector("#cdcTtsVoiceSelect");
+
+      if (voiceSel) {
+
+        if (state.ttsVoice) voiceSel.value = state.ttsVoice;
+
+        voiceSel.addEventListener("change", (e) => {
+
+          state.ttsVoice = e.target.value;
+
+          persistTtsSettings(false);
+
+        });
+
+      }
+
+
+
+      const modelSel = sec.querySelector("#cdcTtsModelSelect");
+
+      if (modelSel) {
+
+        if (state.ttsModel) modelSel.value = state.ttsModel;
+
+        modelSel.addEventListener("change", (e) => {
+
+          state.ttsModel = e.target.value;
+
+          persistTtsSettings(false);
+
+        });
+
+      }
+
+
+
+      const ttsGenBtn = sec.querySelector("#cdcTtsGenAllBtn");
+
+      if (ttsGenBtn) ttsGenBtn.addEventListener("click", () => runBatchTts(false));
+
+
+
+      const ttsRegenBtn = sec.querySelector("#cdcTtsRegenAllBtn");
+
+      if (ttsRegenBtn) ttsRegenBtn.addEventListener("click", () => runBatchTts(true));
+
+
+
+      const ttsStopBtn = sec.querySelector("#cdcTtsStopBtn");
+
+      if (ttsStopBtn) {
+
+        ttsStopBtn.addEventListener("click", () => {
+
+          state.ttsCancelRequested = true;
+
+          setTtsProgress(true, undefined, "නවත්වමින් පවතී...");
+
+        });
+
+      }
+
+
+
+      const loadSrvBtn = sec.querySelector("#cdcAudioLoadServerBtn");
+
+      if (loadSrvBtn) loadSrvBtn.addEventListener("click", () => loadServerPublishedAudios(getActiveGroups(), { silent: false, force: true }));
+
+
+
+      const zipBtn = sec.querySelector("#cdcAudioDownloadZipBtn");
+
+      if (zipBtn) zipBtn.addEventListener("click", downloadAllAudiosZip);
+
+
+
+      const clearAllBtn = sec.querySelector("#cdcAudioClearAllBtn");
+
+      if (clearAllBtn) {
+
+        clearAllBtn.addEventListener("click", () => {
+
+          stopPreviewPlayback();
+
+          Object.values(state.divisionAudios).forEach((a) => {
+
+            if (a && a.objectUrl) {
+
+              try { URL.revokeObjectURL(a.objectUrl); } catch (_) {}
+
+            }
+
+          });
+
+          state.divisionAudios = {};
+
+          state.unmatchedAudios = [];
+
+          refreshTabUI();
+
+        });
+
+      }
+
+    }
+
+
+
+    return {
+
+      getDivisionAudio,
+
+      ensureSlideDurationsMatchCount,
+
+      renderAudioMappingTable,
+
+      bindAudioEvents,
+
+      maybeAutoLoadServerAudios,
+
+      loadServerPublishedAudios
+
+    };
+
+  }
+
+
+
+  window.CDCPptxAudioUI = { createController };
+
+})();
+
