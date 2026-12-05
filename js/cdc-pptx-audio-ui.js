@@ -20,7 +20,7 @@
 
   const TTS_VOICE_STORAGE = "cdc_gemini_tts_voice_v1";
 
-  const TTS_MODEL_STORAGE = "cdc_gemini_tts_model_v1";
+  const TTS_MODEL_STORAGE = "cdc_gemini_tts_model_v2";
 
   let _activeAudioEl = null;
 

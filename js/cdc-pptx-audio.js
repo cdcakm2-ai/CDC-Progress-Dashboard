@@ -194,7 +194,27 @@
 
   const DEFAULT_TTS_STYLE_PROMPT =
 
-    "Read the following Sri Lankan Sinhala television news bulletin in a clear, crisp, authoritative female Sri Lankan TV news anchor voice. Keep natural formal broadcast pacing, clear Sinhala pronunciation, and brief natural pauses between separate news items:";
+    "Native Sri Lankan Sinhala television news anchor, formal authoritative broadcast delivery, authentic clear Sinhala pronunciation, crisp energetic newsroom pacing with brief natural pauses";
+
+  function cleanSinhalaForTts(rawText) {
+    let txt = String(rawText || "").trim();
+    if (!txt) return "";
+    const rakPairs = [
+      ["\u0DB4\u0DCA\u0DBB", "\u0DB4\u0DCA\u200D\u0DBB"],
+      ["\u0D9A\u0DCA\u0DBB", "\u0D9A\u0DCA\u200D\u0DBB"],
+      ["\u0D9C\u0DCA\u0DBB", "\u0D9C\u0DCA\u200D\u0DBB"],
+      ["\u0DAD\u0DCA\u0DBB", "\u0DAD\u0DCA\u200D\u0DBB"],
+      ["\u0DAF\u0DCA\u0DBB", "\u0DAF\u0DCA\u200D\u0DBB"],
+      ["\u0DC1\u0DCA\u0DBB", "\u0DC1\u0DCA\u200D\u0DBB"],
+      ["\u0DB6\u0DCA\u0DBB", "\u0DB6\u0DCA\u200D\u0DBB"],
+      ["\u0DC0\u0DCA\u0DBB", "\u0DC0\u0DCA\u200D\u0DBB"],
+      ["\u0DC3\u0DCA\u0DBB", "\u0DC3\u0DCA\u200D\u0DBB"]
+    ];
+    for (const [bad, good] of rakPairs) txt = txt.split(bad).join(good);
+    txt = txt.replace(/(\d+)\s*\/\s*([\u0D80-\u0DFFa-zA-Z])/g, "$1 $2");
+    txt = txt.replace(/[*#_`]+/g, " ");
+    return txt.replace(/\s+/g, " ").trim();
+  }
 
 
 
@@ -931,17 +951,19 @@
     if (!proxyUrl) {
       throw new Error("Cloud AI Proxy URL සකසා නැත.");
     }
-    let model = opts.model || "gemini-3.8-flash-lite-tts";
-    if (model === "gemini-2.5-flash-preview-tts" || model === "gemini-2.5-flash-tts") model = "gemini-3.8-flash-lite-tts";
-    if (model === "gemini-2.5-pro-preview-tts" || model === "gemini-2.5-pro-tts") model = "gemini-3.8-flash-tts";
+    let model = opts.model || "gemini-3.8-flash-tts";
+    if (model === "gemini-2.5-flash-preview-tts" || model === "gemini-2.5-flash-tts" || model === "gemini-2.5-pro-preview-tts" || model === "gemini-2.5-pro-tts") {
+      model = "gemini-3.8-flash-tts";
+    }
     const voiceName = opts.voiceName || "Kore";
+    const cleanText = cleanSinhalaForTts(opts.text);
     const stylePrompt = (opts.stylePrompt || DEFAULT_TTS_STYLE_PROMPT).trim();
     const onStatus = opts.onStatus || (() => {});
     const isCancelled = opts.isCancelled || (() => false);
 
     const reqBody = JSON.stringify({
       action: "tts",
-      text: opts.text,
+      text: cleanText,
       voiceName,
       model,
       stylePrompt
@@ -1004,13 +1026,15 @@
       throw new Error("කරුණාකර වලංගු Gemini API Key එකක් (හෝ කිහිපයක්) ඇතුළත් කරන්න.");
     }
 
-    let model = opts.model || "gemini-3.8-flash-lite-tts";
+    let model = opts.model || "gemini-3.8-flash-tts";
 
-    if (model === "gemini-2.5-flash-preview-tts" || model === "gemini-2.5-flash-tts") model = "gemini-3.8-flash-lite-tts";
-
-    if (model === "gemini-2.5-pro-preview-tts" || model === "gemini-2.5-pro-tts") model = "gemini-3.8-flash-tts";
+    if (model === "gemini-2.5-flash-preview-tts" || model === "gemini-2.5-flash-tts" || model === "gemini-2.5-pro-preview-tts" || model === "gemini-2.5-pro-tts") {
+      model = "gemini-3.8-flash-tts";
+    }
 
     const voiceName = opts.voiceName || "Kore";
+
+    const cleanText = cleanSinhalaForTts(opts.text);
 
     const stylePrompt = (opts.stylePrompt || DEFAULT_TTS_STYLE_PROMPT).trim();
 
@@ -1020,7 +1044,10 @@
 
     const isCancelled = opts.isCancelled || (() => false);
 
-
+    const partObj = { text: cleanText };
+    if (stylePrompt && !/^Read the following/i.test(stylePrompt)) {
+      partObj.speechMetadata = { style: stylePrompt };
+    }
 
     const payload = {
 
@@ -1030,15 +1057,7 @@
 
           role: "user",
 
-          parts: [
-
-            {
-
-              text: `${stylePrompt}\n\n${opts.text}`
-
-            }
-
-          ]
+          parts: [partObj]
 
         }
 
@@ -1072,7 +1091,7 @@
 
     function getEndpointsForKey(apiKey, chosenIdx) {
 
-      const fallbackModel = model === "gemini-3.8-flash-lite-tts" ? "gemini-3.8-flash-tts" : "gemini-3.8-flash-lite-tts";
+      const fallbackModel = model === "gemini-3.8-flash-tts" ? "gemini-3.8-flash-lite-tts" : "gemini-3.8-flash-tts";
 
       const aiStudioPrimary = {
 

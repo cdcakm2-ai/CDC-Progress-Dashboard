@@ -2,9 +2,32 @@ var NL = String.fromCharCode(10);
 var CR = String.fromCharCode(13);
 
 var DEFAULT_TTS_STYLE =
-  "Read the following Sri Lankan Sinhala television news bulletin in a clear, crisp, " +
-  "authoritative female Sri Lankan TV news anchor voice. Keep natural formal broadcast pacing, " +
-  "clear Sinhala pronunciation, and brief natural pauses between separate news items:";
+  "Native Sri Lankan Sinhala television news anchor, formal authoritative broadcast delivery, " +
+  "authentic clear Sinhala pronunciation, crisp energetic newsroom pacing with brief natural pauses";
+
+function cleanSinhalaForTts_(rawText) {
+  var s = String(rawText || "").trim();
+  if (!s) return "";
+  var rakPairs = [
+    ["\u0DB4\u0DCA\u0DBB", "\u0DB4\u0DCA\u200D\u0DBB"],
+    ["\u0D9A\u0DCA\u0DBB", "\u0D9A\u0DCA\u200D\u0DBB"],
+    ["\u0D9C\u0DCA\u0DBB", "\u0D9C\u0DCA\u200D\u0DBB"],
+    ["\u0DAD\u0DCA\u0DBB", "\u0DAD\u0DCA\u200D\u0DBB"],
+    ["\u0DAF\u0DCA\u0DBB", "\u0DAF\u0DCA\u200D\u0DBB"],
+    ["\u0DC1\u0DCA\u0DBB", "\u0DC1\u0DCA\u200D\u0DBB"],
+    ["\u0DB6\u0DCA\u0DBB", "\u0DB6\u0DCA\u200D\u0DBB"],
+    ["\u0DC0\u0DCA\u0DBB", "\u0DC0\u0DCA\u200D\u0DBB"],
+    ["\u0DC3\u0DCA\u0DBB", "\u0DC3\u0DCA\u200D\u0DBB"]
+  ];
+  for (var i = 0; i < rakPairs.length; i++) {
+    s = s.split(rakPairs[i][0]).join(rakPairs[i][1]);
+  }
+  s = s.replace(/(\d+)\s*\/\s*([\u0D80-\u0DFFa-zA-Z])/g, "$1 $2");
+  s = s.replace(/[*#_`]+/g, " ");
+  s = s.split(CR).join(" ").split(NL).join(" ");
+  s = s.replace(/\s+/g, " ").trim();
+  return s;
+}
 
 function getConfiguredKeys_() {
   var props = PropertiesService.getScriptProperties().getProperties();
@@ -42,9 +65,10 @@ function doGet(e) {
   var keys = getConfiguredKeys_();
   return jsonOut_({
     ok: true,
+    version: "2.0-speechMetadata",
     service: "CDC Akmeemana Gemini TTS & AI Proxy",
     keysConfigured: keys.length,
-    defaultTtsModel: "gemini-3.8-flash-lite-tts",
+    defaultTtsModel: "gemini-3.8-flash-tts",
     defaultTextModel: "gemini-3.5-flash-lite"
   });
 }
@@ -100,26 +124,29 @@ function markKeyCooldown_(ki, sec) {
 }
 
 function handleTts_(req, keys) {
-  var text = String(req.text || "").trim();
-  if (!text) return jsonOut_({ ok: false, error: "Missing text for TTS." });
+  var cleanText = cleanSinhalaForTts_(req.text || "");
+  if (!cleanText) return jsonOut_({ ok: false, error: "Missing text for TTS." });
 
   var voiceName = String(req.voiceName || req.voice || "Kore").trim() || "Kore";
   var stylePrompt = String(req.stylePrompt || DEFAULT_TTS_STYLE).trim();
-  var reqModel = String(req.model || "gemini-3.8-flash-lite-tts").trim();
+  if (/^Read the following/i.test(stylePrompt)) {
+    stylePrompt = DEFAULT_TTS_STYLE;
+  }
+
+  var reqModel = String(req.model || "gemini-3.8-flash-tts").trim();
   if (reqModel === "gemini-2.5-flash-preview-tts" || reqModel === "gemini-2.5-flash-tts") {
-    reqModel = "gemini-3.8-flash-lite-tts";
+    reqModel = "gemini-3.8-flash-tts";
   } else if (reqModel === "gemini-2.5-pro-preview-tts" || reqModel === "gemini-2.5-pro-tts") {
     reqModel = "gemini-3.8-flash-tts";
   }
-  var fallbackModel = reqModel === "gemini-3.8-flash-lite-tts" ? "gemini-3.8-flash-tts" : "gemini-3.8-flash-lite-tts";
+  var fallbackModel = reqModel === "gemini-3.8-flash-tts" ? "gemini-3.8-flash-lite-tts" : "gemini-3.8-flash-tts";
 
-  var payload = {
-    contents: [
-      {
-        role: "user",
-        parts: [{ text: stylePrompt + NL + NL + text }]
-      }
-    ],
+  var partWithStyle = { text: cleanText };
+  if (stylePrompt) {
+    partWithStyle.speechMetadata = { style: stylePrompt };
+  }
+  var payloadWithStyle = JSON.stringify({
+    contents: [{ role: "user", parts: [partWithStyle] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: {
@@ -128,8 +155,19 @@ function handleTts_(req, keys) {
         }
       }
     }
-  };
-  var bodyStr = JSON.stringify(payload);
+  });
+  var payloadPlain = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: cleanText }] }],
+    generationConfig: {
+      responseModalities: ["AUDIO"],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: { voiceName: voiceName }
+        }
+      }
+    }
+  });
+
   var order = pickKeyOrder_(keys);
   var lastErr = "TTS failed";
 
@@ -159,47 +197,57 @@ function handleTts_(req, keys) {
 
     for (var eIdx = 0; eIdx < endpoints.length; eIdx++) {
       var ep = endpoints[eIdx];
-      try {
-        var res = UrlFetchApp.fetch(ep.url, {
-          method: "post",
-          contentType: "application/json",
-          headers: ep.headers,
-          payload: bodyStr,
-          muteHttpExceptions: true
-        });
-        var code = res.getResponseCode();
-        if (code === 429) {
-          markKeyCooldown_(ki, 25);
-          lastErr = "Key #" + (ki + 1) + " rate-limited (HTTP 429)";
-          break;
-        }
-        if (code >= 400) {
-          lastErr = "Key #" + (ki + 1) + " " + ep.id + " HTTP " + code;
-          continue;
-        }
-        var data = JSON.parse(res.getContentText() || "{}");
-        var parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
-        var audioPart = null;
-        for (var p = 0; p < parts.length; p++) {
-          if (parts[p] && parts[p].inlineData && parts[p].inlineData.data) {
-            audioPart = parts[p].inlineData;
+      var bodies = stylePrompt ? [payloadWithStyle, payloadPlain] : [payloadPlain];
+      for (var bIdx = 0; bIdx < bodies.length; bIdx++) {
+        try {
+          var res = UrlFetchApp.fetch(ep.url, {
+            method: "post",
+            contentType: "application/json",
+            headers: ep.headers,
+            payload: bodies[bIdx],
+            muteHttpExceptions: true
+          });
+          var code = res.getResponseCode();
+          if (code === 429) {
+            markKeyCooldown_(ki, 25);
+            lastErr = "Key #" + (ki + 1) + " rate-limited (HTTP 429)";
+            eIdx = endpoints.length;
             break;
           }
+          if (code === 400 && bIdx === 0 && bodies.length > 1) {
+            lastErr = "Key #" + (ki + 1) + " " + ep.id + " HTTP 400 (retrying without speechMetadata)";
+            continue;
+          }
+          if (code >= 400) {
+            lastErr = "Key #" + (ki + 1) + " " + ep.id + " HTTP " + code;
+            break;
+          }
+          var data = JSON.parse(res.getContentText() || "{}");
+          var parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+          var audioPart = null;
+          for (var p = 0; p < parts.length; p++) {
+            if (parts[p] && parts[p].inlineData && parts[p].inlineData.data) {
+              audioPart = parts[p].inlineData;
+              break;
+            }
+          }
+          if (!audioPart) {
+            lastErr = "Key #" + (ki + 1) + " " + ep.id + " returned empty audio";
+            break;
+          }
+          return jsonOut_({
+            ok: true,
+            audioBase64: audioPart.data,
+            mimeType: audioPart.mimeType || "audio/wav",
+            model: ep.model,
+            voiceName: voiceName,
+            usedSpeechMetadata: bIdx === 0 && Boolean(stylePrompt),
+            keyIndex: ki + 1
+          });
+        } catch (fetchErr) {
+          lastErr = "Key #" + (ki + 1) + " " + ep.id + ": " + String(fetchErr);
+          break;
         }
-        if (!audioPart) {
-          lastErr = "Key #" + (ki + 1) + " " + ep.id + " returned empty audio";
-          continue;
-        }
-        return jsonOut_({
-          ok: true,
-          audioBase64: audioPart.data,
-          mimeType: audioPart.mimeType || "audio/L16;rate=24000",
-          model: ep.model,
-          voiceName: voiceName,
-          keyIndex: ki + 1
-        });
-      } catch (fetchErr) {
-        lastErr = "Key #" + (ki + 1) + " " + ep.id + ": " + String(fetchErr);
       }
     }
   }

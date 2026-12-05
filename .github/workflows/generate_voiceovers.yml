@@ -26,7 +26,7 @@ on:
       model:
         description: 'Gemini TTS මොඩලය'
         required: false
-        default: 'gemini-3.8-flash-lite-tts'
+        default: 'gemini-3.8-flash-tts'
         type: choice
         options:
           - gemini-3.8-flash-lite-tts
@@ -66,7 +66,7 @@ jobs:
           TARGET_MONTH: ${{ github.event.inputs.month }}
           TARGET_DIVISION: ${{ github.event.inputs.division }}
           TTS_VOICE: ${{ github.event.inputs.voice || 'Kore' }}
-          TTS_MODEL: ${{ github.event.inputs.model || 'gemini-3.8-flash-lite-tts' }}
+          TTS_MODEL: ${{ github.event.inputs.model || 'gemini-3.8-flash-tts' }}
           FORCE_REGEN: ${{ github.event.inputs.force_regen || 'false' }}
         run: |
           python - << 'PYEOF'
@@ -130,15 +130,14 @@ jobs:
               groups.setdefault(slug, {"gn": gn, "slug": slug, "items": []})["items"].append(a)
 
           style_prompt = (
-              "Read the following Sri Lankan Sinhala television news bulletin in a clear, crisp, "
-              "authoritative female Sri Lankan TV news anchor voice. Keep natural formal broadcast pacing, "
-              "clear Sinhala pronunciation, and brief natural pauses between separate news items:"
+              "Native Sri Lankan Sinhala television news anchor, formal authoritative broadcast delivery, "
+              "authentic clear Sinhala pronunciation, crisp energetic newsroom pacing with brief natural pauses"
           )
 
           voice = os.environ.get("TTS_VOICE", "Kore").strip() or "Kore"
-          req_model = os.environ.get("TTS_MODEL", "gemini-3.8-flash-lite-tts").strip() or "gemini-3.8-flash-lite-tts"
+          req_model = os.environ.get("TTS_MODEL", "gemini-3.8-flash-tts").strip() or "gemini-3.8-flash-tts"
           tts_models = [req_model]
-          for fb in ("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"):
+          for fb in ("gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"):
               if fb not in tts_models:
                   tts_models.append(fb)
 
@@ -179,8 +178,10 @@ jobs:
               return res.returncode == 0 and mp3_path.exists() and mp3_path.stat().st_size > 500
 
           def call_tts(text):
+              clean_text = re.sub(r"(\d+)\s*/\s*([\u0D80-\u0DFFa-zA-Z])", r"\1 \2", text)
+              clean_text = re.sub(r"\s+", " ", clean_text).strip()
               payload = {
-                  "contents": [{"role": "user", "parts": [{"text": f"{style_prompt}\n\n{text}"}]}],
+                  "contents": [{"role": "user", "parts": [{"text": clean_text, "speechMetadata": {"style": style_prompt}}]}],
                   "generationConfig": {
                       "responseModalities": ["AUDIO"],
                       "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},

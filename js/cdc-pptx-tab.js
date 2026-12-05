@@ -1434,7 +1434,7 @@
 
   let _savedTtsVoice = "Kore";
 
-  let _savedTtsModel = "gemini-3.8-flash-lite-tts";
+  let _savedTtsModel = "gemini-3.8-flash-tts";
 
   try {
 
@@ -1442,11 +1442,9 @@
 
     _savedTtsVoice = localStorage.getItem("cdc_gemini_tts_voice_v1") || "Kore";
 
-    _savedTtsModel = localStorage.getItem("cdc_gemini_tts_model_v1") || "gemini-3.8-flash-lite-tts";
+    _savedTtsModel = localStorage.getItem("cdc_gemini_tts_model_v2") || "gemini-3.8-flash-tts";
 
-    if (_savedTtsModel === "gemini-2.5-flash-preview-tts" || _savedTtsModel === "gemini-2.5-flash-tts") _savedTtsModel = "gemini-3.8-flash-lite-tts";
-
-    if (_savedTtsModel === "gemini-2.5-pro-preview-tts" || _savedTtsModel === "gemini-2.5-pro-tts") _savedTtsModel = "gemini-3.8-flash-tts";
+    if (_savedTtsModel === "gemini-2.5-flash-preview-tts" || _savedTtsModel === "gemini-2.5-flash-tts" || _savedTtsModel === "gemini-2.5-pro-preview-tts" || _savedTtsModel === "gemini-2.5-pro-tts") _savedTtsModel = "gemini-3.8-flash-tts";
 
   } catch (_) {}
 
@@ -2812,9 +2810,9 @@
 
                 <select id="cdcTtsModelSelect" class="cdc-select">
 
-                  <option value="gemini-3.8-flash-lite-tts" selected>Gemini 3.8 Flash Lite TTS (වේගවත් ~3.7s / නිර්දේශිත)</option>
+                  <option value="gemini-3.8-flash-tts" selected>Gemini 3.8 Flash TTS (Studio Quality / නිර්දේශිත)</option>
 
-                  <option value="gemini-3.8-flash-tts">Gemini 3.8 Flash TTS (Studio Quality)</option>
+                  <option value="gemini-3.8-flash-lite-tts">Gemini 3.8 Flash Lite TTS (වේගවත්)</option>
 
                 </select>
 
