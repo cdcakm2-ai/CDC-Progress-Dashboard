@@ -50,6 +50,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
           TARGET_MONTH: ${{ github.event.inputs.month }}
           TTS_VOICE: ${{ github.event.inputs.voice || 'Kore' }}
           TTS_MODEL: ${{ github.event.inputs.model || 'gemini-2.5-flash-tts' }}
@@ -59,11 +60,11 @@ jobs:
           from pathlib import Path
           import requests
 
-          raw_keys = "\n".join([os.environ.get("GEMINI_API_KEY", ""), os.environ.get("GEMINI_API_KEYS", "")])
+          raw_keys = "\n".join([os.environ.get("GEMINI_API_KEY", ""), os.environ.get("GEMINI_API_KEYS", ""), os.environ.get("AI_API_KEY", "")])
           keys = []
           for p in re.split(r"[\r\n,;\s]+", raw_keys):
               k = p.strip()
-              if len(k) >= 16 and k not in keys:
+              if len(k) >= 16 and k.startswith(("AQ.", "AIza")) and k not in keys:
                   keys.append(k)
           if not keys:
               raise SystemExit("ERROR: Add GEMINI_API_KEY (or GEMINI_API_KEYS) in GitHub Repo Settings -> Secrets -> Actions.")

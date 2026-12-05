@@ -434,8 +434,19 @@ jobs:
                   if str(act.get("date") or "") >= "2026-11-01" and act.get("aiPolishVersion") != AI_POLISH_VERSION:
                       if clean_display_fields(act):
                           changed = True
-              api_key = os.environ.get("AI_API_KEY", "").strip()
-              gemini_key = "\n".join([os.environ.get("GEMINI_API_KEY", ""), os.environ.get("GEMINI_API_KEYS", "")]).strip()
+              raw_ai_key = os.environ.get("AI_API_KEY", "").strip()
+              gemini_parts = [os.environ.get("GEMINI_API_KEY", ""), os.environ.get("GEMINI_API_KEYS", "")]
+              non_gemini_keys = []
+              for part in re.split(r"[\r\n,;\s]+", raw_ai_key):
+                  k = part.strip()
+                  if not k:
+                      continue
+                  if k.startswith(("AQ.", "AIza")):
+                      gemini_parts.append(k)
+                  else:
+                      non_gemini_keys.append(k)
+              api_key = non_gemini_keys[0] if non_gemini_keys else ""
+              gemini_key = "\n".join(p for p in gemini_parts if p and p.strip()).strip()
               if not api_key and not gemini_key:
                   return changed
               model = os.environ.get("AI_MODEL", "").strip() or ("gemini-2.5-flash" if gemini_key else "gpt-4o-mini")
