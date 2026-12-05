@@ -899,7 +899,7 @@
     );
   }
 
-  function getFilteredActivities(includeExcluded = false) {
+  function getFilteredActivities(includeExcluded = false, ignoreSearch = false) {
     const all = getActivities();
     const search = state.searchText.trim().toLowerCase();
 
@@ -915,7 +915,7 @@
       }
       const gn = String(act.gnNameSi || act.gnDivision || "").trim();
       if (state.selectedDivision !== "__ALL__" && gn !== state.selectedDivision) return false;
-      if (search) {
+      if (search && !ignoreSearch) {
         const hay = `${gn} ${d} ${act.titleSi || ""} ${act.actionsSi || ""} ${act.categoryNameSi || ""}`.toLowerCase();
         if (!hay.includes(search)) return false;
       }
@@ -1610,7 +1610,7 @@
   function refreshTabUI() {
     populateMonthPillsAndDivisions();
     const allMatched = getFilteredActivities(true);
-    const activeMatched = allMatched.filter((a) => !state.excludedIds.has(a.id));
+    const activeMatched = getFilteredActivities(false, true);
 
     const divSet = new Set();
     let totalPhotos = 0;
@@ -1677,7 +1677,7 @@
         return `
           <tr class="${isExcl ? "excluded" : ""}" data-act-id="${escapeXml(act.id)}">
             <td><input type="checkbox" class="cdc-row-chk" data-id="${escapeXml(act.id)}" ${isExcl ? "" : "checked"}></td>
-            <td><div style="font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${escapeXml(gn)}</span>${act.aiPolished ? '<span style="font-size:0.62rem;padding:0.08rem 0.35rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;">AI</span>' : ""}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
+            <td><div style="font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${escapeXml(gn)}</span>${act.aiPolished ? '<span style="font-size:0.62rem;padding:0.08rem 0.35rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;" title="AI මගින් පිරිසිදු කළ වැඩසටහනකි">AI</span>' : ""}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
             <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeXml(dStr)}</td>
             <td><span class="cdc-photo-badge ${pCount === 0 ? "zero" : ""}"><i class="bi bi-images"></i> ${pCount}</span></td>
             <td><input type="text" class="cdc-inline-edit cdc-edit-sub" data-id="${escapeXml(act.id)}" value="${escapeXml(edit.subheading)}"></td>
@@ -1733,6 +1733,17 @@
 
     modeRange.addEventListener("click", () => {
       state.mode = "range";
+      const _ms = Array.from(state.selectedMonths).sort();
+      if (_ms.length) {
+        state.startDate = _ms[0] + "-01";
+        const _p = _ms[_ms.length - 1].split("-").map(Number);
+        const _last = new Date(_p[0], _p[1], 0).getDate();
+        state.endDate = _ms[_ms.length - 1] + "-" + String(_last).padStart(2, "0");
+        const _si = document.getElementById("cdcStartDate");
+        const _ei = document.getElementById("cdcEndDate");
+        if (_si) _si.value = state.startDate;
+        if (_ei) _ei.value = state.endDate;
+      }
       state.fileName = "";
       modeRange.classList.add("active");
       modeMonth.classList.remove("active");
