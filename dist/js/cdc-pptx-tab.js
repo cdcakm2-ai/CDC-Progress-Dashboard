@@ -1536,8 +1536,8 @@
       if (t) t.textContent = TAB_TITLE;
     }
     // Close mobile sidebar if open
-    const sidebar = document.getElementById("sidebar");
-    if (sidebar && sidebar.classList.contains("open")) sidebar.classList.remove("open");
+    document.querySelector(".app-sidebar")?.classList.remove("open");
+    document.querySelector(".sidebar-backdrop")?.classList.remove("active");
     refreshTabUI();
   }
 
