@@ -194,7 +194,7 @@
 
   const DEFAULT_TTS_STYLE_PROMPT =
 
-    "Native Sri Lankan Sinhala television news anchor, formal authoritative broadcast delivery, authentic clear Sinhala pronunciation, crisp energetic newsroom pacing with brief natural pauses";
+    "Native Sri Lankan Sinhala television news anchor reading a news bulletin. Clear and correct Sinhala pronunciation of every word. Steady, even speaking pace, the same speed from start to finish. Formal broadcast tone with brief natural pauses only at punctuation.";
 
   function cleanSinhalaForTts(rawText) {
     let txt = String(rawText || "").trim();
@@ -1065,6 +1065,8 @@
 
       generationConfig: {
 
+        temperature: 0,
+
         responseModalities: ["AUDIO"],
 
         speechConfig: {
@@ -1123,7 +1125,7 @@
 
       };
 
-      const list = [aiStudioPrimary, aiStudioFallback, vtxPrimary];
+      const list = [aiStudioPrimary, vtxPrimary];
 
       const pref = keyState.workingEndpoint[chosenIdx];
 
