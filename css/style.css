@@ -2351,3 +2351,7 @@ input::placeholder{text-overflow:ellipsis}
 .chart-canvas-wrap canvas{width:100%!important;height:100%!important}
 
 .report-preview p,.report-document p{-webkit-line-clamp:unset;max-height:none}
+
+/* Remaining verification fixes */
+.nav-tab-btn>span.tab-badge{white-space:nowrap;word-break:normal;flex:0 0 auto;min-width:2.6rem;text-align:center}
+.progress-fill{background:linear-gradient(90deg,#2563eb,#38bdf8)!important}
