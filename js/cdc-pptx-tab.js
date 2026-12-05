@@ -2968,6 +2968,8 @@
 
                 <th style="width:36px;">✓</th>
 
+                <th style="width:84px;">Audio</th>
+
                 <th style="width:170px;">වසම</th>
 
                 <th style="width:96px;">දිනය</th>
@@ -3340,7 +3342,7 @@
 
     if (allMatched.length === 0) {
 
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:#94a3b8;">තෝරාගත් කාල සීමාවට වැඩසටහන් කිසිවක් නොමැත.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:2rem;color:#94a3b8;">තෝරාගත් කාල සීමාවට වැඩසටහන් කිසිවක් නොමැත.</td></tr>`;
 
       return;
 
@@ -3369,6 +3371,8 @@
           <tr class="${isExcl ? "excluded" : ""}" data-act-id="${escapeXml(act.id)}">
 
             <td><input type="checkbox" class="cdc-row-chk" data-id="${escapeXml(act.id)}" ${isExcl ? "" : "checked"}></td>
+
+            <td>${(() => { const g = divGroups.find((x) => (x.items || []).some((i) => i.id === act.id)); const a = g && aui ? aui.getDivisionAudio(g) : null; return a ? '<span style="font-size:0.7rem;padding:0.15rem 0.45rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;white-space:nowrap;">🎙️ තියෙනවා</span>' : '<span style="font-size:0.7rem;color:#64748b;white-space:nowrap;">නැත</span>'; })()}</td>
 
             <td><div style="font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${escapeXml(gn)}</span>${act.aiPolished ? '<span style="font-size:0.62rem;padding:0.08rem 0.35rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;" title="AI මගින් පිරිසිදු කළ වැඩසටහනකි">AI</span>' : ""}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
 
