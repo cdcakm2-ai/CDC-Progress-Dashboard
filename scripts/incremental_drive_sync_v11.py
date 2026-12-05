@@ -195,6 +195,7 @@ def sync_incremental():
                 if not gn_col:
                     continue
                 date_cols = [c for c in cols if any(k in c.lower() for k in ["දිනය", "date"]) and "timestamp" not in c.lower()]
+                ts_col = next((c for c in cols if "timestamp" in c.lower() or "කාල" in c), cols[0] if cols else None)
                 desc_cols = [c for c in cols if any(k in c.lower() for k in ["විස්තර", "description", "කාර්යය", "activity", "program"]) and not any(x in c.lower() for x in ["දිනය", "date", "ගණන", "count", "ක්ෂේත්‍රය", "තවත්", "ඡායාරූප", "photo"])]
                 photo_cols = [c for c in cols if any(k in c.lower() for k in ["ඡායාරූප", "photo", "image", "පින්තූර"]) and "ෆෝල්ඩරය" not in c.lower() and "folder" not in c.lower()]
                 if not desc_cols:
@@ -259,8 +260,13 @@ def sync_incremental():
                                 "driveUrl": f"https://drive.google.com/file/d/{fid}/view?usp=sharing",
                                 "driveFileId": fid, "monthSi": month_si, "year": year_str,
                             })
+                        _ts_raw = row.get(ts_col) if ts_col else ""
+                        try:
+                            submitted_at = pd.to_datetime(_ts_raw).strftime("%Y-%m-%dT%H:%M:%S") if str(_ts_raw).strip() else ""
+                        except Exception:
+                            submitted_at = str(_ts_raw).strip()
                         new_act = {
-                            "id": act_id, "title": full_title, "description": news_desc,
+                            "id": act_id, "title": full_title, "description": news_desc, "submittedAt": submitted_at,
                             "gnDivision": canonical_gn, "gnNameSi": canonical_gn,
                             "gnCode": canonical_gn.split()[0] if canonical_gn else "",
                             "date": act_date, "categoryColor": cat_color, "status": "සම්පූර්ණයි",
