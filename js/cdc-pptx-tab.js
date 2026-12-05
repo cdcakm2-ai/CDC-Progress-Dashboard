@@ -1,0 +1,1277 @@
+/**
+ * CDC Akmeemana — Standard Format PPTX Generator Tab (Standalone Add-on)
+ * Zero changes to existing dashboard tabs or scripts.
+ * Injects one sidebar tab ("CDC ප්‍රවෘත්ති PPTX") and generates authentic CDC format .pptx
+ * directly from window.PSS_DATA + assets/cdc-pptx-template.pptx (100% client-side).
+ */
+(function () {
+  "use strict";
+
+  if (window.__CDC_PPTX_TAB_LOADED__) return;
+  window.__CDC_PPTX_TAB_LOADED__ = true;
+
+  const TAB_ID = "cdc-pptx";
+  const TAB_TITLE = "CDC ප්‍රවෘත්ති PPTX";
+  const TEMPLATE_URL = "assets/cdc-pptx-template.pptx";
+  const JSZIP_CDNS = [
+    "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
+  ];
+
+  // Exact CDC constants matching CDC October 2026.pptx & design rules
+  const COLLAGE_LEFT_PT = 22.2;
+  const COLLAGE_TOP_PT = 102.5;
+  const COLLAGE_W_PT = 915.6;
+  const COLLAGE_H_PT = 265.0;
+  const EMU_PER_PT = 12700;
+  const BORDER_EMU = 28575; // 2.25pt white border
+  const CRAWL_SPEED = 0.0261714; // exact CDC crawl units/sec
+  const CRAWL_END_X = 0.02631; // fixed end X
+
+  // 100% verified 4u-Ananda legacy Sinhala mappings for all 63 Akmeemana GN divisions
+  const DIV_63_LIST = [
+    { key: "109_main", sort: "109_00", match: ["109 ඉහළගොඩ බටහිර", "109 ඉහලගොඩ බටහිර"], l1: "109", l2: "by,f.dv ngysr" },
+    { key: "109_a", sort: "109_01", match: ["109/ ඒ ඉහළගොඩ නැගෙනහිර", "109/ඒ ඉහළගොඩ නැගෙනහිර", "109/ඒ ඉහලගොඩ නැගෙනහිර"], l1: "109 tA", l2: "by,f.dv kef.kysr" },
+    { key: "109_b", sort: "109_02", match: ["109/බී ඉහළගොඩ දකුණ", "109/බී ඉහලගොඩ දකුණ"], l1: "109 î", l2: "by,f.dv ol=K" },
+    { key: "109_c", sort: "109_03", match: ["109 බදුන්ගොඩ", "109/සී බදුන්ගොඩ"], l1: "109 iS", l2: "nÿkaf.dv" },
+    { key: "109_d", sort: "109_04", match: ["109 /ඩී අමල්ගම", "109/ඩී අමල්ගම"], l1: "109 ã", l2: "wu,a.u" },
+    { key: "109_e", sort: "109_05", match: ["109 /ඊ අඹගහවිල", "109/ඊ අඹගහවිල"], l1: "109 B", l2: "wU.yú," },
+    { key: "109_f", sort: "109_06", match: ["109/ එෆ් ඉහළගොඩ ජනපදය", "109/එෆ් ඉහළගොඩ ජනපදය", "109/ඒෆ් ඉහළගොඩ ජනපදය"], l1: "109 t*a", l2: "by,f.dv ckmoh" },
+    { key: "109_g", sort: "109_07", match: ["109/ ජී ඇටඹගස්මුල්ල", "109/ජී ඇටඹගස්මුල්ල"], l1: "109 Ô", l2: "wegU.iauq,a," },
+    { key: "109_h", sort: "109_08", match: ["109/ඒච් බදුන්ගොඩ ජනපදය", "109/ එච් බදුන්ගොඩ ජනපදය"], l1: "109 tAÉ", l2: "nÿkaf.dv ckmoh" },
+
+    { key: "110_main", sort: "110_00", match: ["110 අංකොක්කාවල"], l1: "110", l2: "wxfldlaldj," },
+    { key: "110_a", sort: "110_01", match: ["110 /ඒ පින්නදූව", "110/ඒ පින්නදූව"], l1: "110 tA", l2: "mskak¥j" },
+    { key: "110_b", sort: "110_02", match: ["110/ බී වැලිකැටිය", "110/බී වැලිකැටිය"], l1: "110 î", l2: "je,sleáh" },
+    { key: "110_c", sort: "110_03", match: ["110/ සී පින්නදූව ජනපදය", "110/සී පින්නදූව ජනපදය"], l1: "110 iS", l2: "mskak¥j ckmoh" },
+
+    { key: "112_main", sort: "112_00", match: ["112 මානවිල"], l1: "112", l2: "udkú," },
+    { key: "112_a", sort: "112_01", match: ["112 වලහන්දූව", "112/ඒ වලහන්දූව"], l1: "112 tA", l2: "j,yka¥j" },
+    { key: "112_b", sort: "112_02", match: ["112 යග්ගහ", "112/බී යග්ගහ"], l1: "112 î", l2: "h.a.y" },
+    { key: "112_c", sort: "112_03", match: ["112/සී කිරින්දගොඩ", "112/සී කිරින්ඳගොඩ"], l1: "112 iS", l2: "lsßkaof.dv" },
+
+    { key: "113_main", sort: "113_00", match: ["113 බටදූව"], l1: "113", l2: "ng¥j" },
+    { key: "113_a", sort: "113_01", match: ["113/ ඒ බටදූව බටහිර", "113/ඒ බටදූව බටහිර"], l1: "113 tA", l2: "ng¥j ngysr" },
+    { key: "113_b", sort: "113_02", match: ["113/බී නුගදූව"], l1: "113 î", l2: "kq.¥j" },
+    { key: "113_c", sort: "113_03", match: ["113 /සී ආනන්ගොඩ", "113/සී ආනන්ගොඩ"], l1: "113 iS", l2: "wdkkaf.dv" },
+
+    { key: "118_main", sort: "118_00", match: ["118 ගනේගොඩ"], l1: "118", l2: ".fkaf.dv" },
+    { key: "118_a", sort: "118_01", match: ["118 /ඒ තල්ගස්යාය", "118/ඒ තල්ගස්යාය"], l1: "118 tA", l2: ";,a.iahdh" },
+    { key: "118_b", sort: "118_02", match: ["118/බී නියාගම"], l1: "118 î", l2: "kshd.u" },
+    { key: "118_c", sort: "118_03", match: ["118 /සී අක්මීමන", "118/සී අක්මීමන"], l1: "118 iS", l2: "wlaóuk" },
+    { key: "118_d", sort: "118_04", match: ["118/ ඩී ගනේගොඩ බටහිර", "118/ඩී ගනේගොඩ බටහිර"], l1: "118 ã", l2: ".fkaf.dv ngysr" },
+
+    { key: "130_a", sort: "130_01", match: ["130 ඒ/ ඇත්තිලිගොඩ උතුර", "130/ඒ ඇත්තිලිගොඩ උතුර"], l1: "130 tA", l2: "we;a;s,sf.dv W;=r" },
+    { key: "130_b", sort: "130_02", match: ["130 හාලිවල", "130/බී හාලිවල"], l1: "130 î", l2: "yd,sj," },
+    { key: "130_c", sort: "130_03", match: ["130/ සී හිනිදුම්ගොඩ", "130/සී හිනිදුම්ගොඩ"], l1: "130 iS", l2: "ysksÿïf.dv" },
+    { key: "130_d", sort: "130_04", match: ["130 /ඩී ජම්බුකැටිය", "130/ඩී ජම්බුකැටිය"], l1: "130 ã", l2: "cïnqleáh" },
+    { key: "130_e", sort: "130_05", match: ["130/ ඊ අම්බලන්වත්ත", "130/ඊ අම්බලන්වත්ත"], l1: "130 B", l2: "wïn,kaj;a;" },
+    { key: "130_f", sort: "130_06", match: ["130 කැරැන්විල ජනපදය", "130/එෆ් කැරැන්විල ජනපදය"], l1: "130 t*a", l2: "le/kaú, ckmoh" },
+
+    { key: "133_main", sort: "133_00", match: ["133 මැටරඹ"], l1: "133", l2: "uegrU" },
+    { key: "133_a", sort: "133_01", match: ["133/ ඒ තල්පෙ උතුර", "133/ඒ තල්පෙ උතුර", "133/ඒ තල්පේ උතුර"], l1: "133 tA", l2: ";,afm W;=r" },
+    { key: "133_b", sort: "133_02", match: ["133/ බී යටගම", "133/බී යටගම"], l1: "133 î", l2: "hg.u" },
+    { key: "133_c", sort: "133_03", match: ["133/සී නාගහවත්ත"], l1: "133 iS", l2: "kd.yj;a;" },
+    { key: "133_d", sort: "133_04", match: ["133 /ඩී රත්කිඳගොඩ", "133/ඩී රත්කිඳගොඩ", "133/ඩී රත්කිදගොඩ"], l1: "133 ã", l2: "r;als|f.dv" },
+    { key: "133_e", sort: "133_05", match: ["133 /ඊ තල්පෙගොඩ", "133/ඊ තල්පෙගොඩ", "133/ඊ තල්පේගොඩ"], l1: "133 B", l2: ";,afmf.dv" },
+
+    { key: "134_main", sort: "134_00", match: ["134 කළහෙ", "134 කළහේ", "134 කලහෙ"], l1: "134", l2: "l<fya" },
+    { key: "134_a", sort: "134_01", match: ["134/ ඒ පනාගමුව", "134/ඒ පනාගමුව"], l1: "134 tA", l2: "mkd.uqj" },
+    { key: "134_b", sort: "134_02", match: ["134/ බී කදුරුදූව", "134/බී කදුරුදූව"], l1: "134 î", l2: "lÿre¥j" },
+    { key: "134_c", sort: "134_03", match: ["134/ සී අත්තරගොඩ", "134/සී අත්තරගොඩ"], l1: "134 iS", l2: "w;a;rf.dv" },
+    { key: "134_d", sort: "134_04", match: ["134/ ඩී බඹරගොඩ", "134/ඩී බඹරගොඩ"], l1: "134 ã", l2: "nUrf.dv" },
+    { key: "134_e", sort: "134_05", match: ["134/ඊ වංචාවල"], l1: "134 B", l2: "jxpdj," },
+
+    { key: "135_main", sort: "135_00", match: ["135 පැදින්නෝරුව"], l1: "135", l2: "meÈkafkdarej" },
+    { key: "135_a", sort: "135_01", match: ["135 මීගොඩ", "135/ඒ මීගොඩ"], l1: "135 tA", l2: "óf.dv" },
+    { key: "135_b", sort: "135_02", match: ["135 මැලෑගොඩ", "135/බී මැලෑගොඩ"], l1: "135 î", l2: "ue,Ef.dv" },
+    { key: "135_c", sort: "135_03", match: ["135 ගල්ගමුව", "135/සී ගල්ගමුව"], l1: "135 iS", l2: ".,a.uqj" },
+    { key: "135_d", sort: "135_04", match: ["135 දිවුලාන", "135/ඩී දිවුලාන"], l1: "135 ã", l2: "osjq,dk" },
+    { key: "135_e", sort: "135_05", match: ["135/ ඊ හඳුගොඩ", "135/ඊ හඳුගොඩ", "135/ඊ හදුගොඩ"], l1: "135 B", l2: "y÷f.dv" },
+
+    { key: "152_main", sort: "152_00", match: ["152 පිලාන"], l1: "152", l2: "ms,dk" },
+    { key: "152_a", sort: "152_01", match: ["152 ඒ අමුකොටුව", "152/ඒ අමුකොටුව"], l1: "152 tA", l2: "wuqfldgqj" },
+    { key: "152_b", sort: "152_02", match: ["152 /බී තලහිටියාව", "152/බී තලහිටියාව"], l1: "152 î", l2: ";,ysáhdj" },
+    { key: "152_c", sort: "152_03", match: ["152 /සී නිවිතිපිටිගොඩ", "152/සී නිවිතිපිටිගොඩ"], l1: "152 iS", l2: "ksú;smsáf.dv" },
+
+    { key: "155_main", sort: "155_00", match: ["155 හියාරේ උතුර"], l1: "155", l2: "yshdfra W;=r" },
+    { key: "155_a", sort: "155_01", match: ["155 /ඒ හියාරේ දකුණ", "155/ඒ හියාරේ දකුණ"], l1: "155 tA", l2: "yshdfra ol=K" },
+    { key: "155_b", sort: "155_02", match: ["155/ බී හල්ගස්මුල්ල", "155/බී හල්ගස්මුල්ල"], l1: "155 î", l2: "y,a.iauq,a," },
+    { key: "155_c", sort: "155_03", match: ["155/සී කැටැන්දොළ", "155/සී කැටැන්දොල"], l1: "155 iS", l2: "legekafod<" },
+    { key: "155_d", sort: "155_04", match: ["155 /ඩී හියාරේ නැගෙනහිර", "155/ඩී හියාරේ නැගෙනහිර"], l1: "155 ã", l2: "yshdfra kef.kysr" },
+    { key: "155_e", sort: "155_05", match: ["155/ ඊ හියාරේ ඉහළ", "155/ඊ හියාරේ ඉහළ", "155/ඊ හියාරේ ඉහල"], l1: "155 B", l2: "yshdfra by<" },
+    { key: "155_f", sort: "155_06", match: ["155/ඒෆ් කදුරුගස්හේන", "155/එෆ් කදුරුගස්හේන", "155/ඒෆ් කඳුරුගස්හේන"], l1: "155 t*a", l2: "lÿre.iafyak" },
+    { key: "155_g", sort: "155_07", match: ["155/ ජී වැලිහේන", "155/ජී වැලිහේන"], l1: "155 Ô", l2: "je,sfyak" },
+    { key: "155_h", sort: "155_08", match: ["155/ඒච් කඳහේන", "155/ඒච් කදහේන"], l1: "155 tAÉ", l2: "l|fyak" }
+  ];
+
+  const MONTH_NAMES_SI = {
+    "01": "ජනවාරි", "02": "පෙබරවාරි", "03": "මාර්තු", "04": "අප්‍රේල්",
+    "05": "මැයි", "06": "ජූනි", "07": "ජූලි", "08": "අගෝස්තු",
+    "09": "සැප්තැම්බර්", "10": "ඔක්තෝබර්", "11": "නොවැම්බර්", "12": "දෙසැම්බර්"
+  };
+
+  function normKey(str) {
+    return String(str || "")
+      .replace(/[\/\\\-–—.,()]/g, "")
+      .replace(/\s+/g, "")
+      .trim()
+      .toLowerCase();
+  }
+
+  const DIV_LOOKUP = new Map();
+  DIV_63_LIST.forEach((d) => {
+    d.match.forEach((m) => DIV_LOOKUP.set(normKey(m), d));
+  });
+
+  function resolveDivision4u(rawName) {
+    const clean = String(rawName || "").trim();
+    const nk = normKey(clean);
+    if (DIV_LOOKUP.has(nk)) return DIV_LOOKUP.get(nk);
+    // Fuzzy fallback by number + partial village name
+    const numMatch = clean.match(/\d{3}/);
+    const num = numMatch ? numMatch[0] : "";
+    for (const d of DIV_63_LIST) {
+      if (num && d.l1.startsWith(num)) {
+        for (const m of d.match) {
+          const words = m.replace(/\d{3}/g, "").replace(/[\/ඒබීසීඩීඊඑෆ්ජීඒච්]/g, "").trim().split(/\s+/).filter((w) => w.length >= 3);
+          if (words.length && words.every((w) => clean.includes(w))) return d;
+        }
+      }
+    }
+    return { key: nk || "other", sort: "999_" + clean, l1: num || "CDC", l2: clean.replace(/^\d+\s*[\/\-]?\s*/, "").slice(0, 22) };
+  }
+
+  function escapeXml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&apos;");
+  }
+
+  function stripEmojis(str) {
+    return String(str || "")
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function cleanProgramTitleAndNews(act) {
+    const gn = String(act.gnNameSi || act.gnDivision || "").trim();
+    let rawTitle = String(act.actionsSi || act.titleSi || act.title || "").trim();
+    if (gn && rawTitle.startsWith(gn)) {
+      rawTitle = rawTitle.slice(gn.length).replace(/^\s*[—–\-:]+\s*/, "");
+    }
+    rawTitle = rawTitle.replace(/^\[[^\]]+\]\s*/, "");
+    rawTitle = stripEmojis(rawTitle).replace(/^[\s.,\-–—:]+/, "").trim();
+
+    let rawDesc = String(act.actionsSi || "").trim();
+    if (!rawDesc || rawDesc.length < 10) {
+      rawDesc = String(act.descriptionSi || act.description || rawTitle).trim();
+    }
+    rawDesc = stripEmojis(rawDesc).replace(/^\[[^\]]+\]\s*/, "").trim();
+
+    // Concise 1-line subheading (~42 chars max so it fits Parallelogram 10 cleanly in 20pt)
+    let sub = rawTitle.split(/[.!?\n]/)[0].trim();
+    if (sub.length > 44) {
+      const cut = sub.slice(0, 44);
+      const sp = cut.lastIndexOf(" ");
+      sub = (sp > 20 ? cut.slice(0, sp) : cut).replace(/[,;:\-–]+$/, "").trim();
+    }
+    if (!sub) sub = act.categoryNameSi || "ප්‍රජා සංවර්ධන වැඩසටහන";
+
+    // Concise News Line (single crisp sentence, ~125 chars max)
+    let news = rawDesc.replace(/\s*\n+\s*/g, " ").trim();
+    if (news.length > 135) {
+      const firstSent = news.split(/(?<=[.])\s+/)[0];
+      if (firstSent && firstSent.length >= 25 && firstSent.length <= 145) {
+        news = firstSent;
+      } else {
+        const cut = news.slice(0, 130);
+        const sp = cut.lastIndexOf(" ");
+        news = (sp > 60 ? cut.slice(0, sp) : cut).replace(/[,;:\-–]+$/, "").trim();
+      }
+    }
+    if (news && !/[.!?]$/.test(news)) news += ".";
+    if (!news) news = sub + ".";
+
+    return { subheading: sub, newsline: news };
+  }
+
+  function formatMonthSi(ym) {
+    const [y, m] = String(ym || "").split("-");
+    if (!y || !m) return ym;
+    return `${y} ${MONTH_NAMES_SI[m] || m}`;
+  }
+
+  function getActivities() {
+    const appData = window.pssApp && window.pssApp.data && Array.isArray(window.pssApp.data.activities) ? window.pssApp.data.activities : null;
+    const globalData = window.PSS_DATA && Array.isArray(window.PSS_DATA.activities) ? window.PSS_DATA.activities : null;
+    return appData || globalData || [];
+  }
+
+  // State for the new tab
+  const state = {
+    mode: "month", // "month" | "range"
+    selectedMonths: new Set(),
+    startDate: "",
+    endDate: "",
+    selectedDivision: "__ALL__",
+    searchText: "",
+    includeDivTitles: true,
+    slideDurationSec: 8,
+    sortBy: "division", // "division" | "date"
+    maxPhotosPerSlide: 5,
+    fileName: "",
+    excludedIds: new Set(),
+    edits: {}, // { [actId]: { subheading, newsline } }
+    templateBuffer: null,
+    isGenerating: false,
+    cancelRequested: false
+  };
+
+  function loadJSZip() {
+    if (typeof window.JSZip === "function") return Promise.resolve(window.JSZip);
+    return new Promise((resolve, reject) => {
+      let idx = 0;
+      function tryNext() {
+        if (idx >= JSZIP_CDNS.length) {
+          reject(new Error("JSZip library load failed"));
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = JSZIP_CDNS[idx++];
+        s.async = true;
+        s.onload = () => (typeof window.JSZip === "function" ? resolve(window.JSZip) : tryNext());
+        s.onerror = () => tryNext();
+        document.head.appendChild(s);
+      }
+      tryNext();
+    });
+  }
+
+  async function loadTemplateBuffer() {
+    if (state.templateBuffer) return state.templateBuffer;
+    const resp = await fetch(TEMPLATE_URL + "?v=2");
+    if (!resp.ok) throw new Error(`Template load failed (${resp.status})`);
+    state.templateBuffer = await resp.arrayBuffer();
+    return state.templateBuffer;
+  }
+
+  function extractDriveId(photo) {
+    if (!photo) return null;
+    if (typeof photo === "object" && photo.driveFileId) return photo.driveFileId;
+    const u = typeof photo === "string" ? photo : (photo.driveUrl || photo.url || photo.fullUrl || photo.thumbnailUrl || "");
+    const m = u.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || u.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
+    return m ? m[1] : null;
+  }
+
+  async function fetchPhotoBlob(photo) {
+    const fileId = extractDriveId(photo);
+    const urls = [];
+    if (fileId) {
+      urls.push(`https://lh3.googleusercontent.com/d/${fileId}=w1200`);
+      urls.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`);
+    }
+    const rawUrl = typeof photo === "string" ? photo : (photo.url || photo.thumbnailUrl || photo.fullUrl || "");
+    if (rawUrl && !urls.includes(rawUrl)) urls.push(rawUrl);
+
+    for (const url of urls) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 9000);
+        const resp = await fetch(url, { mode: "cors", referrerPolicy: "no-referrer", signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!resp.ok) continue;
+        const ct = (resp.headers.get("content-type") || "").toLowerCase();
+        if (!ct.startsWith("image/")) continue;
+        const blob = await resp.blob();
+        if (blob.size > 1000) return blob;
+      } catch (_) {
+        // try next fallback URL
+      }
+    }
+    return null;
+  }
+
+  // Decodes photo upright (EXIF auto-orientation via createImageBitmap) and center-crops to exact slot aspect ratio
+  async function cropBlobToSlotJpeg(blob, slotWpt, slotHpt) {
+    let bmp = null;
+    try {
+      bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
+    } catch (_) {
+      bmp = await createImageBitmap(blob);
+    }
+    try {
+      const natW = bmp.width;
+      const natH = bmp.height;
+      const targetRatio = slotWpt / slotHpt;
+      const origRatio = natW / natH;
+
+      let sx = 0, sy = 0, sw = natW, sh = natH;
+      if (origRatio > targetRatio) {
+        sw = Math.round(natH * targetRatio);
+        sx = Math.round((natW - sw) / 2);
+      } else if (origRatio < targetRatio) {
+        sh = Math.round(natW / targetRatio);
+        // Slight top-bias (0.32) keeps people's heads/faces nicely framed
+        sy = Math.round((natH - sh) * 0.32);
+      }
+
+      // Render crisp slot image (~1.85px per pt -> ~1700px wide across TV frame)
+      const outW = Math.max(240, Math.min(1600, Math.round(slotWpt * 1.85)));
+      const outH = Math.max(200, Math.min(1000, Math.round(slotHpt * 1.85)));
+
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.fillStyle = "#0F172A";
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, outW, outH);
+
+      const outBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      const arrayBuf = await outBlob.arrayBuffer();
+      return { bytes: new Uint8Array(arrayBuf), natRatio: origRatio };
+    } finally {
+      if (bmp && typeof bmp.close === "function") bmp.close();
+    }
+  }
+
+  function buildPicXml(picId, rId, xEmu, yEmu, cxEmu, cyEmu, idx) {
+    return (
+      `<p:pic>` +
+      `<p:nvPicPr>` +
+      `<p:cNvPr id="${picId}" name="CDCCollagePic_${idx}"/>` +
+      `<p:cNvPicPr><a:picLocks noChangeAspect="0"/></p:cNvPicPr>` +
+      `<p:nvPr/>` +
+      `</p:nvPicPr>` +
+      `<p:blipFill>` +
+      `<a:blip r:embed="${rId}"/>` +
+      `<a:stretch><a:fillRect/></a:stretch>` +
+      `</p:blipFill>` +
+      `<p:spPr>` +
+      `<a:xfrm><a:off x="${xEmu}" y="${yEmu}"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>` +
+      `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
+      `<a:ln w="${BORDER_EMU}"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln>` +
+      `</p:spPr>` +
+      `</p:pic>`
+    );
+  }
+
+  function getFilteredActivities(includeExcluded = false) {
+    const all = getActivities();
+    const search = state.searchText.trim().toLowerCase();
+
+    const filtered = all.filter((act) => {
+      const d = String(act.date || act.activityDate || "").trim();
+      const ym = d.length >= 7 ? d.slice(0, 7) : String(act.month || act.yearMonth || "");
+      if (state.mode === "month") {
+        if (state.selectedMonths.size > 0 && !state.selectedMonths.has(ym)) return false;
+      } else {
+        if (state.startDate && d && d < state.startDate) return false;
+        if (state.endDate && d && d > state.endDate) return false;
+        if ((state.startDate || state.endDate) && !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+      }
+      const gn = String(act.gnNameSi || act.gnDivision || "").trim();
+      if (state.selectedDivision !== "__ALL__" && gn !== state.selectedDivision) return false;
+      if (search) {
+        const hay = `${gn} ${d} ${act.titleSi || ""} ${act.actionsSi || ""} ${act.categoryNameSi || ""}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      if (!includeExcluded && state.excludedIds.has(act.id)) return false;
+      return true;
+    });
+
+    // Sort cleanly
+    filtered.sort((a, b) => {
+      if (state.sortBy === "date") {
+        const dc = String(a.date || "").localeCompare(String(b.date || ""));
+        if (dc !== 0) return dc;
+      }
+      const da = resolveDivision4u(a.gnNameSi || a.gnDivision);
+      const db = resolveDivision4u(b.gnNameSi || b.gnDivision);
+      const sc = da.sort.localeCompare(db.sort);
+      if (sc !== 0) return sc;
+      return String(a.date || "").localeCompare(String(b.date || ""));
+    });
+
+    return filtered;
+  }
+
+  function computeSuggestedFileName() {
+    if (state.mode === "month") {
+      const ms = Array.from(state.selectedMonths).sort();
+      if (ms.length === 1) return `CDC_Presentation_${ms[0]}.pptx`;
+      if (ms.length > 1) return `CDC_Presentation_${ms[0]}_to_${ms[ms.length - 1]}.pptx`;
+      return "CDC_Presentation_All.pptx";
+    }
+    const s = state.startDate || "start";
+    const e = state.endDate || "end";
+    return `CDC_Presentation_${s}_to_${e}.pptx`;
+  }
+
+  function injectStyles() {
+    if (document.getElementById("cdc-pptx-tab-style")) return;
+    const style = document.createElement("style");
+    style.id = "cdc-pptx-tab-style";
+    style.textContent = `
+      #view-cdc-pptx .cdc-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+      #view-cdc-pptx .cdc-card { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 16px; padding: 1.15rem 1.25rem; backdrop-filter: blur(14px); }
+      #view-cdc-pptx .cdc-card-title { font-size: 0.95rem; font-weight: 700; color: #f8fafc; margin: 0 0 0.8rem 0; display: flex; align-items: center; gap: 0.5rem; }
+      #view-cdc-pptx .cdc-mode-pills { display: flex; gap: 0.5rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
+      #view-cdc-pptx .cdc-mode-btn { padding: 0.45rem 0.9rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.7); color: #cbd5e1; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+      #view-cdc-pptx .cdc-mode-btn.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border-color: rgba(56, 189, 248, 0.6); box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3); }
+      #view-cdc-pptx .cdc-month-grid { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+      #view-cdc-pptx .cdc-month-pill { padding: 0.38rem 0.72rem; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(30, 41, 59, 0.65); color: #cbd5e1; font-size: 0.79rem; font-weight: 600; cursor: pointer; transition: all 0.18s; display: inline-flex; align-items: center; gap: 0.35rem; }
+      #view-cdc-pptx .cdc-month-pill:hover { border-color: rgba(56, 189, 248, 0.55); color: #fff; }
+      #view-cdc-pptx .cdc-month-pill.selected { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border-color: rgba(52, 211, 153, 0.7); }
+      #view-cdc-pptx .cdc-month-pill .cnt { background: rgba(0,0,0,0.28); padding: 0.08rem 0.4rem; border-radius: 999px; font-size: 0.72rem; }
+      #view-cdc-pptx .cdc-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
+      #view-cdc-pptx label.cdc-lbl { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.3rem; font-weight: 600; }
+      #view-cdc-pptx input.cdc-input, #view-cdc-pptx select.cdc-select { width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.28); color: #f8fafc; border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.85rem; outline: none; box-sizing: border-box; }
+      #view-cdc-pptx input.cdc-input:focus, #view-cdc-pptx select.cdc-select:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
+      #view-cdc-pptx .cdc-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
+      #view-cdc-pptx .cdc-kpi { background: linear-gradient(145deg, rgba(30, 41, 59, 0.82), rgba(15, 23, 42, 0.92)); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 14px; padding: 0.9rem 1rem; }
+      #view-cdc-pptx .cdc-kpi-val { font-size: 1.65rem; font-weight: 800; color: #f8fafc; line-height: 1.15; }
+      #view-cdc-pptx .cdc-kpi-lbl { font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem; }
+      #view-cdc-pptx .cdc-action-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1rem; padding: 1rem 1.2rem; border-radius: 16px; background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.14)); border: 1px solid rgba(56, 189, 248, 0.32); }
+      #view-cdc-pptx .cdc-gen-btn { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border: none; border-radius: 12px; padding: 0.78rem 1.45rem; font-size: 0.95rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.55rem; box-shadow: 0 8px 22px rgba(234, 88, 12, 0.35); transition: transform 0.15s, opacity 0.15s; }
+      #view-cdc-pptx .cdc-gen-btn:hover:not(:disabled) { transform: translateY(-1px); }
+      #view-cdc-pptx .cdc-gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      #view-cdc-pptx .cdc-sec-btn { background: rgba(30, 41, 59, 0.8); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px; padding: 0.45rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+      #view-cdc-pptx .cdc-sec-btn:hover { border-color: #38bdf8; color: #fff; }
+      #view-cdc-pptx .cdc-table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.16); }
+      #view-cdc-pptx table.cdc-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; color: #e2e8f0; }
+      #view-cdc-pptx table.cdc-tbl thead th { position: sticky; top: 0; background: #0f172a; color: #94a3b8; font-weight: 700; text-align: left; padding: 0.65rem 0.65rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2); z-index: 2; white-space: nowrap; }
+      #view-cdc-pptx table.cdc-tbl tbody td { padding: 0.55rem 0.65rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1); vertical-align: top; }
+      #view-cdc-pptx table.cdc-tbl tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+      #view-cdc-pptx table.cdc-tbl tbody tr.excluded { opacity: 0.42; }
+      #view-cdc-pptx .cdc-inline-edit { width: 100%; min-width: 170px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(148, 163, 184, 0.22); color: #f8fafc; border-radius: 8px; padding: 0.35rem 0.5rem; font-size: 0.8rem; font-family: inherit; box-sizing: border-box; }
+      #view-cdc-pptx .cdc-inline-edit:focus { border-color: #38bdf8; outline: none; background: rgba(15, 23, 42, 0.98); }
+      #view-cdc-pptx .cdc-photo-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); white-space: nowrap; }
+      #view-cdc-pptx .cdc-photo-badge.zero { background: rgba(248, 113, 113, 0.15); color: #f87171; border-color: rgba(248, 113, 113, 0.3); }
+      #view-cdc-pptx .cdc-check-wrap { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; color: #e2e8f0; cursor: pointer; user-select: none; }
+      #view-cdc-pptx .cdc-spec-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.5rem; }
+      #view-cdc-pptx .cdc-spec-tag { font-size: 0.74rem; padding: 0.22rem 0.6rem; border-radius: 999px; background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); }
+      #cdcPptxProgressModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(8px); z-index: 99999; display: none; align-items: center; justify-content: center; padding: 1rem; }
+      #cdcPptxProgressModal.open { display: flex; }
+      #cdcPptxProgressModal .cdc-modal-box { width: 100%; max-width: 480px; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; padding: 1.5rem; color: #f8fafc; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+      #cdcPptxProgressModal .cdc-bar-track { width: 100%; height: 12px; background: rgba(148, 163, 184, 0.18); border-radius: 999px; overflow: hidden; margin: 1rem 0 0.6rem 0; }
+      #cdcPptxProgressModal .cdc-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #10b981, #f59e0b); border-radius: 999px; transition: width 0.22s ease; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function injectProgressModal() {
+    if (document.getElementById("cdcPptxProgressModal")) return;
+    const modal = document.createElement("div");
+    modal.id = "cdcPptxProgressModal";
+    modal.innerHTML = `
+      <div class="cdc-modal-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+          <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
+            <i class="bi bi-easel2-fill" style="color:#f59e0b;"></i>
+            <span>CDC PowerPoint සකසමින් පවතී...</span>
+          </h3>
+          <span id="cdcPptxPct" style="font-weight:800;font-size:1.05rem;color:#38bdf8;">0%</span>
+        </div>
+        <div class="cdc-bar-track"><div class="cdc-bar-fill" id="cdcPptxBarFill"></div></div>
+        <div id="cdcPptxStage" style="font-size:0.84rem;color:#cbd5e1;min-height:1.3rem;">සූදානම් වෙමින්...</div>
+        <div id="cdcPptxDetail" style="font-size:0.76rem;color:#94a3b8;margin-top:0.35rem;min-height:1.1rem;"></div>
+        <div style="margin-top:1.1rem;display:flex;justify-content:flex-end;">
+          <button type="button" id="cdcPptxCancelBtn" style="background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:0.42rem 0.9rem;font-size:0.8rem;font-weight:600;cursor:pointer;">අවලංගු කරන්න</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    modal.querySelector("#cdcPptxCancelBtn").addEventListener("click", () => {
+      state.cancelRequested = true;
+      modal.querySelector("#cdcPptxStage").textContent = "අවලංගු කරමින් පවතී...";
+    });
+  }
+
+  function setProgress(pct, stage, detail) {
+    const m = document.getElementById("cdcPptxProgressModal");
+    if (!m) return;
+    m.querySelector("#cdcPptxPct").textContent = `${Math.round(pct)}%`;
+    m.querySelector("#cdcPptxBarFill").style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    if (stage !== undefined) m.querySelector("#cdcPptxStage").textContent = stage;
+    if (detail !== undefined) m.querySelector("#cdcPptxDetail").textContent = detail;
+  }
+
+  function renderViewShell() {
+    const reportsView = document.getElementById("view-reports") || document.querySelector(".tab-view");
+    if (!reportsView || !reportsView.parentElement) return false;
+    if (document.getElementById(`view-${TAB_ID}`)) return true;
+
+    const section = document.createElement("section");
+    section.className = "tab-view";
+    section.id = `view-${TAB_ID}`;
+    section.innerHTML = `
+      <div class="tab-header-box">
+        <div class="tab-title-wrap">
+          <span class="tab-kicker"><i class="bi bi-easel2-fill"></i> අක්මීමන CDC සම්මත ප්‍රවෘත්ති ආකෘතිය (TV Frame &amp; News Ticker)</span>
+          <h1 class="tab-main-title">CDC ප්‍රවෘත්ති PowerPoint (.PPTX) සකසනය</h1>
+          <p class="tab-subtitle">ඔබට අවශ්‍ය මාසය, දින පරාසය හෝ වසම් පමණක් තෝරා, සම්මත CDC PowerPoint ආකෘතියටම ස්වයංක්‍රීයව ඉදිරිපත් කිරීමක් නිර්මාණය කර බාගත කරගන්න.</p>
+          <div class="cdc-spec-tags">
+            <span class="cdc-spec-tag"><i class="bi bi-tv"></i> TV Frame + Auto-Cropped Collage</span>
+            <span class="cdc-spec-tag"><i class="bi bi-award"></i> 4u-Ananda 20pt වසම් Badge (වසම් 63ම)</span>
+            <span class="cdc-spec-tag"><i class="bi bi-calendar-event"></i> 4u-Emanee 18pt දින පෙට්ටිය</span>
+            <span class="cdc-spec-tag"><i class="bi bi-broadcast"></i> News Line 18pt + Crawl Animation</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cdc-grid-2">
+        <div class="cdc-card">
+          <h3 class="cdc-card-title"><i class="bi bi-calendar-range" style="color:#38bdf8;"></i> 1. කාල සීමාව තෝරන්න</h3>
+          <div class="cdc-mode-pills">
+            <button type="button" class="cdc-mode-btn active" id="cdcModeMonthBtn"><i class="bi bi-calendar-month"></i> මාසය අනුව</button>
+            <button type="button" class="cdc-mode-btn" id="cdcModeRangeBtn"><i class="bi bi-calendar3"></i> නිශ්චිත දින පරාසය</button>
+          </div>
+          <div id="cdcMonthPickerWrap">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+              <span style="font-size:0.78rem;color:#94a3b8;">මාස එකක් හෝ කිහිපයක් click කර තෝරන්න:</span>
+              <div style="display:flex;gap:0.4rem;">
+                <button type="button" class="cdc-sec-btn" id="cdcSelectLatestMonthBtn">අලුත්ම මාසය</button>
+                <button type="button" class="cdc-sec-btn" id="cdcSelectAllMonthsBtn">සියල්ල</button>
+              </div>
+            </div>
+            <div class="cdc-month-grid" id="cdcMonthGrid"></div>
+          </div>
+          <div id="cdcRangePickerWrap" style="display:none;">
+            <div class="cdc-field-row">
+              <div>
+                <label class="cdc-lbl" for="cdcStartDate">ආරම්භක දිනය (From)</label>
+                <input type="date" id="cdcStartDate" class="cdc-input">
+              </div>
+              <div>
+                <label class="cdc-lbl" for="cdcEndDate">අවසාන දිනය (To)</label>
+                <input type="date" id="cdcEndDate" class="cdc-input">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cdc-card">
+          <h3 class="cdc-card-title"><i class="bi bi-sliders" style="color:#10b981;"></i> 2. වසම් සහ Slide සැකසුම්</h3>
+          <div class="cdc-field-row">
+            <div>
+              <label class="cdc-lbl" for="cdcDivisionSelect">ග්‍රාම නිලධාරී වසම</label>
+              <select id="cdcDivisionSelect" class="cdc-select"></select>
+            </div>
+            <div>
+              <label class="cdc-lbl" for="cdcSortSelect">අනුපිළිවෙළ (Order)</label>
+              <select id="cdcSortSelect" class="cdc-select">
+                <option value="division">වසම් අංක පිළිවෙළට (109 → 155)</option>
+                <option value="date">දින පිළිවෙළට (Date)</option>
+              </select>
+            </div>
+          </div>
+          <div class="cdc-field-row">
+            <div>
+              <label class="cdc-lbl" for="cdcDurationInput">Slide ධාවන කාලය / Crawl (තත්පර)</label>
+              <input type="number" id="cdcDurationInput" class="cdc-input" min="3" max="25" step="0.5" value="8">
+            </div>
+            <div>
+              <label class="cdc-lbl" for="cdcFileNameInput">ගොනුවේ නම (.pptx)</label>
+              <input type="text" id="cdcFileNameInput" class="cdc-input" placeholder="CDC_Presentation.pptx">
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-top:0.35rem;">
+            <label class="cdc-check-wrap">
+              <input type="checkbox" id="cdcIncludeDivTitles" checked>
+              <span>වසම් නාම Title Slides එක් කරන්න (තත්පර 2)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="cdc-kpi-row">
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiDivs">0</div><div class="cdc-kpi-lbl">තෝරාගත් වසම් ගණන</div></div>
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiProgs">0</div><div class="cdc-kpi-lbl">තෝරාගත් වැඩසටහන්</div></div>
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiPhotos">0</div><div class="cdc-kpi-lbl">සත්‍ය ඡායාරූප ගණන</div></div>
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiSlides" style="color:#38bdf8;">0</div><div class="cdc-kpi-lbl">සෑදෙන මුළු Slides</div></div>
+      </div>
+
+      <div class="cdc-action-bar">
+        <div>
+          <div style="font-weight:700;color:#f8fafc;font-size:0.92rem;" id="cdcSummaryLine">වැඩසටහන් තෝරා Generate click කරන්න</div>
+          <div style="font-size:0.78rem;color:#94a3b8;margin-top:0.15rem;">පහත වගුවෙන් අවශ්‍ය නම් ඕනෑම වැඩසටහනක Subheading / News Line වෙනස් කර හෝ ඉවත් කර Generate කළ හැක.</div>
+        </div>
+        <button type="button" class="cdc-gen-btn" id="cdcGeneratePptxBtn">
+          <i class="bi bi-file-earmark-slides-fill"></i>
+          <span>CDC Format PPTX සාදා බාගත කරන්න</span>
+        </button>
+      </div>
+
+      <div class="cdc-card">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.8rem;">
+          <h3 class="cdc-card-title" style="margin:0;"><i class="bi bi-list-check" style="color:#f59e0b;"></i> 3. ඇතුළත් වන වැඩසටහන් පෙරදසුන (Preview &amp; Quick Edit)</h3>
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <input type="text" id="cdcSearchInput" class="cdc-input" style="width:220px;padding:0.38rem 0.65rem;font-size:0.8rem;" placeholder="වසම හෝ වැඩසටහන සොයන්න...">
+            <button type="button" class="cdc-sec-btn" id="cdcCheckAllBtn">සියල්ල තෝරන්න</button>
+            <button type="button" class="cdc-sec-btn" id="cdcUncheckAllBtn">සියල්ල ඉවත් කරන්න</button>
+          </div>
+        </div>
+        <div class="cdc-table-wrap">
+          <table class="cdc-tbl">
+            <thead>
+              <tr>
+                <th style="width:36px;">✓</th>
+                <th style="width:170px;">වසම</th>
+                <th style="width:96px;">දිනය</th>
+                <th style="width:74px;">ඡායාරූප</th>
+                <th style="min-width:200px;">Subheading (20pt)</th>
+                <th style="min-width:260px;">පහළ News Line (18pt)</th>
+              </tr>
+            </thead>
+            <tbody id="cdcPreviewTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    // Insert right after the last .tab-view so footer stays at bottom
+    const allViews = document.querySelectorAll(".tab-view");
+    const lastView = allViews[allViews.length - 1];
+    lastView.insertAdjacentElement("afterend", section);
+
+    bindViewEvents(section);
+    return true;
+  }
+
+  function injectSidebarButton() {
+    if (document.querySelector(`.nav-tab-btn[data-tab="${TAB_ID}"]`)) return true;
+    const reportsBtn = document.querySelector('.nav-tab-btn[data-tab="reports"]');
+    const nav = reportsBtn ? reportsBtn.parentElement : document.querySelector(".sidebar-nav");
+    if (!nav) return false;
+
+    const btn = document.createElement("button");
+    btn.className = "nav-tab-btn";
+    btn.setAttribute("data-tab", TAB_ID);
+    btn.id = "navBtnCdcPptx";
+    btn.innerHTML = `
+      <span class="nav-icon-badge" style="background:linear-gradient(135deg,rgba(245,158,11,0.28),rgba(234,88,12,0.22));color:#fbbf24;"><i class="bi bi-easel2-fill"></i></span>
+      <span>CDC ප්‍රවෘත්ති PPTX</span>
+    `;
+    nav.appendChild(btn);
+
+    btn.addEventListener("click", () => {
+      openCdcTab();
+    });
+    return true;
+  }
+
+  function openCdcTab() {
+    if (window.pssApp && window.pssApp.tabTitles) {
+      window.pssApp.tabTitles[TAB_ID] = TAB_TITLE;
+      if (typeof window.pssApp.switchTab === "function") {
+        window.pssApp.switchTab(TAB_ID);
+      }
+    } else {
+      document.querySelectorAll(".nav-tab-btn").forEach((b) => b.classList.toggle("active", b.getAttribute("data-tab") === TAB_ID));
+      document.querySelectorAll(".tab-view").forEach((v) => v.classList.toggle("active", v.id === `view-${TAB_ID}`));
+      const t = document.getElementById("currentViewTitle");
+      if (t) t.textContent = TAB_TITLE;
+    }
+    // Close mobile sidebar if open
+    const sidebar = document.getElementById("sidebar");
+    if (sidebar && sidebar.classList.contains("open")) sidebar.classList.remove("open");
+    refreshTabUI();
+  }
+
+  function populateMonthPillsAndDivisions() {
+    const acts = getActivities();
+    const monthCounts = {};
+    const divCounts = {};
+    let minDate = "", maxDate = "";
+
+    acts.forEach((a) => {
+      const d = String(a.date || a.activityDate || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        if (!minDate || d < minDate) minDate = d;
+        if (!maxDate || d > maxDate) maxDate = d;
+        const ym = d.slice(0, 7);
+        monthCounts[ym] = (monthCounts[ym] || 0) + 1;
+      }
+      const gn = String(a.gnNameSi || a.gnDivision || "").trim();
+      if (gn) divCounts[gn] = (divCounts[gn] || 0) + 1;
+    });
+
+    const sortedMonths = Object.keys(monthCounts).sort().reverse();
+    if (state.selectedMonths.size === 0 && sortedMonths.length > 0) {
+      state.selectedMonths.add(sortedMonths[0]); // Default to latest month
+    }
+    if (!state.startDate && maxDate) {
+      state.startDate = maxDate.slice(0, 7) + "-01";
+      state.endDate = maxDate;
+    }
+
+    const startInp = document.getElementById("cdcStartDate");
+    const endInp = document.getElementById("cdcEndDate");
+    if (startInp && !startInp.value && state.startDate) startInp.value = state.startDate;
+    if (endInp && !endInp.value && state.endDate) endInp.value = state.endDate;
+
+    const monthGrid = document.getElementById("cdcMonthGrid");
+    if (monthGrid) {
+      monthGrid.innerHTML = sortedMonths
+        .map((ym) => {
+          const sel = state.selectedMonths.has(ym) ? " selected" : "";
+          return `<button type="button" class="cdc-month-pill${sel}" data-ym="${ym}"><span>${formatMonthSi(ym)}</span><span class="cnt">${monthCounts[ym]}</span></button>`;
+        })
+        .join("");
+
+      monthGrid.querySelectorAll(".cdc-month-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const ym = pill.getAttribute("data-ym");
+          if (state.selectedMonths.has(ym)) {
+            if (state.selectedMonths.size > 1) state.selectedMonths.delete(ym);
+          } else {
+            state.selectedMonths.add(ym);
+          }
+          state.fileName = "";
+          refreshTabUI();
+        });
+      });
+    }
+
+    const divSel = document.getElementById("cdcDivisionSelect");
+    if (divSel) {
+      const sortedDivs = Object.keys(divCounts).sort((a, b) => resolveDivision4u(a).sort.localeCompare(resolveDivision4u(b).sort));
+      const cur = state.selectedDivision;
+      divSel.innerHTML =
+        `<option value="__ALL__">සියලුම වසම් (${sortedDivs.length})</option>` +
+        sortedDivs.map((gn) => `<option value="${escapeXml(gn)}">${escapeXml(gn)} (${divCounts[gn]})</option>`).join("");
+      divSel.value = sortedDivs.includes(cur) ? cur : "__ALL__";
+    }
+  }
+
+  function refreshTabUI() {
+    populateMonthPillsAndDivisions();
+    const allMatched = getFilteredActivities(true);
+    const activeMatched = allMatched.filter((a) => !state.excludedIds.has(a.id));
+
+    const divSet = new Set();
+    let totalPhotos = 0;
+    activeMatched.forEach((a) => {
+      divSet.add(String(a.gnNameSi || a.gnDivision || "").trim());
+      const pArr = Array.isArray(a.photos) ? a.photos : [];
+      totalPhotos += Math.min(state.maxPhotosPerSlide, pArr.length);
+    });
+
+    const totalSlides = activeMatched.length + (state.includeDivTitles ? divSet.size : 0);
+
+    const setTxt = (id, v) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(v);
+    };
+    setTxt("cdcKpiDivs", divSet.size);
+    setTxt("cdcKpiProgs", activeMatched.length);
+    setTxt("cdcKpiPhotos", totalPhotos);
+    setTxt("cdcKpiSlides", totalSlides);
+
+    const fnInput = document.getElementById("cdcFileNameInput");
+    if (fnInput && !state.fileName) {
+      fnInput.value = computeSuggestedFileName();
+    }
+
+    const summaryEl = document.getElementById("cdcSummaryLine");
+    if (summaryEl) {
+      if (activeMatched.length === 0) {
+        summaryEl.textContent = "තෝරාගත් කාල සීමාවට වැඩසටහන් හමු නොවීය — වෙනත් කාල සීමාවක් තෝරන්න.";
+      } else {
+        summaryEl.textContent = `වසම් ${divSet.size} ක වැඩසටහන් ${activeMatched.length} ක් (සමස්ත Slides ${totalSlides} ක්) සෑදීමට සූදානම්.`;
+      }
+    }
+
+    const genBtn = document.getElementById("cdcGeneratePptxBtn");
+    if (genBtn) genBtn.disabled = activeMatched.length === 0 || state.isGenerating;
+
+    const tbody = document.getElementById("cdcPreviewTbody");
+    if (!tbody) return;
+
+    if (allMatched.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:#94a3b8;">තෝරාගත් කාල සීමාවට වැඩසටහන් කිසිවක් නොමැත.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = allMatched
+      .map((act) => {
+        const isExcl = state.excludedIds.has(act.id);
+        const defaults = cleanProgramTitleAndNews(act);
+        const edit = state.edits[act.id] || defaults;
+        const pCount = Array.isArray(act.photos) ? act.photos.length : 0;
+        const gn = String(act.gnNameSi || act.gnDivision || "");
+        const dStr = String(act.date || act.activityDate || "");
+        return `
+          <tr class="${isExcl ? "excluded" : ""}" data-act-id="${escapeXml(act.id)}">
+            <td><input type="checkbox" class="cdc-row-chk" data-id="${escapeXml(act.id)}" ${isExcl ? "" : "checked"}></td>
+            <td><div style="font-weight:700;color:#f8fafc;">${escapeXml(gn)}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
+            <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeXml(dStr)}</td>
+            <td><span class="cdc-photo-badge ${pCount === 0 ? "zero" : ""}"><i class="bi bi-images"></i> ${pCount}</span></td>
+            <td><input type="text" class="cdc-inline-edit cdc-edit-sub" data-id="${escapeXml(act.id)}" value="${escapeXml(edit.subheading)}"></td>
+            <td><input type="text" class="cdc-inline-edit cdc-edit-news" data-id="${escapeXml(act.id)}" value="${escapeXml(edit.newsline)}"></td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    tbody.querySelectorAll(".cdc-row-chk").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        const id = chk.getAttribute("data-id");
+        if (chk.checked) state.excludedIds.delete(id);
+        else state.excludedIds.add(id);
+        refreshTabUI();
+      });
+    });
+
+    tbody.querySelectorAll(".cdc-edit-sub").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const id = inp.getAttribute("data-id");
+        const act = allMatched.find((a) => a.id === id);
+        if (!state.edits[id]) state.edits[id] = cleanProgramTitleAndNews(act || {});
+        state.edits[id].subheading = inp.value;
+      });
+    });
+
+    tbody.querySelectorAll(".cdc-edit-news").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const id = inp.getAttribute("data-id");
+        const act = allMatched.find((a) => a.id === id);
+        if (!state.edits[id]) state.edits[id] = cleanProgramTitleAndNews(act || {});
+        state.edits[id].newsline = inp.value;
+      });
+    });
+  }
+
+  function bindViewEvents(sec) {
+    const modeMonth = sec.querySelector("#cdcModeMonthBtn");
+    const modeRange = sec.querySelector("#cdcModeRangeBtn");
+    const mWrap = sec.querySelector("#cdcMonthPickerWrap");
+    const rWrap = sec.querySelector("#cdcRangePickerWrap");
+
+    modeMonth.addEventListener("click", () => {
+      state.mode = "month";
+      state.fileName = "";
+      modeMonth.classList.add("active");
+      modeRange.classList.remove("active");
+      mWrap.style.display = "";
+      rWrap.style.display = "none";
+      refreshTabUI();
+    });
+
+    modeRange.addEventListener("click", () => {
+      state.mode = "range";
+      state.fileName = "";
+      modeRange.classList.add("active");
+      modeMonth.classList.remove("active");
+      mWrap.style.display = "none";
+      rWrap.style.display = "";
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcSelectLatestMonthBtn").addEventListener("click", () => {
+      const pills = Array.from(sec.querySelectorAll(".cdc-month-pill"));
+      state.selectedMonths.clear();
+      if (pills.length > 0) state.selectedMonths.add(pills[0].getAttribute("data-ym"));
+      state.fileName = "";
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcSelectAllMonthsBtn").addEventListener("click", () => {
+      state.selectedMonths.clear();
+      sec.querySelectorAll(".cdc-month-pill").forEach((p) => state.selectedMonths.add(p.getAttribute("data-ym")));
+      state.fileName = "";
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcStartDate").addEventListener("change", (e) => {
+      state.startDate = e.target.value;
+      state.fileName = "";
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcEndDate").addEventListener("change", (e) => {
+      state.endDate = e.target.value;
+      state.fileName = "";
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcDivisionSelect").addEventListener("change", (e) => {
+      state.selectedDivision = e.target.value;
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcSortSelect").addEventListener("change", (e) => {
+      state.sortBy = e.target.value;
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcDurationInput").addEventListener("change", (e) => {
+      const v = parseFloat(e.target.value);
+      state.slideDurationSec = Number.isFinite(v) && v >= 3 && v <= 25 ? v : 8;
+    });
+
+    sec.querySelector("#cdcFileNameInput").addEventListener("input", (e) => {
+      state.fileName = e.target.value.trim();
+    });
+
+    sec.querySelector("#cdcIncludeDivTitles").addEventListener("change", (e) => {
+      state.includeDivTitles = e.target.checked;
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcSearchInput").addEventListener("input", (e) => {
+      state.searchText = e.target.value;
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcCheckAllBtn").addEventListener("click", () => {
+      getFilteredActivities(true).forEach((a) => state.excludedIds.delete(a.id));
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcUncheckAllBtn").addEventListener("click", () => {
+      getFilteredActivities(true).forEach((a) => state.excludedIds.add(a.id));
+      refreshTabUI();
+    });
+
+    sec.querySelector("#cdcGeneratePptxBtn").addEventListener("click", () => {
+      generateCdcPptx();
+    });
+  }
+
+  async function generateCdcPptx() {
+    if (state.isGenerating) return;
+    const activities = getFilteredActivities(false);
+    if (!activities.length) return;
+
+    state.isGenerating = true;
+    state.cancelRequested = false;
+    injectProgressModal();
+    const modal = document.getElementById("cdcPptxProgressModal");
+    modal.classList.add("open");
+    setProgress(2, "CDC Template ගොනුව පූරණය කරමින්...", "assets/cdc-pptx-template.pptx");
+
+    try {
+      const JSZip = await loadJSZip();
+      const tplBuf = await loadTemplateBuffer();
+      const tplZip = await JSZip.loadAsync(tplBuf);
+
+      const tplTitleXml = await tplZip.file("ppt/slides/slide1.xml").async("string");
+      const tplTitleRels = await tplZip.file("ppt/slides/_rels/slide1.xml.rels").async("string");
+      const tplProgXml = await tplZip.file("ppt/slides/slide2.xml").async("string");
+      const tplProgRels = await tplZip.file("ppt/slides/_rels/slide2.xml.rels").async("string");
+      const origPresXml = await tplZip.file("ppt/presentation.xml").async("string");
+      const origPresRels = await tplZip.file("ppt/_rels/presentation.xml.rels").async("string");
+      const origContentTypes = await tplZip.file("[Content_Types].xml").async("string");
+
+      // Build clean output zip copying all shared non-slide files from template
+      const outZip = new JSZip();
+      const copyTasks = [];
+      tplZip.forEach((relPath, entry) => {
+        if (entry.dir) return;
+        if (relPath.startsWith("ppt/slides/")) return;
+        if (relPath === "ppt/media/image6.jpg") return;
+        if (relPath === "ppt/presentation.xml" || relPath === "ppt/_rels/presentation.xml.rels" || relPath === "[Content_Types].xml" || relPath === "docProps/app.xml") return;
+        copyTasks.push(entry.async("uint8array").then((bytes) => outZip.file(relPath, bytes)));
+      });
+      await Promise.all(copyTasks);
+
+      // Group activities by division while respecting selected sort order
+      const groups = [];
+      const groupMap = new Map();
+      activities.forEach((act) => {
+        const gn = String(act.gnNameSi || act.gnDivision || "වෙනත්").trim();
+        if (state.sortBy === "division") {
+          if (!groupMap.has(gn)) {
+            const g = { gn, info: resolveDivision4u(gn), items: [] };
+            groupMap.set(gn, g);
+            groups.push(g);
+          }
+          groupMap.get(gn).items.push(act);
+        } else {
+          // Date order: emit a title slide whenever division changes
+          const last = groups[groups.length - 1];
+          if (last && last.gn === gn) {
+            last.items.push(act);
+          } else {
+            groups.push({ gn, info: resolveDivision4u(gn), items: [act] });
+          }
+        }
+      });
+
+      const durSec = state.slideDurationSec || 8;
+      const durMs = Math.round(durSec * 1000);
+      const crawlStartX = (CRAWL_END_X + CRAWL_SPEED * durSec).toFixed(5);
+
+      let slideNum = 0;
+      let doneProgs = 0;
+      const totalProgs = activities.length;
+
+      for (const grp of groups) {
+        if (state.cancelRequested) throw new Error("__CANCELLED__");
+
+        // 1. Optional Division Title Slide
+        if (state.includeDivTitles) {
+          slideNum++;
+          let sXml = tplTitleXml
+            .replace("{{DIV_TITLE_L1}}", escapeXml(grp.info.l1))
+            .replace("{{DIV_TITLE_L2}}", escapeXml(grp.info.l2));
+          outZip.file(`ppt/slides/slide${slideNum}.xml`, sXml);
+          outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, tplTitleRels);
+        }
+
+        // 2. Program Slides
+        for (const act of grp.items) {
+          if (state.cancelRequested) throw new Error("__CANCELLED__");
+          slideNum++;
+          doneProgs++;
+
+          const pct = 8 + (doneProgs / totalProgs) * 82;
+          setProgress(
+            pct,
+            `Slide ${slideNum} සකසමින් (${doneProgs}/${totalProgs}) — ${grp.gn}`,
+            `${act.date || ""} • ඡායාරූප බාගත කර crop කරමින්...`
+          );
+
+          const defaults = cleanProgramTitleAndNews(act);
+          const textData = state.edits[act.id] || defaults;
+          const dateStr = String(act.date || act.activityDate || "").trim();
+
+          // Fetch real photos (strictly NO AI images!)
+          const rawPhotos = (Array.isArray(act.photos) ? act.photos : []).slice(0, state.maxPhotosPerSlide);
+          const fetchedBlobs = [];
+          if (rawPhotos.length > 0) {
+            const blobs = await Promise.all(rawPhotos.map((p) => fetchPhotoBlob(p)));
+            blobs.forEach((b) => {
+              if (b) fetchedBlobs.push(b);
+            });
+          }
+
+          // Compute exact collage slots inside TV Frame bounds
+          const picXmlParts = [];
+          const extraRels = [];
+          const nImgs = fetchedBlobs.length;
+
+          if (nImgs === 0) {
+            const xEmu = Math.round(COLLAGE_LEFT_PT * EMU_PER_PT);
+            const yEmu = Math.round(COLLAGE_TOP_PT * EMU_PER_PT);
+            const cxEmu = Math.round(COLLAGE_W_PT * EMU_PER_PT);
+            const cyEmu = Math.round(COLLAGE_H_PT * EMU_PER_PT);
+            picXmlParts.push(
+              `<p:sp><p:nvSpPr><p:cNvPr id="1001" name="CDCEmptyFrame"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
+              `<p:spPr><a:xfrm><a:off x="${xEmu}" y="${yEmu}"/><a:ext cx="${cxEmu}" cy="${cyEmu}"/></a:xfrm>` +
+              `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
+              `<a:solidFill><a:srgbClr val="0F172A"/></a:solidFill>` +
+              `<a:ln w="${BORDER_EMU}"><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></p:spPr></p:sp>`
+            );
+          } else if (nImgs === 1) {
+            // Single real photo: keep natural upright look without distorting or duplicating
+            const testCrop = await cropBlobToSlotJpeg(fetchedBlobs[0], COLLAGE_W_PT, COLLAGE_H_PT);
+            let slotW = COLLAGE_W_PT;
+            let slotLeft = COLLAGE_LEFT_PT;
+            let finalBytes = testCrop.bytes;
+            if (testCrop.natRatio < 1.25) {
+              // Portrait or near-square single photo -> center nicely inside TV frame
+              slotW = Math.min(COLLAGE_W_PT, Math.max(300, Math.round(COLLAGE_H_PT * Math.max(0.95, testCrop.natRatio))));
+              slotLeft = COLLAGE_LEFT_PT + (COLLAGE_W_PT - slotW) / 2;
+              const recrop = await cropBlobToSlotJpeg(fetchedBlobs[0], slotW, COLLAGE_H_PT);
+              finalBytes = recrop.bytes;
+            }
+            const mName = `cdc_s${slideNum}_p1.jpg`;
+            outZip.file(`ppt/media/${mName}`, finalBytes);
+            const rId = "rId21";
+            extraRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mName}"/>`);
+            picXmlParts.push(
+              buildPicXml(
+                1001,
+                rId,
+                Math.round(slotLeft * EMU_PER_PT),
+                Math.round(COLLAGE_TOP_PT * EMU_PER_PT),
+                Math.round(slotW * EMU_PER_PT),
+                Math.round(COLLAGE_H_PT * EMU_PER_PT),
+                1
+              )
+            );
+          } else if (nImgs > 1) {
+            const slotW = COLLAGE_W_PT / nImgs;
+            for (let i = 0; i < nImgs; i++) {
+              const slotLeft = COLLAGE_LEFT_PT + i * slotW;
+              const cropped = await cropBlobToSlotJpeg(fetchedBlobs[i], slotW, COLLAGE_H_PT);
+              const mName = `cdc_s${slideNum}_p${i + 1}.jpg`;
+              outZip.file(`ppt/media/${mName}`, cropped.bytes);
+              const rId = `rId${21 + i}`;
+              extraRels.push(`<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${mName}"/>`);
+              picXmlParts.push(
+                buildPicXml(
+                  1001 + i,
+                  rId,
+                  Math.round(slotLeft * EMU_PER_PT),
+                  Math.round(COLLAGE_TOP_PT * EMU_PER_PT),
+                  Math.round(slotW * EMU_PER_PT),
+                  Math.round(COLLAGE_H_PT * EMU_PER_PT),
+                  i + 1
+                )
+              );
+            }
+          }
+
+          // Replace placeholders in Program Slide XML
+          let pXml = tplProgXml
+            .replace("{{BADGE_L1}}", escapeXml(grp.info.l1))
+            .replace("{{BADGE_L2}}", escapeXml(grp.info.l2))
+            .replace("{{PROG_DATE}}", escapeXml(dateStr))
+            .replace("{{PROG_SUBHEADING}}", escapeXml(textData.subheading))
+            .replace("{{PROG_NEWSLINE}}", escapeXml(textData.newsline));
+
+          // Update News Line crawl animation path & duration (exact fixed end point & speed)
+          pXml = pXml.replace(
+            /(<p:animMotion[^>]*\spath=")[^"]+("[\s\S]*?<p:cTn\s+id="30"\s+dur=")\d+(")/,
+            `$1M ${crawlStartX} 0.00139 L ${CRAWL_END_X} 0.00139 $2${durMs}$3`
+          );
+
+          // Update slide transition advance time to match duration
+          pXml = pXml.replace(/advTm="\d+"/g, `advTm="${durMs}"`);
+
+          // Replace placeholder <p:pic> inside Group 32 (id="29") with real cropped collage pics
+          pXml = pXml.replace(
+            /(<p:grpSp><p:nvGrpSpPr><p:cNvPr id="29" name="Group 32"[\s\S]*?<\/p:grpSpPr>)[\s\S]*?(<\/p:grpSp>)/,
+            `$1${picXmlParts.join("")}$2`
+          );
+
+          // Build clean slide rels (remove placeholder rId7, add new real photo rels)
+          let pRels = tplProgRels.replace(/<Relationship[^>]*Id="rId7"[^>]*\/>/g, "");
+          pRels = pRels.replace("</Relationships>", `${extraRels.join("")}</Relationships>`);
+
+          outZip.file(`ppt/slides/slide${slideNum}.xml`, pXml);
+          outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, pRels);
+        }
+      }
+
+      if (state.cancelRequested) throw new Error("__CANCELLED__");
+      setProgress(93, "PowerPoint ගොනුව අසුරමින් (Packaging .PPTX)...", `සමස්ත Slides ${slideNum} ක්`);
+
+      // Update presentation.xml <p:sldIdLst>
+      const sldIdsXml = [];
+      const presSlideRels = [];
+      const ctOverrides = [];
+      for (let i = 1; i <= slideNum; i++) {
+        const sldId = 255 + i;
+        const rId = `rId${100 + i}`;
+        sldIdsXml.push(`<p:sldId id="${sldId}" r:id="${rId}"/>`);
+        presSlideRels.push(
+          `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i}.xml"/>`
+        );
+        ctOverrides.push(
+          `<Override PartName="/ppt/slides/slide${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`
+        );
+      }
+
+      const newPresXml = origPresXml.replace(/<p:sldIdLst>[\s\S]*?<\/p:sldIdLst>/, `<p:sldIdLst>${sldIdsXml.join("")}</p:sldIdLst>`);
+      let newPresRels = origPresRels.replace(/<Relationship[^>]*Type="[^"]*\/slide"[^>]*\/>/g, "");
+      newPresRels = newPresRels.replace("</Relationships>", `${presSlideRels.join("")}</Relationships>`);
+
+      let newContentTypes = origContentTypes.replace(/<Override[^>]*PartName="\/ppt\/slides\/slide\d+\.xml"[^>]*\/>/g, "");
+      newContentTypes = newContentTypes.replace("</Types>", `${ctOverrides.join("")}</Types>`);
+
+      const newAppXml =
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">` +
+        `<Application>Microsoft Office PowerPoint</Application>` +
+        `<Slides>${slideNum}</Slides>` +
+        `</Properties>`;
+
+      outZip.file("ppt/presentation.xml", newPresXml);
+      outZip.file("ppt/_rels/presentation.xml.rels", newPresRels);
+      outZip.file("[Content_Types].xml", newContentTypes);
+      outZip.file("docProps/app.xml", newAppXml);
+
+      const blob = await outZip.generateAsync(
+        {
+          type: "blob",
+          mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          compression: "DEFLATE",
+          compressionOptions: { level: 6 }
+        },
+        (meta) => {
+          setProgress(93 + (meta.percent || 0) * 0.06, "PowerPoint ගොනුව අසුරමින්...", `${Math.round(meta.percent || 0)}%`);
+        }
+      );
+
+      setProgress(100, "සාර්ථකයි! ගොනුව බාගත වෙමින් පවතී...", `Slides ${slideNum} ක් සාර්ථකව සැකසුණා.`);
+
+      let fname = (state.fileName || computeSuggestedFileName()).trim();
+      if (!fname.toLowerCase().endsWith(".pptx")) fname += ".pptx";
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 2000);
+
+      setTimeout(() => {
+        modal.classList.remove("open");
+      }, 1100);
+    } catch (err) {
+      if (err && err.message === "__CANCELLED__") {
+        modal.classList.remove("open");
+      } else {
+        console.error("[CDC PPTX Tab] Error:", err);
+        setProgress(0, "දෝෂයක් ඇතිවිය: " + (err ? err.message : "Unknown error"), "නැවත උත්සාහ කරන්න.");
+        setTimeout(() => modal.classList.remove("open"), 3200);
+      }
+    } finally {
+      state.isGenerating = false;
+      const genBtn = document.getElementById("cdcGeneratePptxBtn");
+      if (genBtn) genBtn.disabled = false;
+    }
+  }
+
+  function init() {
+    injectStyles();
+    const okBtn = injectSidebarButton();
+    const okView = renderViewShell();
+    if (!okBtn || !okView) return;
+
+    if (window.pssApp && window.pssApp.tabTitles) {
+      window.pssApp.tabTitles[TAB_ID] = TAB_TITLE;
+    }
+
+    refreshTabUI();
+
+    // If page loaded directly with #cdc-pptx hash
+    if (window.location.hash === `#${TAB_ID}`) {
+      setTimeout(openCdcTab, 300);
+    }
+  }
+
+  // Wait cleanly for dashboard DOM & pssApp to initialize without modifying app.js
+  function boot() {
+    init();
+    setTimeout(init, 600);
+    setTimeout(() => {
+      if (window.pssApp && window.pssApp.tabTitles) {
+        window.pssApp.tabTitles[TAB_ID] = TAB_TITLE;
+      }
+      refreshTabUI();
+    }, 1500);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
