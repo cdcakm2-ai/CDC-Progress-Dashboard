@@ -715,7 +715,13 @@
   }
 
   let _savedTtsKeys = "";
-  try { _savedTtsKeys = localStorage.getItem("cdc_gemini_tts_keys_v1") || ""; } catch (_) {}
+  let _savedTtsVoice = "Kore";
+  let _savedTtsModel = "gemini-2.5-flash-preview-tts";
+  try {
+    _savedTtsKeys = localStorage.getItem("cdc_gemini_tts_keys_v1") || "";
+    _savedTtsVoice = localStorage.getItem("cdc_gemini_tts_voice_v1") || "Kore";
+    _savedTtsModel = localStorage.getItem("cdc_gemini_tts_model_v1") || "gemini-2.5-flash-preview-tts";
+  } catch (_) {}
 
   // State for the new tab
   const state = {
@@ -739,8 +745,8 @@
     divisionAudios: {}, // { [groupKey]: analyzedAudioEntry }
     unmatchedAudios: [], // [{ id, fileName, arrayBuffer, size }]
     ttsApiKeys: _savedTtsKeys,
-    ttsModel: "gemini-2.5-flash-preview-tts",
-    ttsVoice: "Kore",
+    ttsModel: _savedTtsModel,
+    ttsVoice: _savedTtsVoice,
     ttsStylePrompt: "",
     isTtsGenerating: false,
     ttsCancelRequested: false,
@@ -1368,7 +1374,8 @@
               <div style="grid-column:span 2;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
                   <label class="cdc-lbl" style="margin:0;" for="cdcTtsKeysInput">Google AI Studio Gemini API Key(s) <span id="cdcTtsKeyCount" style="color:#34d399;margin-left:0.35rem;"></span></label>
-                  <div style="display:flex;gap:0.4rem;">
+                  <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+                    <button type="button" class="cdc-mini-btn play" id="cdcSaveKeysBtn" title="API Keys Browser එකේ ස්ථිරව සුරකින්න"><i class="bi bi-floppy-fill"></i> සුරකින්න (Save)</button>
                     <button type="button" class="cdc-mini-btn" id="cdcToggleKeysBtn"><i class="bi bi-eye"></i> පෙන්වන්න</button>
                     <button type="button" class="cdc-mini-btn del" id="cdcClearKeysBtn"><i class="bi bi-trash"></i> මකන්න</button>
                   </div>
@@ -1398,7 +1405,8 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.65rem;">
               <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
-                <button type="button" class="cdc-audio-btn purple" id="cdcTtsGenAllBtn"><i class="bi bi-mic-fill"></i> ඉතිරි වසම් සඳහා Auto Voiceover සාදන්න</button>
+                <button type="button" class="cdc-audio-btn purple" id="cdcTtsGenAllBtn"><i class="bi bi-mic-fill"></i> සියලුම වසම් සඳහා එකවර සාදන්න</button>
+                <button type="button" class="cdc-audio-btn" id="cdcTtsRegenAllBtn" style="display:none;"><i class="bi bi-arrow-repeat"></i> සියල්ලම මුල සිට නැවත සාදන්න</button>
                 <button type="button" class="cdc-audio-btn danger" id="cdcTtsStopBtn" style="display:none;"><i class="bi bi-stop-circle"></i> නවත්වන්න</button>
               </div>
               <span style="font-size:0.74rem;color:#cbd5e1;">එක Key එකකදී Auto-Delay + 429 Retry මගින් Limit වීම අවම කරයි. දැනටමත් සැකසූ වසම් නැවත නොසාදා ඉතිරි ඒවා පමණක් සාදයි.</span>

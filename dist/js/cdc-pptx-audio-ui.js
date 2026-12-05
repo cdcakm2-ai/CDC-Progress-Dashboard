@@ -1,13 +1,15 @@
 /**
  * CDC Akmeemana — Voiceover Audio Studio UI Controller
  * Connects Upload (Folder / Multi-File / Drag & Drop / Auto-Match) +
- * Auto-Generate (Gemini TTS with Multi-Key Rotation) + Exact Per-Slide Timing Editor
- * cleanly to js/cdc-pptx-tab.js.
+ * Auto-Generate (Gemini TTS with Multi-Key Rotation & Persistent Saved Keys) +
+ * Exact Per-Slide Timing Editor cleanly to js/cdc-pptx-tab.js.
  */
 (function () {
   "use strict";
 
   const TTS_KEYS_STORAGE = "cdc_gemini_tts_keys_v1";
+  const TTS_VOICE_STORAGE = "cdc_gemini_tts_voice_v1";
+  const TTS_MODEL_STORAGE = "cdc_gemini_tts_model_v1";
   let _activeAudioEl = null;
   let _activePlayKey = null;
   let _singleTargetGroupKey = null;
@@ -60,7 +62,6 @@
       if (!entry || !grp) return;
       const n = grp.items.length;
       if (Array.isArray(entry.slideDurations) && entry.slideDurations.length === n) return;
-      // Re-split proportionally to match current program count while preserving exact total duration
       entry.slideDurations = AudioEngine.computeSyncedSlideDurations(
         null,
         0,
@@ -71,12 +72,37 @@
       entry.customEdited = false;
     }
 
-    function updateKeyCountBadge() {
+    function persistTtsSettings(cleanKeys = false) {
+      if (cleanKeys && AudioEngine) {
+        const parsed = AudioEngine.parseApiKeys(state.ttsApiKeys);
+        state.ttsApiKeys = parsed.join("\n");
+        const ta = document.getElementById("cdcTtsKeysInput");
+        if (ta) ta.value = state.ttsApiKeys;
+      }
+      try {
+        if (state.ttsApiKeys && state.ttsApiKeys.trim()) {
+          localStorage.setItem(TTS_KEYS_STORAGE, state.ttsApiKeys);
+        } else {
+          localStorage.removeItem(TTS_KEYS_STORAGE);
+        }
+        if (state.ttsVoice) localStorage.setItem(TTS_VOICE_STORAGE, state.ttsVoice);
+        if (state.ttsModel) localStorage.setItem(TTS_MODEL_STORAGE, state.ttsModel);
+      } catch (_) {}
+    }
+
+    function updateKeyCountBadge(justSaved = false) {
       const el = document.getElementById("cdcTtsKeyCount");
       if (!el || !AudioEngine) return;
       const keys = AudioEngine.parseApiKeys(state.ttsApiKeys);
-      el.textContent = keys.length > 0 ? `(වලංගු Keys: ${keys.length})` : "(API Key ඇතුළත් කර නැත)";
-      el.style.color = keys.length > 0 ? "#34d399" : "#fbbf24";
+      if (keys.length > 0) {
+        el.textContent = justSaved
+          ? `(✓ Keys ${keys.length} ක් ස්ථිරව සුරැකුණා!)`
+          : `(✓ Keys ${keys.length} ක් ස්ථිරව සුරැකී ඇත — ඊළඟ මාසවලදී නැවත දැමීම අවශ්‍ය නැත)`;
+        el.style.color = "#34d399";
+      } else {
+        el.textContent = "(API Key ඇතුළත් කර නැත)";
+        el.style.color = "#fbbf24";
+      }
     }
 
     function setTtsProgress(show, pct, text) {
@@ -89,6 +115,32 @@
       if (txt && text !== undefined) txt.textContent = text;
       if (pctEl && pct !== undefined) pctEl.textContent = `${Math.round(pct)}%`;
       if (fill && pct !== undefined) fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    }
+
+    function updateBatchButtons(groups) {
+      const genBtn = document.getElementById("cdcTtsGenAllBtn");
+      const regenBtn = document.getElementById("cdcTtsRegenAllBtn");
+      const total = groups.length;
+      const ready = groups.filter((g) => Boolean(getDivisionAudio(g))).length;
+      const missing = total - ready;
+
+      if (genBtn) {
+        genBtn.disabled = state.isTtsGenerating || total === 0 || missing === 0;
+        if (total === 0) {
+          genBtn.innerHTML = `<i class="bi bi-mic-fill"></i> සියලුම වසම් සඳහා එකවර සාදන්න`;
+        } else if (ready === 0) {
+          genBtn.innerHTML = `<i class="bi bi-mic-fill"></i> සියලුම වසම් (${total}) සඳහා එකවර සාදන්න`;
+        } else if (missing > 0) {
+          genBtn.innerHTML = `<i class="bi bi-mic-fill"></i> ඉතිරි වසම් (${missing}/${total}) සඳහා එකවර සාදන්න`;
+        } else {
+          genBtn.innerHTML = `<i class="bi bi-check-circle-fill"></i> වසම් ${total} ම සූදානම් ✓`;
+        }
+      }
+      if (regenBtn) {
+        regenBtn.style.display = ready > 0 && total > 0 ? "" : "none";
+        regenBtn.disabled = state.isTtsGenerating;
+        regenBtn.innerHTML = `<i class="bi bi-arrow-repeat"></i> සියලුම වසම් (${total}) මුල සිට නැවත සාදන්න`;
+      }
     }
 
     function renderUnmatched(groups) {
@@ -220,7 +272,6 @@
         return;
       }
 
-      // Natural sort so 01, 02, ... process cleanly
       files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
 
       const usedKeys = new Set();
@@ -291,25 +342,36 @@
       return analyzed;
     }
 
-    async function runBatchTts() {
+    async function runBatchTts(forceAll = false) {
       if (state.isTtsGenerating) return;
+      persistTtsSettings(false);
       const keys = AudioEngine.parseApiKeys(state.ttsApiKeys);
       if (!keys.length) {
         alert("කරුණාකර පළමුව Google AI Studio Gemini API Key එකක් ඇතුළත් කරන්න.");
         return;
       }
       const groups = getActiveGroups();
-      const missing = groups.filter((g) => !getDivisionAudio(g));
-      if (!missing.length) {
-        alert("තෝරාගත් සියලුම වසම් සඳහා දැනටමත් Audio සූදානම්! යම් වසමක් නැවත සෑදීමට එම පේළියේ 🎙️ බොත්තම click කරන්න.");
+      if (!groups.length) {
+        alert("පළමුව වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.");
         return;
+      }
+      const targets = forceAll ? groups : groups.filter((g) => !getDivisionAudio(g));
+      if (!targets.length) {
+        alert("තෝරාගත් සියලුම වසම් සඳහා දැනටමත් Audio සූදානම්! නැවත සෑදීමට 'මුල සිට නැවත සාදන්න' හෝ අදාළ වසමේ '🎙️' බොත්තම click කරන්න.");
+        return;
+      }
+      if (forceAll && groups.some((g) => getDivisionAudio(g))) {
+        const ok = confirm(`සියලුම වසම් ${groups.length} සඳහාම Voiceover Audio මුල සිට නැවත සාදන්නද?`);
+        if (!ok) return;
       }
 
       state.isTtsGenerating = true;
       state.ttsCancelRequested = false;
       const genBtn = document.getElementById("cdcTtsGenAllBtn");
+      const regenBtn = document.getElementById("cdcTtsRegenAllBtn");
       const stopBtn = document.getElementById("cdcTtsStopBtn");
       if (genBtn) genBtn.disabled = true;
+      if (regenBtn) regenBtn.disabled = true;
       if (stopBtn) stopBtn.style.display = "";
 
       const keyState = { idx: 0, cooldownUntil: {} };
@@ -318,23 +380,23 @@
       let errMsg = null;
 
       try {
-        for (let i = 0; i < missing.length; i++) {
+        for (let i = 0; i < targets.length; i++) {
           if (state.ttsCancelRequested) break;
-          const grp = missing[i];
+          const grp = targets[i];
           setTtsProgress(
             true,
-            (i / missing.length) * 100,
-            `වසම ${i + 1}/${missing.length} සකසමින් — ${grp.gn} (Gemini ${state.ttsVoice})...`
+            (i / targets.length) * 100,
+            `වසම ${i + 1}/${targets.length} සකසමින් — ${grp.gn} (Gemini ${state.ttsVoice})...`
           );
           await generateOneDivisionTts(grp, keyState);
           done++;
           refreshTabUI();
           setTtsProgress(
             true,
-            (done / missing.length) * 100,
-            `වසම ${done}/${missing.length} අවසන් — ${grp.gn} ✓`
+            (done / targets.length) * 100,
+            `වසම ${done}/${targets.length} අවසන් — ${grp.gn} ✓`
           );
-          if (i < missing.length - 1 && !state.ttsCancelRequested) {
+          if (i < targets.length - 1 && !state.ttsCancelRequested) {
             await new Promise((r) => setTimeout(r, politeDelayMs));
           }
         }
@@ -344,19 +406,18 @@
         }
       } finally {
         state.isTtsGenerating = false;
-        if (genBtn) genBtn.disabled = false;
         if (stopBtn) stopBtn.style.display = "none";
         refreshTabUI();
         if (errMsg) {
           setTtsProgress(
             true,
-            (done / missing.length) * 100,
-            `නතර විය (${done}/${missing.length} සාර්ථකයි): ${errMsg} — දැනට සැකසූ Audio සුරැකී ඇත.`
+            (done / targets.length) * 100,
+            `නතර විය (${done}/${targets.length} සාර්ථකයි): ${errMsg} — දැනට සැකසූ Audio සුරැකී ඇත.`
           );
         } else if (state.ttsCancelRequested) {
-          setTtsProgress(true, (done / missing.length) * 100, `පරිශීලක විසින් නවත්වන ලදී (${done}/${missing.length} සුරැකී ඇත).`);
+          setTtsProgress(true, (done / targets.length) * 100, `පරිශීලක විසින් නවත්වන ලදී (${done}/${targets.length} සුරැකී ඇත).`);
         } else {
-          setTtsProgress(true, 100, `සාර්ථකයි! වසම් ${done} සඳහාම Voiceover Audio හා Exact Slide කාලයන් sync විය.`);
+          setTtsProgress(true, 100, `සාර්ථකයි! වසම් ${done} සඳහාම Voiceover Audio හා Exact Slide කාලයන් sync විය. දැන් පහළ PPTX බොත්තම click කරන්න.`);
         }
       }
     }
@@ -386,6 +447,7 @@
 
     function renderAudioMappingTable(groups) {
       renderUnmatched(groups);
+      updateBatchButtons(groups);
 
       const tbody = document.getElementById("cdcAudioMapTbody");
       if (!tbody) return;
@@ -464,7 +526,7 @@
                 <div style="display:flex;flex-wrap:wrap;gap:0.32rem;">
                   ${audio ? `<button type="button" class="cdc-mini-btn play cdc-row-play-btn" data-gkey="${esc(g.groupKey)}" title="අසන්න"><i class="bi ${isPlaying ? "bi-stop-fill" : "bi-play-fill"}"></i></button>` : ""}
                   <button type="button" class="cdc-mini-btn cdc-row-up-btn" data-gkey="${esc(g.groupKey)}" title="මෙම වසමට Audio Upload කරන්න"><i class="bi bi-upload"></i></button>
-                  <button type="button" class="cdc-mini-btn cdc-row-tts-btn" data-gkey="${esc(g.groupKey)}" title="Gemini TTS මගින් Auto සාදන්න" ${state.isTtsGenerating ? "disabled" : ""}><i class="bi bi-mic-fill" style="color:#c4b5fd;"></i></button>
+                  <button type="button" class="cdc-mini-btn cdc-row-tts-btn" data-gkey="${esc(g.groupKey)}" title="${audio ? "මෙම වසමට AI Voiceover නැවත සාදන්න" : "මෙම වසමට පමණක් AI Voiceover සාදන්න"}" style="color:#c4b5fd;border-color:rgba(167,139,250,0.38);" ${state.isTtsGenerating ? "disabled" : ""}><i class="bi ${audio ? "bi-arrow-repeat" : "bi-mic-fill"}"></i> ${audio ? "AI" : "සාදන්න"}</button>
                   ${audio ? `<button type="button" class="cdc-mini-btn cdc-row-dl-btn" data-gkey="${esc(g.groupKey)}" title="Audio බාගත කරන්න"><i class="bi bi-download"></i></button>` : ""}
                   ${audio ? `<button type="button" class="cdc-mini-btn del cdc-row-del-btn" data-gkey="${esc(g.groupKey)}" title="ඉවත් කරන්න"><i class="bi bi-x-lg"></i></button>` : ""}
                 </div>
@@ -542,13 +604,13 @@
           const grp = groups.find((g) => g.groupKey === gk);
           if (!grp) return;
           if (!AudioEngine.parseApiKeys(state.ttsApiKeys).length) {
-            // Switch to Auto tab & focus API key box
             switchAudioMode("auto");
             const ta = document.getElementById("cdcTtsKeysInput");
             if (ta) ta.focus();
-            alert("පළමුව Google AI Studio Gemini API Key එක ඇතුළත් කරන්න.");
+            alert("පළමුව Google AI Studio Gemini API Key එක ඇතුළත් කර සුරකින්න.");
             return;
           }
+          persistTtsSettings(false);
           state.isTtsGenerating = true;
           state.ttsCancelRequested = false;
           switchAudioMode("auto");
@@ -676,11 +738,29 @@
       const keysTa = sec.querySelector("#cdcTtsKeysInput");
       if (keysTa) {
         keysTa.value = state.ttsApiKeys || "";
-        updateKeyCountBadge();
+        updateKeyCountBadge(false);
         keysTa.addEventListener("input", () => {
           state.ttsApiKeys = keysTa.value;
-          try { localStorage.setItem(TTS_KEYS_STORAGE, state.ttsApiKeys); } catch (_) {}
-          updateKeyCountBadge();
+          persistTtsSettings(false);
+          updateKeyCountBadge(false);
+        });
+      }
+
+      const saveKeysBtn = sec.querySelector("#cdcSaveKeysBtn");
+      if (saveKeysBtn && keysTa) {
+        saveKeysBtn.addEventListener("click", () => {
+          state.ttsApiKeys = keysTa.value;
+          persistTtsSettings(true);
+          updateKeyCountBadge(true);
+          const keys = AudioEngine ? AudioEngine.parseApiKeys(state.ttsApiKeys) : [];
+          const old = saveKeysBtn.innerHTML;
+          saveKeysBtn.innerHTML = keys.length > 0
+            ? `<i class="bi bi-check2-circle"></i> සුරැකුණා (${keys.length})`
+            : `<i class="bi bi-exclamation-circle"></i> Key නැත`;
+          setTimeout(() => {
+            saveKeysBtn.innerHTML = old;
+            updateKeyCountBadge(false);
+          }, 2200);
         });
       }
 
@@ -695,21 +775,39 @@
       const clearKeysBtn = sec.querySelector("#cdcClearKeysBtn");
       if (clearKeysBtn && keysTa) {
         clearKeysBtn.addEventListener("click", () => {
+          if (state.ttsApiKeys && state.ttsApiKeys.trim()) {
+            if (!confirm("සුරැකි Gemini API Keys සියල්ල මකා දමන්නද?")) return;
+          }
           state.ttsApiKeys = "";
           keysTa.value = "";
           try { localStorage.removeItem(TTS_KEYS_STORAGE); } catch (_) {}
-          updateKeyCountBadge();
+          updateKeyCountBadge(false);
         });
       }
 
       const voiceSel = sec.querySelector("#cdcTtsVoiceSelect");
-      if (voiceSel) voiceSel.addEventListener("change", (e) => { state.ttsVoice = e.target.value; });
+      if (voiceSel) {
+        if (state.ttsVoice) voiceSel.value = state.ttsVoice;
+        voiceSel.addEventListener("change", (e) => {
+          state.ttsVoice = e.target.value;
+          persistTtsSettings(false);
+        });
+      }
 
       const modelSel = sec.querySelector("#cdcTtsModelSelect");
-      if (modelSel) modelSel.addEventListener("change", (e) => { state.ttsModel = e.target.value; });
+      if (modelSel) {
+        if (state.ttsModel) modelSel.value = state.ttsModel;
+        modelSel.addEventListener("change", (e) => {
+          state.ttsModel = e.target.value;
+          persistTtsSettings(false);
+        });
+      }
 
       const ttsGenBtn = sec.querySelector("#cdcTtsGenAllBtn");
-      if (ttsGenBtn) ttsGenBtn.addEventListener("click", runBatchTts);
+      if (ttsGenBtn) ttsGenBtn.addEventListener("click", () => runBatchTts(false));
+
+      const ttsRegenBtn = sec.querySelector("#cdcTtsRegenAllBtn");
+      if (ttsRegenBtn) ttsRegenBtn.addEventListener("click", () => runBatchTts(true));
 
       const ttsStopBtn = sec.querySelector("#cdcTtsStopBtn");
       if (ttsStopBtn) {
