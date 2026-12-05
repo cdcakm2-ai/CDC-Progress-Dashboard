@@ -1,0 +1,230 @@
+name: Generate Division Voiceovers (Audio ZIP)
+
+on:
+  workflow_dispatch:
+    inputs:
+      month:
+        description: 'මාසය YYYY-MM (හිස්ව තැබුවොත් අලුත්ම මාසය ගනී, උදා: 2026-11)'
+        required: false
+        default: ''
+      voice:
+        description: 'නිවේදන හඬ (Gemini TTS Voice)'
+        required: false
+        default: 'Kore'
+        type: choice
+        options:
+          - Kore
+          - Aoede
+          - Leda
+          - Zephyr
+          - Charon
+          - Puck
+      model:
+        description: 'Gemini TTS මොඩලය'
+        required: false
+        default: 'gemini-2.5-flash-tts'
+        type: choice
+        options:
+          - gemini-2.5-flash-tts
+          - gemini-2.5-pro-tts
+
+jobs:
+  generate-audio:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Generate per-division Sinhala TV News Voiceovers
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          TARGET_MONTH: ${{ github.event.inputs.month }}
+          TTS_VOICE: ${{ github.event.inputs.voice || 'Kore' }}
+          TTS_MODEL: ${{ github.event.inputs.model || 'gemini-2.5-flash-tts' }}
+        run: |
+          python - << 'PYEOF'
+          import base64, io, json, os, re, time, wave
+          from pathlib import Path
+          import requests
+
+          raw_keys = "\n".join([os.environ.get("GEMINI_API_KEY", ""), os.environ.get("GEMINI_API_KEYS", "")])
+          keys = []
+          for p in re.split(r"[\r\n,;\s]+", raw_keys):
+              k = p.strip()
+              if len(k) >= 16 and k not in keys:
+                  keys.append(k)
+          if not keys:
+              raise SystemExit("ERROR: Add GEMINI_API_KEY (or GEMINI_API_KEYS) in GitHub Repo Settings -> Secrets -> Actions.")
+
+          js_text = Path("js/data.js").read_text(encoding="utf-8")
+          m = re.search(r"window\.PSS_DATA\s*=\s*(\{[\s\S]*\})\s*;?\s*$", js_text)
+          if not m:
+              raise SystemExit("ERROR: Could not parse js/data.js")
+          data = json.loads(m.group(1))
+          acts = data.get("activities", [])
+
+          target_month = (os.environ.get("TARGET_MONTH") or "").strip()
+          if not target_month:
+              months = sorted({str(a.get("date") or "")[:7] for a in acts if len(str(a.get("date") or "")) >= 7})
+              target_month = months[-1] if months else ""
+          print(f"Target month: {target_month} | Keys loaded: {len(keys)}")
+
+          filtered = [a for a in acts if str(a.get("date") or "").startswith(target_month)]
+          if not filtered:
+              raise SystemExit(f"No activities found for month {target_month}")
+
+          SINHALA_MONTHS = {
+              "01": "ජනවාරි", "02": "පෙබරවාරි", "03": "මාර්තු", "04": "අප්‍රේල්",
+              "05": "මැයි", "06": "ජූනි", "07": "ජූලි", "08": "අගෝස්තු",
+              "09": "සැප්තැම්බර්", "10": "ඔක්තෝම්බර්", "11": "නොවැම්බර්", "12": "දෙසැම්බර්",
+          }
+          SI_LETTER_EN = {"ඒ": "a", "බී": "b", "සී": "c", "ඩී": "d", "ඊ": "e", "එෆ්": "f", "ඒෆ්": "f", "ජී": "g", "ඒච්": "h", "එච්": "h"}
+
+          def div_code_slug(gn):
+              m_code = re.match(r"^\s*(\d{3})\s*(?:[/\s]*([A-Za-z]|ඒෆ්|එෆ්|ඒච්|එච්|ඒ|බී|සී|ඩී|ඊ|ජී))?", str(gn or ""))
+              if not m_code:
+                  return "000_main"
+              num = m_code.group(1)
+              ltr = m_code.group(2) or ""
+              en = SI_LETTER_EN.get(ltr, ltr.lower()) if ltr else "main"
+              return f"{num}_{en}"
+
+          groups = {}
+          for a in sorted(filtered, key=lambda x: (div_code_slug(x.get("gnNameSi") or x.get("gnDivision")), str(x.get("date") or ""))):
+              gn = str(a.get("gnNameSi") or a.get("gnDivision") or "").strip()
+              slug = div_code_slug(gn)
+              groups.setdefault(slug, {"gn": gn, "slug": slug, "items": []})["items"].append(a)
+
+          style_prompt = (
+              "ශ්‍රී ලංකාවේ ප්‍රධාන රූපවාහිනී නාලිකාවක පළපුරුදු ප්‍රවෘත්ති නිවේදිකාවක ලෙස පැහැදිලි, "
+              "ස්වභාවික, ගෞරවාන්විත හඬකින් පහත සිංහල ප්‍රවෘත්ති වාර්තාව කියවන්න. "
+              "සෑම වාක්‍යයක් අවසානයේම කෙටි ස්වභාවික විරාමයක් තබන්න:"
+          )
+
+          voice = os.environ.get("TTS_VOICE", "Kore").strip() or "Kore"
+          model = os.environ.get("TTS_MODEL", "gemini-2.5-flash-tts").strip() or "gemini-2.5-flash-tts"
+          out_dir = Path("voiceovers_out")
+          out_dir.mkdir(exist_ok=True)
+          key_state = {"idx": 0, "cooldown": {}, "mode": {}}
+
+          def pcm_to_wav(raw_pcm, sr=24000):
+              buf = io.BytesIO()
+              with wave.open(buf, "wb") as wf:
+                  wf.setnchannels(1)
+                  wf.setsampwidth(2)
+                  wf.setframerate(sr)
+                  wf.writeframes(raw_pcm)
+              return buf.getvalue()
+
+          def call_tts(text):
+              payload = {
+                  "contents": [{"role": "user", "parts": [{"text": f"{style_prompt}\n\n{text}"}]}],
+                  "generationConfig": {
+                      "responseModalities": ["AUDIO"],
+                      "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+                  },
+              }
+              vtx_model = model.replace("-preview-tts", "-tts")
+              ai_model = model if "-preview-" in model else model.replace("-tts", "-preview-tts")
+              last_err = None
+              for attempt in range(max(4, len(keys) * 3)):
+                  now = time.time()
+                  chosen = -1
+                  soonest = 999999.0
+                  for step in range(len(keys)):
+                      ki = (key_state["idx"] + step) % len(keys)
+                      until = key_state["cooldown"].get(ki, 0.0)
+                      if until <= now:
+                          chosen = ki
+                          break
+                      soonest = min(soonest, until - now)
+                  if chosen == -1:
+                      time.sleep(min(30.0, max(2.0, soonest + 0.5)))
+                      chosen = key_state["idx"] % len(keys)
+                  k = keys[chosen]
+                  key_state["idx"] = (chosen + 1) % len(keys)
+
+                  eps = [
+                      ("vertex", f"https://aiplatform.googleapis.com/v1/publishers/google/models/{vtx_model}:generateContent", {"Content-Type": "application/json", "x-goog-api-key": k}),
+                      ("aistudio", f"https://generativelanguage.googleapis.com/v1beta/models/{ai_model}:generateContent?key={k}", {"Content-Type": "application/json"}),
+                  ]
+                  if not k.startswith("AQ."):
+                      eps.reverse()
+                  pref = key_state["mode"].get(chosen)
+                  if pref:
+                      eps.sort(key=lambda e: 0 if e[0] == pref else 1)
+
+                  for mode_id, url, hdrs in eps:
+                      try:
+                          r = requests.post(url, headers=hdrs, json=payload, timeout=90)
+                          if r.status_code == 429:
+                              key_state["cooldown"][chosen] = time.time() + (25.0 if len(keys) > 1 else 18.0)
+                              last_err = RuntimeError(f"Key #{chosen + 1} HTTP 429")
+                              break
+                          if r.status_code in (401, 403, 404):
+                              last_err = RuntimeError(f"{mode_id} HTTP {r.status_code}")
+                              continue
+                          r.raise_for_status()
+                          parts = r.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                          ap = next((p for p in parts if p.get("inlineData", {}).get("data")), None)
+                          if not ap:
+                              raise RuntimeError("No audio data returned")
+                          key_state["mode"][chosen] = mode_id
+                          raw_bytes = base64.b64decode(ap["inlineData"]["data"])
+                          mime = str(ap["inlineData"].get("mimeType") or "audio/L16;rate=24000")
+                          if "wav" in mime.lower() or raw_bytes[:4] == b"RIFF":
+                              return raw_bytes
+                          rm = re.search(r"rate=(\d+)", mime, re.I)
+                          return pcm_to_wav(raw_bytes, int(rm.group(1)) if rm else 24000)
+                      except Exception as e:
+                          last_err = e
+                  time.sleep(2.0)
+              raise last_err or RuntimeError("TTS generation failed")
+
+          manifest = []
+          for idx, (_, grp) in enumerate(sorted(groups.items()), 1):
+              gn = grp["gn"]
+              slug = grp["slug"]
+              sentences = []
+              for j, a in enumerate(grp["items"]):
+                  d = str(a.get("date") or "")
+                  mm = d[5:7] if len(d) >= 7 else ""
+                  dd = int(d[8:10]) if len(d) >= 10 and d[8:10].isdigit() else None
+                  m_si = SINHALA_MONTHS.get(mm, "")
+                  d_phrase = f"{m_si} {dd} වැනිදා" if (m_si and dd) else ""
+                  clause = str(a.get("newsScriptClauseSi") or a.get("pptxNewsLineSi") or a.get("descriptionSi") or a.get("titleSi") or "").strip()
+                  if j == 0:
+                      s = f"{gn} ග්‍රාම නිලධාරී වසමේ {d_phrase} {clause}".strip()
+                  else:
+                      s = f"එමෙන්ම {d_phrase} {clause}".strip()
+                  sentences.append(re.sub(r"\s+", " ", s))
+              script = " ".join(sentences)
+              fname = f"{idx:02d}_{slug}.wav"
+              print(f"[{idx}/{len(groups)}] Generating {fname} ({gn})...")
+              wav_bytes = call_tts(script)
+              (out_dir / fname).write_bytes(wav_bytes)
+              manifest.append({"num": idx, "gn": gn, "file": fname, "bytes": len(wav_bytes), "script": script})
+              time.sleep(1.2 if len(keys) >= 3 else 2.5)
+
+          (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(f"Done! Generated {len(manifest)} WAV voiceovers in voiceovers_out/")
+          PYEOF
+
+      - name: Upload Voiceovers ZIP Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CDC_Voiceovers_${{ github.event.inputs.month || 'latest' }}
+          path: voiceovers_out/*
+          retention-days: 30

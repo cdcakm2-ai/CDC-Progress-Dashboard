@@ -51,6 +51,7 @@ jobs:
         env:
           AI_API_KEY: ${{ secrets.AI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
           AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
           AI_BATCH: ${{ github.event.inputs.ai_batch || '40' }}
@@ -241,6 +242,20 @@ jobs:
                       act["title"] = act["titleSi"]
               return any(act.get(k) != v for k, v in before.items())
 
+          _GEMINI_KEY_STATE = {"idx": 0, "cooldown": {}, "mode": {}}
+
+          def _parse_gemini_keys(raw_keys):
+              if not raw_keys:
+                  return []
+              out = []
+              seen = set()
+              for part in re.split(r"[\r\n,;\s]+", str(raw_keys)):
+                  k = part.strip()
+                  if len(k) >= 16 and k not in seen:
+                      seen.add(k)
+                      out.append(k)
+              return out
+
           def _call_ai_json(prompt, api_key, model, base_url, gemini_key):
               if api_key:
                   r = requests.post(
@@ -252,19 +267,72 @@ jobs:
                   r.raise_for_status()
                   content = r.json()["choices"][0]["message"]["content"]
               elif gemini_key:
-                  g_model = model if "gemini" in model.lower() else "gemini-2.0-flash"
-                  url = f"https://generativelanguage.googleapis.com/v1beta/models/{g_model}:generateContent?key={gemini_key}"
-                  r = requests.post(
-                      url,
-                      headers={"Content-Type": "application/json"},
-                      json={
-                          "contents": [{"parts": [{"text": prompt}]}],
-                          "generationConfig": {"temperature": 0.25, "responseMimeType": "application/json"},
-                      },
-                      timeout=60,
-                  )
-                  r.raise_for_status()
-                  content = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                  keys = _parse_gemini_keys(gemini_key)
+                  if not keys:
+                      return None
+                  g_models = [model] if "gemini" in str(model or "").lower() else ["gemini-2.5-flash", "gemini-2.0-flash"]
+                  if "gemini-2.0-flash" not in g_models:
+                      g_models.append("gemini-2.0-flash")
+                  body = {
+                      "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                      "generationConfig": {"temperature": 0.25, "responseMimeType": "application/json"},
+                  }
+                  content = None
+                  last_err = None
+                  max_tries = max(3, len(keys) * 2)
+                  for attempt in range(max_tries):
+                      now = time.time()
+                      chosen = -1
+                      soonest = 999999.0
+                      for step in range(len(keys)):
+                          ki = (_GEMINI_KEY_STATE["idx"] + step) % len(keys)
+                          until = _GEMINI_KEY_STATE["cooldown"].get(ki, 0.0)
+                          if until <= now:
+                              chosen = ki
+                              break
+                          soonest = min(soonest, until - now)
+                      if chosen == -1:
+                          time.sleep(min(20.0, max(1.0, soonest + 0.5)))
+                          chosen = _GEMINI_KEY_STATE["idx"] % len(keys)
+                      k = keys[chosen]
+                      _GEMINI_KEY_STATE["idx"] = (chosen + 1) % len(keys)
+
+                      pref = _GEMINI_KEY_STATE["mode"].get(chosen)
+                      modes = ["vertex", "aistudio"] if k.startswith("AQ.") else ["aistudio", "vertex"]
+                      if pref in modes:
+                          modes = [pref] + [m for m in modes if m != pref]
+
+                      rate_limited = False
+                      for md in modes:
+                          for gm in g_models:
+                              if md == "vertex":
+                                  url = f"https://aiplatform.googleapis.com/v1/publishers/google/models/{gm}:generateContent"
+                                  hdrs = {"Content-Type": "application/json", "x-goog-api-key": k}
+                              else:
+                                  url = f"https://generativelanguage.googleapis.com/v1beta/models/{gm}:generateContent?key={k}"
+                                  hdrs = {"Content-Type": "application/json"}
+                              try:
+                                  r = requests.post(url, headers=hdrs, json=body, timeout=60)
+                                  if r.status_code == 429:
+                                      _GEMINI_KEY_STATE["cooldown"][chosen] = time.time() + (25.0 if len(keys) > 1 else 15.0)
+                                      last_err = RuntimeError(f"Gemini key #{chosen + 1} HTTP 429")
+                                      rate_limited = True
+                                      break
+                                  if r.status_code in (401, 403, 404):
+                                      last_err = RuntimeError(f"Gemini {md}/{gm} HTTP {r.status_code}")
+                                      continue
+                                  r.raise_for_status()
+                                  content = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                                  _GEMINI_KEY_STATE["mode"][chosen] = md
+                                  break
+                              except Exception as e:
+                                  last_err = e
+                          if content is not None or rate_limited:
+                              break
+                      if content is not None:
+                          break
+                  if content is None:
+                      raise last_err or RuntimeError("All Gemini API keys failed")
               else:
                   return None
               m = re.search(r"\{[\s\S]*\}", content)
@@ -356,10 +424,10 @@ jobs:
                       if clean_display_fields(act):
                           changed = True
               api_key = os.environ.get("AI_API_KEY", "").strip()
-              gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+              gemini_key = "\n".join([os.environ.get("GEMINI_API_KEY", ""), os.environ.get("GEMINI_API_KEYS", "")]).strip()
               if not api_key and not gemini_key:
                   return changed
-              model = os.environ.get("AI_MODEL", "").strip() or ("gpt-4o-mini" if api_key else "gemini-2.0-flash")
+              model = os.environ.get("AI_MODEL", "").strip() or ("gpt-4o-mini" if api_key else "gemini-2.5-flash")
               base_url = os.environ.get("AI_BASE_URL", "").strip() or "https://api.openai.com/v1"
               try:
                   batch = max(1, min(200, int(os.environ.get("AI_BATCH", "40"))))

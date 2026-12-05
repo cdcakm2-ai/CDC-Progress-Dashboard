@@ -476,6 +476,7 @@
     const payload = {
       contents: [
         {
+          role: "user",
           parts: [
             {
               text: `${stylePrompt}\n\n${opts.text}`
@@ -494,6 +495,35 @@
         }
       }
     };
+
+    if (!keyState.workingEndpoint) keyState.workingEndpoint = {};
+    function getEndpointsForKey(apiKey, chosenIdx) {
+      const vertexModel = model.replace("-preview-tts", "-tts");
+      const vtxPrimary = {
+        id: "vertex_ga",
+        url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(vertexModel)}:generateContent`,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+      };
+      const vtxOrig = {
+        id: "vertex_orig",
+        url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent`,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }
+      };
+      const aiStudio = {
+        id: "aistudio",
+        url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        headers: { "Content-Type": "application/json" }
+      };
+      const list = apiKey.startsWith("AQ.")
+        ? (vertexModel !== model ? [vtxPrimary, aiStudio, vtxOrig] : [vtxPrimary, aiStudio])
+        : [aiStudio, vtxPrimary];
+      const pref = keyState.workingEndpoint[chosenIdx];
+      if (pref) {
+        const hit = list.find((e) => e.id === pref);
+        if (hit) return [hit, ...list.filter((e) => e.id !== pref)];
+      }
+      return list;
+    }
 
     const maxAttempts = Math.max(4, keys.length * 3);
     let lastErr = null;
@@ -525,57 +555,85 @@
       const apiKey = keys[chosenIdx];
       keyState.idx = (chosenIdx + 1) % keys.length;
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      try {
-        const resp = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+      const endpoints = getEndpointsForKey(apiKey, chosenIdx);
+      let handledKeyAttempt = false;
+      for (let ei = 0; ei < endpoints.length; ei++) {
+        const ep = endpoints[ei];
+        try {
+          const resp = await fetch(ep.url, {
+            method: "POST",
+            headers: ep.headers,
+            body: JSON.stringify(payload)
+          });
 
-        if (resp.status === 429) {
-          const errTxt = await resp.text().catch(() => "");
-          const isDaily = /per\s*day|daily|quota\s*exceeded/i.test(errTxt);
-          const backoffMs = isDaily && keys.length > 1 ? 600000 : (16000 + attempt * 8000);
-          keyState.cooldownUntil[chosenIdx] = Date.now() + backoffMs;
-          lastErr = new Error(
-            isDaily
-              ? `API Key #${chosenIdx + 1} දෛනික Limit (429) අවසන් වී ඇත.`
-              : `API Key #${chosenIdx + 1} Rate Limit (429) — ඊළඟ Key/වටයට මාරු වෙමින්...`
-          );
-          onStatus(lastErr.message);
-          continue;
-        }
-
-        if (!resp.ok) {
-          const errJson = await resp.json().catch(() => null);
-          const msg = (errJson && errJson.error && errJson.error.message) || `HTTP ${resp.status}`;
-          if (resp.status === 400 || resp.status === 403 || resp.status === 404) {
-            throw new Error(`Gemini TTS දෝෂය (${resp.status}): ${msg}`);
+          if (resp.status === 429) {
+            const errTxt = await resp.text().catch(() => "");
+            const isDaily = /per\s*day|daily|quota\s*exceeded/i.test(errTxt);
+            const backoffMs = isDaily && keys.length > 1 ? 600000 : (16000 + attempt * 8000);
+            keyState.cooldownUntil[chosenIdx] = Date.now() + backoffMs;
+            lastErr = new Error(
+              isDaily
+                ? `API Key #${chosenIdx + 1} දෛනික Limit (429) අවසන් වී ඇත.`
+                : `API Key #${chosenIdx + 1} Rate Limit (429) — ඊළඟ Key/වටයට මාරු වෙමින්...`
+            );
+            onStatus(lastErr.message);
+            handledKeyAttempt = true;
+            break;
           }
-          lastErr = new Error(`Gemini TTS දෝෂය (${resp.status}): ${msg}`);
-          await sleepMs(3000, isCancelled);
-          continue;
-        }
 
-        const data = await resp.json();
-        const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-        const audioPart = parts.find((p) => p.inlineData && p.inlineData.data);
-        if (!audioPart) {
-          throw new Error("Gemini TTS වෙතින් Audio දත්ත ලැබී නැත.");
-        }
+          if (!resp.ok) {
+            const errJson = await resp.json().catch(() => null);
+            const msg = (errJson && errJson.error && errJson.error.message) || `HTTP ${resp.status}`;
+            // On 403/404, try next endpoint (e.g., Vertex AI Express <-> AI Studio) before failing
+            if ((resp.status === 403 || resp.status === 404 || resp.status === 401) && ei < endpoints.length - 1) {
+              lastErr = new Error(`Gemini TTS දෝෂය (${resp.status}): ${msg}`);
+              continue;
+            }
+            if (resp.status === 400 || resp.status === 401 || resp.status === 403 || resp.status === 404) {
+              // If multiple keys exist, rotate to next key on 401/403 before giving up
+              if (keys.length > 1 && (resp.status === 401 || resp.status === 403)) {
+                keyState.cooldownUntil[chosenIdx] = Date.now() + 600000;
+                lastErr = new Error(`API Key #${chosenIdx + 1} දෝෂය (${resp.status}): ${msg}`);
+                onStatus(lastErr.message);
+                handledKeyAttempt = true;
+                break;
+              }
+              throw new Error(`Gemini TTS දෝෂය (${resp.status}): ${msg}`);
+            }
+            lastErr = new Error(`Gemini TTS දෝෂය (${resp.status}): ${msg}`);
+            await sleepMs(3000, isCancelled);
+            handledKeyAttempt = true;
+            break;
+          }
 
-        const mime = String(audioPart.inlineData.mimeType || "audio/L16;codec=pcm;rate=24000");
-        const rateM = mime.match(/rate=(\d+)/i);
-        const sr = rateM ? parseInt(rateM[1], 10) : 24000;
-        const wavBytes = pcmBase64ToWavBytes(audioPart.inlineData.data, sr);
-        return wavBytes;
-      } catch (err) {
-        if (err && err.message === "__CANCELLED__") throw err;
-        if (/Gemini TTS දෝෂය \((400|403|404)\)/.test(String(err.message || ""))) throw err;
-        lastErr = err;
-        await sleepMs(2500, isCancelled);
+          const data = await resp.json();
+          const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+          const audioPart = parts.find((p) => p.inlineData && p.inlineData.data);
+          if (!audioPart) {
+            throw new Error("Gemini TTS වෙතින් Audio දත්ත ලැබී නැත.");
+          }
+
+          keyState.workingEndpoint[chosenIdx] = ep.id;
+          const mime = String(audioPart.inlineData.mimeType || "audio/L16;codec=pcm;rate=24000");
+          const rawB64 = audioPart.inlineData.data;
+          if (/audio\/(wav|x-wav|wave)/i.test(mime)) {
+            const bin = atob(rawB64);
+            const out = new Uint8Array(bin.length);
+            for (let bi = 0; bi < bin.length; bi++) out[bi] = bin.charCodeAt(bi);
+            return out;
+          }
+          const rateM = mime.match(/rate=(\d+)/i);
+          const sr = rateM ? parseInt(rateM[1], 10) : 24000;
+          return pcmBase64ToWavBytes(rawB64, sr);
+        } catch (err) {
+          if (err && err.message === "__CANCELLED__") throw err;
+          if (/Gemini TTS දෝෂය \((400|401|403|404)\)/.test(String(err.message || ""))) throw err;
+          lastErr = err;
+          if (ei < endpoints.length - 1) continue;
+          await sleepMs(2500, isCancelled);
+        }
       }
+      if (handledKeyAttempt) continue;
     }
 
     throw lastErr || new Error("Gemini TTS Voiceover සෑදීම අසාර්ථක විය.");

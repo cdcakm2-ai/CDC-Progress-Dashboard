@@ -1375,9 +1375,12 @@
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
                   <label class="cdc-lbl" style="margin:0;" for="cdcTtsKeysInput">Google AI Studio Gemini API Key(s) <span id="cdcTtsKeyCount" style="color:#34d399;margin-left:0.35rem;"></span></label>
                   <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
-                    <button type="button" class="cdc-mini-btn play" id="cdcSaveKeysBtn" title="API Keys Browser එකේ ස්ථිරව සුරකින්න"><i class="bi bi-floppy-fill"></i> සුරකින්න (Save)</button>
+                    <button type="button" class="cdc-mini-btn play" id="cdcSaveKeysBtn" title="API Keys Browser එකේ ස්ථිරව සුරකින්න"><i class="bi bi-floppy-fill"></i> සුරකින්න</button>
+                    <button type="button" class="cdc-mini-btn" id="cdcImportKeysBtn" title="ඕනෑම Browser එකකට Keys .txt ගොනුව Upload කරන්න"><i class="bi bi-upload"></i> Key Upload</button>
+                    <button type="button" class="cdc-mini-btn" id="cdcExportKeysBtn" title="Keys Backup .txt ගොනුවක් ලෙස බාගත කරන්න"><i class="bi bi-download"></i> Backup</button>
                     <button type="button" class="cdc-mini-btn" id="cdcToggleKeysBtn"><i class="bi bi-eye"></i> පෙන්වන්න</button>
                     <button type="button" class="cdc-mini-btn del" id="cdcClearKeysBtn"><i class="bi bi-trash"></i> මකන්න</button>
+                    <input type="file" id="cdcImportKeysInput" accept=".txt,.json,text/plain" style="display:none;">
                   </div>
                 </div>
                 <textarea id="cdcTtsKeysInput" class="cdc-keys-ta masked" placeholder="ඔබේ Gemini API Key එක මෙහි paste කරන්න (Keys කිහිපයක් ඇත්නම් පේළි වෙන්කර දෙන්න — එකක් limit වුණොත් ඊළඟ Key එකට ස්වයංක්‍රීයව මාරු වේ. Keys ඔබේ browser එකේ පමණක් සුරැකේ)."></textarea>

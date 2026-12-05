@@ -764,6 +764,58 @@
         });
       }
 
+      const importKeysBtn = sec.querySelector("#cdcImportKeysBtn");
+      const importKeysInp = sec.querySelector("#cdcImportKeysInput");
+      if (importKeysBtn && importKeysInp && keysTa) {
+        importKeysBtn.addEventListener("click", () => { importKeysInp.value = ""; importKeysInp.click(); });
+        importKeysInp.addEventListener("change", async () => {
+          const f = importKeysInp.files && importKeysInp.files[0];
+          if (!f) return;
+          try {
+            const raw = await f.text();
+            let extracted = raw;
+            try {
+              const obj = JSON.parse(raw);
+              if (Array.isArray(obj)) extracted = obj.join("\n");
+              else if (obj && Array.isArray(obj.keys)) extracted = obj.keys.join("\n");
+              else if (obj && typeof obj.keys === "string") extracted = obj.keys;
+            } catch (_) {}
+            const parsed = AudioEngine ? AudioEngine.parseApiKeys(extracted) : [];
+            if (!parsed.length) {
+              alert("මෙම ගොනුවේ වලංගු API Keys හමු නොවීය.");
+              return;
+            }
+            const existing = AudioEngine ? AudioEngine.parseApiKeys(state.ttsApiKeys) : [];
+            const merged = Array.from(new Set([...existing, ...parsed]));
+            state.ttsApiKeys = merged.join("\n");
+            keysTa.value = state.ttsApiKeys;
+            persistTtsSettings(true);
+            updateKeyCountBadge(true);
+          } catch (err) {
+            alert(`Key ගොනුව කියවීම අසාර්ථකයි: ${err.message}`);
+          }
+        });
+      }
+
+      const exportKeysBtn = sec.querySelector("#cdcExportKeysBtn");
+      if (exportKeysBtn) {
+        exportKeysBtn.addEventListener("click", () => {
+          const parsed = AudioEngine ? AudioEngine.parseApiKeys(state.ttsApiKeys) : [];
+          if (!parsed.length) {
+            alert("Backup කිරීමට පළමුව API Key එකක් ඇතුළත් කරන්න.");
+            return;
+          }
+          const blob = new Blob([parsed.join("\n") + "\n"], { type: "text/plain;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "cdc_gemini_api_keys_private.txt";
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+        });
+      }
+
       const toggleKeysBtn = sec.querySelector("#cdcToggleKeysBtn");
       if (toggleKeysBtn && keysTa) {
         toggleKeysBtn.addEventListener("click", () => {
