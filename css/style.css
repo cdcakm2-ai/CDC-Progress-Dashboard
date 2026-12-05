@@ -2326,3 +2326,28 @@ body {
 .progress-fill{min-height:100%}
 .glass-select,select{max-width:100%}
 .kpi-grid>.kpi-card,.kpi-grid>.stat-card-3d{min-width:0}
+
+/* === All-tab audit fixes === */
+.nav-tab-btn .tab-badge{white-space:nowrap;flex:0 0 auto}
+.progress-track{height:12px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;min-height:12px;border-radius:999px;background:linear-gradient(90deg,#2563eb,#38bdf8)}
+.hero-banner-card{padding-top:1.8rem;overflow:visible}
+.hero-tag{margin-top:.2rem}
+.stat-subtext{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.stat-subtext .glass-badge{white-space:normal}
+.filter-pills-row{display:flex;flex-wrap:wrap;gap:.5rem;overflow-x:visible}
+.glass-select,select{max-width:100%;text-overflow:ellipsis;padding-right:2rem}
+input::placeholder{text-overflow:ellipsis}
+.kpi-grid{align-items:start}
+.kpi-grid>*{height:auto;min-height:0}
+.an-heatmap-container{flex-wrap:wrap}
+.comparison-table thead th{position:sticky;top:0;background:#0f1e38;z-index:3}
+.subtabs-bar{flex-wrap:wrap;overflow-x:visible}
+#activeGnShowcaseBanner{overflow:visible;padding-top:1.6rem}
+.report-filter-grid{align-items:end}
+
+.chart-card{display:flex;flex-direction:column}
+.chart-canvas-wrap{position:relative;flex:1;min-height:260px;height:calc(100% - 56px)}
+.chart-canvas-wrap canvas{width:100%!important;height:100%!important}
+
+.report-preview p,.report-document p{-webkit-line-clamp:unset;max-height:none}
