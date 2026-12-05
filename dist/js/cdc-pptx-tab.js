@@ -198,7 +198,7 @@
     let desc = String(act.descriptionSi || "").trim();
     if (desc) {
       desc = desc.replace(/^අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?මෙහෙයවීමෙන්[,\s]*/, "");
-      desc = desc.replace(/^\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාසයේ[\s\S]*?සභාවේ\s*/, "");
+      desc = desc.replace(/^\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?සභාව(?:ේ|(?:\s+විසින්\s+මෙම\s+වැඩසටහන\s+සාර්ථකව\s+සංවිධානය\s+කරන\s+ලදී\.?))\s*/, "");
       desc = desc.replace(/\s*වැඩසටහන\s+\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+පැවැත්විණි\.?[\s\S]*$/, "");
       desc = desc.replace(/\s*[^\s.]+\s+අංශය\s+යටතේ\s+වැඩසටහන\s+සාර්ථකව[\s\S]*$/, "");
       desc = desc.replace(/^\[[^\]]+\]\s*/, "");
@@ -377,35 +377,94 @@
     return omitMonth ? dayStr : `${monthName} ${dayStr}`;
   }
 
-  function polishBroadcastClause(rawText, endingIdx) {
+  const VARIED_ENDINGS_INDEF = [
+    { text: "පැවැත්වුණා.", tag: "pawathwuna" },
+    { text: "ක්‍රියාත්මක වුණා.", tag: "kriyawuna" },
+    { text: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
+    { text: "ක්‍රියාත්මක කෙරුණා.", tag: "kriyak" },
+    { text: "පැවැත්විණි.", tag: "pawathwini" },
+    { text: "සංවිධානය වුණා.", tag: "sanwidhana_w" }
+  ];
+
+  const VARIED_ENDINGS_DEF = [
+    { text: "සාර්ථකව පැවැත්වුණා.", tag: "pawathwuna" },
+    { text: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
+    { text: "ක්‍රියාත්මක කෙරුණා.", tag: "kriyak" },
+    { text: "පැවැත්විණි.", tag: "pawathwini" }
+  ];
+
+  function pickVariedEnding(pool, seedIdx, lastTag) {
+    for (let step = 0; step < pool.length; step++) {
+      const cand = pool[(seedIdx + step) % pool.length];
+      if (cand.tag !== lastTag) return cand;
+    }
+    return pool[seedIdx % pool.length];
+  }
+
+  function polishBroadcastClause(rawText, seedIdx, lastTag) {
     let txt = stripEmojis(String(rawText || ""))
       .replace(/^\[[^\]]+\]\s*/, "")
       .replace(/\s*\n+\s*/g, " ")
       .replace(/^[✦●•\-*\s.,:;–—]+/, "")
       .replace(/[.!?]+$/, "")
       .trim();
-    if (!txt) return "ප්‍රජා සංවර්ධන වැඩසටහනක් පැවැත්වුණා.";
-
-    const alreadyFinite = /(පැවැත්වුණා|පැවැත්විණි|පැවැත්වීය|කෙරුණා|කරන\s*ලදී|සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|ක්‍රියාත්මක\s*විය|ක්‍රියාත්මක\s*කෙරුණා|ලබා\s*දුන්නා|ලබා\s*දෙන\s*ලදී|බෙදා\s*දුන්නා|බෙදා\s*දෙන\s*ලදී|සිදු\s*විය|අවසන්\s*විය|සම්පූර්ණ\s*කෙරුණා|විය|වුණා|කළා|දුන්නා|ගත්තා|තැබුවා|කළේය|ලදී)$/;
-    if (alreadyFinite.test(txt)) {
-      return txt + ".";
+    if (!txt) {
+      const pick = pickVariedEnding(VARIED_ENDINGS_INDEF, seedIdx, lastTag);
+      return { text: `ප්‍රජා සංවර්ධන වැඩසටහනක් ${pick.text}`, tag: pick.tag };
     }
 
-    const endings = [
-      "පැවැත්වුණා.",
-      "සිදු කෙරුණා.",
-      "ක්‍රියාත්මක කෙරුණා.",
-      "සංවිධානය කෙරුණා."
+    // 1. Action-matched natural Sri Lankan TV news verbs (fixes awkward "විවෘත කිරීම සිදු කෙරුණා" etc.)
+    const actionRules = [
+      { re: /විවෘත\s*කිරීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: "විවෘත කෙරුණා.", tag: "open" },
+      { re: /ආරම්භ\s*කිරීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: "ආරම්භ කෙරුණා.", tag: "start" },
+      { re: /බෙදා\s*දීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: lastTag === "beda" ? "පිරිනැමුණා." : "බෙදා දුන්නා.", tag: lastTag === "beda" ? "piri" : "beda" },
+      { re: /ලබා\s*දීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|සිදු\s*විය))?$/, rep: lastTag === "laba" ? "පිරිනැමුණා." : "ලබා දුන්නා.", tag: lastTag === "laba" ? "piri" : "laba" },
+      { re: /පිරිනැමීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී))?$/, rep: "පිරිනැමුණා.", tag: "piri" },
+      { re: /සහය(?:ෝගය)?\s*දැක්වීම(?:\s*(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී))?$/, rep: "සහයෝගය ලබා දුන්නා.", tag: "support" },
+      { re: /(?:සවි|ස්ථාපනය|පිහිටුව)\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "ස්ථාපිත කෙරුණා.", tag: "install" },
+      { re: /පරීක්ෂා\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "පරීක්ෂාවට ලක් කෙරුණා.", tag: "inspect" },
+      { re: /සංවිධානය(?:\s*කිරීම)?(?:\s*සිදු\s*කෙරුණා)?$/, rep: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
+      { re: /පිරිසිදු\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: lastTag === "clean" ? "පිරිසිදු කෙරුණා." : "පිරිසිදු කළා.", tag: "clean" },
+      { re: /දැනුවත්\s*කිරීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "දැනුවත් කෙරුණා.", tag: "aware" },
+      { re: /පැ[ලළ]\s*සිටුවීම(?:\s*සිදු\s*කෙරුණා)?$/, rep: "පැළ සිටුවීමේ වැඩසටහනක් ක්‍රියාත්මක වුණා.", tag: "kriyawuna" }
     ];
-    const ending = endings[endingIdx % endings.length];
+    for (const r of actionRules) {
+      if (r.re.test(txt)) {
+        return { text: txt.replace(r.re, r.rep), tag: r.tag };
+      }
+    }
 
-    if (/(පැවැත්වීම|පැවැත්විම|සිදු\s*කිරීම|සිදු\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/.test(txt)) {
-      return txt.replace(/(පැවැත්වීම|පැවැත්විම|සිදු\s*කිරීම|සිදු\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/, "").trim() + " " + ending;
+    // 2. Replace monotonous repetitive "සිදු කෙරුණා" / "සිදු කරන ලදී" endings with rich varied TV broadcast verbs
+    const monoTailRe = /\s+(?:සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|පවත්වන\s*ලදී|පැවැත්වුණා|පැවැත්විණි|ක්‍රියාත්මක\s*වුණා|ක්‍රියාත්මක\s*කෙරුණා|සංවිධානය\s*කෙරුණා)$/;
+    if (monoTailRe.test(txt)) {
+      const stem = txt.replace(monoTailRe, "").trim();
+      const isDefinite = /(?:වැඩසටහන|ශ්‍රමදානය|සායනය|පුහුණුව|රැස්වීම|සැමරුම|පිංකම|පින්කම|තරගාවලිය|වැඩමුළුව)$/.test(stem);
+      const isIndef = /(?:වැඩසටහනක්|ශ්‍රමදානයක්|සායනයක්|පුහුණුවක්|රැස්වීමක්|සැමරුමක්|පිංකමක්|පින්කමක්|තරගාවලියක්|වැඩමුළුවක්|වැඩසටහන්|ශ්‍රමදාන)$/.test(stem);
+      if (isDefinite || isIndef) {
+        const pick = pickVariedEnding(isDefinite ? VARIED_ENDINGS_DEF : VARIED_ENDINGS_INDEF, seedIdx, lastTag);
+        return { text: `${stem} ${pick.text}`, tag: pick.tag };
+      }
+      // If it already has a distinct natural ending different from lastTag, keep it
+      if (!/සිදු\s*කෙරුණා$/.test(txt)) {
+        const tag = txt.slice(-8);
+        if (tag !== lastTag) return { text: txt + ".", tag };
+      }
+      const pick = pickVariedEnding(VARIED_ENDINGS_INDEF, seedIdx, lastTag);
+      return { text: `${stem} ${pick.text}`, tag: pick.tag };
     }
-    if (/(කිරීම|ලබා\s*දීම|බෙදා\s*දීම|පිරිසිදු\s*කිරීම|සංවිධානය|ඉදි\s*කිරීම|ප්‍රතිසංස්කරණය|සිටුවීම|පරීක්ෂා\s*කිරීම|පැල\s*සිටුවීම|වැඩිදියුණු\s*කිරීම|දැනුවත්\s*කිරීම)$/.test(txt)) {
-      return `${txt} සිදු කෙරුණා.`;
+
+    // 3. Keep other genuinely distinct natural Sinhala finite verbs (දුන්නා, පිරිනැමුණා, විවෘත කෙරුණා, කළා, විය, etc.)
+    const distinctFinite = /(පිරිනැමුණා|බෙදා\s*දුන්නා|ලබා\s*දුන්නා|විවෘත\s*කෙරුණා|ආරම්භ\s*කෙරුණා|ස්ථාපිත\s*කෙරුණා|අවසන්\s*විය|සම්පූර්ණ\s*කෙරුණා|සිදු\s*විය|විය|වුණා|කළා|දුන්නා|ගත්තා|තැබුවා|කළේය|ලදී)$/;
+    if (distinctFinite.test(txt)) {
+      return { text: txt + ".", tag: txt.slice(-8) };
     }
-    return `${txt} ${ending}`;
+
+    // 4. Clean dangling nominalizers (පැවැත්වීම / සිදු කිරීම / ක්‍රියාත්මක කිරීම) and add a varied broadcast verb
+    let cleanStem = txt.replace(/(?:පැවැත්වීම|පැවැත්විම|සිදු\s*කිරීම|සිදු\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/, "").trim();
+    cleanStem = cleanStem.replace(/ශ්‍රමදාන$/, "ශ්‍රමදානයක්").replace(/වැඩටහන$/, "වැඩසටහනක්").replace(/(?:දීමේ|කිරීමේ)$/, "$& වැඩසටහනක්");
+    const isDef = /(?:වැඩසටහන|ශ්‍රමදානය|සායනය|පුහුණුව|රැස්වීම|සැමරුම|පිංකම|පින්කම|තරගාවලිය|වැඩමුළුව)$/.test(cleanStem);
+    const pick = pickVariedEnding(isDef ? VARIED_ENDINGS_DEF : VARIED_ENDINGS_INDEF, seedIdx, lastTag);
+    return { text: `${cleanStem} ${pick.text}`, tag: pick.tag };
   }
 
   function buildNewsScriptItems(activities) {
@@ -428,6 +487,8 @@
     });
 
     const connectors = ["එමෙන්ම", "ඊට අමතරව", "තවද"];
+    let lastEndingTag = "";
+    let sentenceCounter = 0;
 
     return groups.map((grp, gIdx) => {
       const summaryParts = [];
@@ -435,7 +496,7 @@
       let prevDate = "";
       let prevYM = "";
 
-      // Sort items chronologically within the division for natural October broadcast storytelling
+      // Sort items chronologically within the division for natural Sri Lankan TV news storytelling
       const sortedItems = [...grp.items].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
 
       sortedItems.forEach((act, pIdx) => {
@@ -450,23 +511,7 @@
 
         const userEdited = Boolean(state.edits[act.id] && state.edits[act.id].newsline && state.edits[act.id].newsline !== defaults.newsline);
 
-        // If single-program division and already AI-polished broadcast descriptionSi (exact October style!), use directly
-        if (
-          sortedItems.length === 1 &&
-          !userEdited &&
-          act.aiPolished &&
-          act.descriptionSi &&
-          String(act.descriptionSi).includes("වසමේදී") &&
-          !String(act.descriptionSi).includes("අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාස") &&
-          String(act.descriptionSi).length <= 260
-        ) {
-          sentences.push(String(act.descriptionSi).replace(/\s+/g, " ").trim());
-          prevDate = dStr;
-          prevYM = ym;
-          return;
-        }
-
-        // Choose the highest-quality clause: AI newsScriptClauseSi > AI descriptionSi body > user edit > core desc
+        // Choose the highest-quality clause: user edit > AI newsScriptClauseSi > AI descriptionSi body > core desc
         let body = "";
         if (userEdited) {
           body = String(state.edits[act.id].newsline).trim();
@@ -485,12 +530,32 @@
           const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
           body = sents[0] && sents[0].length >= 25 ? sents[0] : body.slice(0, 210).replace(/\s+\S*$/, "").trim();
         }
-        const clause = polishBroadcastClause(body, gIdx + pIdx);
 
-        const divDisplay = grp.gn.endsWith("වසම") ? grp.gn : `${grp.gn} වසම`;
+        const polished = polishBroadcastClause(body, sentenceCounter++, lastEndingTag);
+        lastEndingTag = polished.tag;
+        const clause = polished.text;
+
+        const cleanGn = grp.gn.replace(/\s*\/\s*/g, "/");
+        const divDisplay = cleanGn.endsWith("වසම") ? cleanGn : `${cleanGn} වසම`;
+
         if (pIdx === 0) {
-          const datePart = spokenDate ? ` ${spokenDate}` : "";
-          sentences.push(`${divDisplay}ේදී${datePart} ${clause}`);
+          // Rotate natural Sri Lankan TV news anchor lead-ins (varying division at start vs after date!)
+          const styleIdx = gIdx % 5;
+          if (!spokenDate) {
+            sentences.push(`${divDisplay}ේදී ${clause}`);
+          } else if (styleIdx === 0) {
+            sentences.push(`${divDisplay}ේදී ${spokenDate} ${clause}`);
+          } else if (styleIdx === 1) {
+            sentences.push(`${spokenDate} ${divDisplay}ේදී ${clause}`);
+          } else if (styleIdx === 2) {
+            sentences.push(`${divDisplay}ේ ${spokenDate} ${clause}`);
+          } else if (styleIdx === 3) {
+            sentences.push(`${spokenDate} ${divDisplay} තුළ ${clause}`);
+          } else if (!clause.includes("ප්‍රජා සංවර්ධන සභා")) {
+            sentences.push(`${divDisplay}ේ ප්‍රජා සංවර්ධන සභාවේ මැදිහත්වීමෙන් ${spokenDate} ${clause}`);
+          } else {
+            sentences.push(`${divDisplay}ේදී ${spokenDate} ${clause}`);
+          }
         } else if (dStr && dStr === prevDate) {
           sentences.push(`එදිනම ${clause}`);
         } else {
