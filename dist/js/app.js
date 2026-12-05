@@ -1555,7 +1555,8 @@ class PssApp {
   }
 
 renderOverviewTab() { this.renderLatestMonthProgress(); }
-renderLatestMonthProgress() { const container = document.getElementById("latestMonthProgressContainer") || document.getElementById("overviewRecentList"); if (!container) return; const acts = this.data.activities || []; const mSet = new Set(); acts.forEach(a => { const d = (a.date || "").trim(); if (/^\d{4}-\d{2}/.test(d)) mSet.add(d.slice(0, 7)); }); const months = Array.from(mSet).sort(); const latestKey = months.length ? months[months.length - 1] : null; if (!latestKey) { container.innerHTML = '<div style="color:#94A3B8;text-align:center;padding:1.5rem;">නවතම මාසයේ දත්ත හමු නොවීය...</div>'; return; } const siM = {"01":"ජනවාරි","02":"පෙබරවාරි","03":"මාර්තු","04":"අප්‍රේල්","05":"මැයි","06":"ජූනි","07":"ජූලි","08":"අගෝස්තු","09":"සැප්තැම්බර්","10":"ඔක්තෝම්බර්","11":"නොවැම්බර්","12":"දෙසැම්බර්"}; const parts = latestKey.split("-"); const monthLabel = parts[0] + " " + (siM[parts[1]] || parts[1]); const dynamicTabLabel = monthLabel + " ප්‍රගතිය"; if (this.tabTitles) this.tabTitles["latest-month"] = dynamicTabLabel; const sideLatestEl = document.getElementById("sideLatestMonthLabel"); if (sideLatestEl) sideLatestEl.textContent = "2. " + dynamicTabLabel; if (this.currentTab === "latest-month") { const topTitleEl = document.getElementById("currentViewTitle"); if (topTitleEl) topTitleEl.textContent = dynamicTabLabel; } const mActs = acts.filter(a => (a.date || "").trim().startsWith(latestKey)); const gnCounts = {}; const secCounts = {}; let photoCount = 0; mActs.forEach(a => { const gn = a.gnNameSi || a.gnDivision || "වෙනත්"; gnCounts[gn] = (gnCounts[gn] || 0) + 1; const sec = a.sectorSi || a.sector || a.categorySi || a.category || "වෙනත්"; secCounts[sec] = (secCounts[sec] || 0) + 1; if (Array.isArray(a.images)) photoCount += a.images.length; else if (Array.isArray(a.photos)) photoCount += a.photos.length; }); const actCount = mActs.length; const daysCount = this.getUniqueActiveDays(mActs); const gnCount = Object.keys(gnCounts).length; const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]); const sortedGn = Object.entries(gnCounts).sort((a, b) => b[1] - a[1]); const sortedActs = mActs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); const secHtml = sortedSec.map(([s, c]) => '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + s + '</span><span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></div>').join(""); const activeGn = this.selectedLatestMonthDivision || "__ALL__"; const resetBtnHtml = '<button type="button" class="latest-gn-filter-btn" data-gn-filter="__ALL__" style="cursor:pointer;background:' + (activeGn === "__ALL__" ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.06)') + ';border:1px solid ' + (activeGn === "__ALL__" ? '#38BDF8' : 'rgba(255,255,255,0.12)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;color:#FFFFFF;font-weight:600;">සියලුම වසම් <span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + actCount + '</span></button>'; const gnHtml = resetBtnHtml + sortedGn.map(([g, c]) => { const isSel = activeGn === g; return '<button type="button" class="latest-gn-filter-btn" data-gn-filter="' + String(g).replace(/"/g, '&quot;') + '" style="cursor:pointer;background:' + (isSel ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.04)') + ';border:1px solid ' + (isSel ? '#10B981' : 'rgba(255,255,255,0.08)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + g + '</span><span class="glass-badge green" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></button>'; }).join(""); const filteredActs = (activeGn === "__ALL__") ? sortedActs : (activeGn ? sortedActs.filter(a => (a.gnNameSi || a.gnDivision || "වෙනත්") === activeGn) : []); const actLightboxMap = []; const listHtml = filteredActs.map((a, idx) => { const rawP = a.photoObjects || a.photos || a.images || a.photoUrls || []; const photos = rawP.map((p, i) => { const u = this.resolveDriveImageUrl(p); return u ? { id: (p && typeof p === "object" && p.id) ? p.id : `${a.id || idx}-p${i}`, thumbnail: u, full: u, url: u, caption: a.titleSi || a.title || "", date: a.date || "", gn: a.gnNameSi || a.gnDivision || "" } : null; }).filter(Boolean); const _seenU=new Set(); const photosDedup=photos.filter(ph=>{if(_seenU.has(ph.url))return false;_seenU.add(ph.url);return true;}); photos.length=0; photos.push(...photosDedup); actLightboxMap[idx] = photos; const titleText = this.buildBlogHeadline(a); const descText = this.cleanSinhalaText([a.fullDescription, a.description, a.details, a.rawDescription, a.narrative, a.summary, a.actionsSi, a.titleSi, a.title].map((v) => this.cleanSinhalaText(v || "")).filter(Boolean).sort((x, y) => y.length - x.length)[0] || ""); const secText = this.cleanSinhalaText(a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"); const siDate = this.formatSinhalaDate(a.date || ""); const ribbonHtml = `<div class="news-blog-ribbon" style="background:linear-gradient(90deg,#0f294a,#1e3a8a);color:#ffffff;padding:0.45rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;"><span><i class="bi bi-tag-fill"></i> ${secText}</span><span><i class="bi bi-calendar3"></i> ${siDate || (a.date || "")}</span><span><i class="bi bi-images"></i> ${photos.length} \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4</span></div>`; const collageHtml = this.buildPhotoCollageHTML(photos, titleText); return `<div class="editorial-activity-card" data-latest-act-idx="${idx}">${this.buildNewsHeading(a, photos.length)}${collageHtml}<p class="editorial-card-description">${descText}</p><div class="editorial-card-meta"><span class="editorial-meta-badge division-pill"><i class="bi bi-geo-alt-fill"></i> ${a.gnNameSi || a.gnDivision || "-"}</span><span class="editorial-meta-badge date-pill"><i class="bi bi-calendar3"></i> ${a.date || ""}</span><span class="editorial-meta-badge sector-pill"><i class="bi bi-tag-fill"></i> ${a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"}</span></div></div>`; }).join(""); container.innerHTML = '<div style="background:rgba(15,23,44,0.7);border-radius:14px;padding:1.2rem;border:1px solid rgba(255,255,255,0.08);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><div><span style="font-size:0.8rem;color:#94A3B8;">නවතම සක්‍රීය මාසයේ ප්‍රගතිය</span><h3 style="font-size:1.35rem;font-weight:800;color:#FFFFFF;margin:0.2rem 0 0 0;"><span class="blue-text-gradient">' + monthLabel + '</span></h3></div><span class="glass-badge green" style="font-size:0.78rem;padding:0.35rem 0.8rem;"><i class="bi bi-check-circle-fill"></i> ස්වයංක්‍රීයව යාවත්කාලීන වේ</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.7rem;margin-bottom:1.1rem;" class="latest-month-mini-kpis"><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #38BDF8;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වැඩසටහන් ගණන</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + actCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #FBBF24;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">සක්‍රීය දින</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + daysCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #34D399;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වාර්තා කළ වසම්</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + gnCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #A78BFA;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">ඡායාරූප</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + photoCount + '</div></div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-pie-chart-fill text-info"></i> ක්ෂේත්‍ර අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + secHtml + '</div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-geo-alt-fill text-success"></i> වසම් අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + gnHtml + '</div></div><div><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-list-check text-gold"></i> ' + monthLabel + ' වැඩසටහන් ලැයිස්තුව (' + filteredActs.length + ')</div><div style="display:flex;flex-direction:column;gap:0.5rem;max-height:420px;overflow-y:auto;padding-right:0.25rem;">' + (activeGn ? listHtml : '<div style="padding:1rem;text-align:center;color:#94A3B8;font-size:0.85rem;background:rgba(255,255,255,0.03);border-radius:10px;">\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1\u0DCA \u0DC0\u0DD2\u0DC3\u0DCA\u0DAD\u0DBB \u0DC4\u0DCF \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4 \u0DB6\u0DD0\u0DBD\u0DD3\u0DB8\u0DA7 \'\u0DC3\u0DD2\u0DBA\u0DBD\u0DD4\u0DB8 \u0DC0\u0DC3\u0DB8\u0DCA\' \u0DC4\u0DDD \u0D85\u0DAF\u0DCF\u0DC5 \u0D9C\u0DCA\u200D\u0DBB\u0DCF\u0DB8 \u0DB1\u0DD2\u0DBD\u0DB0\u0DCF\u0DBB\u0DD3 \u0DC0\u0DC3\u0DB8\u0D9A\u0DCA \u0DB8\u0DAD \u0DA7\u0DA0\u0DCA/\u0D9A\u0DCA\u0DBD\u0DD2\u0D9A\u0DCA \u0D9A\u0DBB\u0DB1\u0DCA\u0DB1.</div>') + '</div></div></div>'; container.querySelectorAll(".latest-gn-filter-btn").forEach(btn => { btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const gn = btn.getAttribute("data-gn-filter"); this.selectedLatestMonthDivision = (this.selectedLatestMonthDivision === gn) ? "__ALL__" : gn; this.renderLatestMonthProgress(); }); }); }
+renderLatestMonthProgress() { const container = document.getElementById("latestMonthProgressContainer") || document.getElementById("overviewRecentList"); if (!container) return; const acts = this.data.activities || []; const mSet = new Set(); acts.forEach(a => { const d = (a.date || "").trim(); if (/^\d{4}-\d{2}/.test(d)) mSet.add(d.slice(0, 7)); }); const months = Array.from(mSet).sort(); const latestKey = months.length ? months[months.length - 1] : null; if (!latestKey) { container.innerHTML = '<div style="color:#94A3B8;text-align:center;padding:1.5rem;">නවතම මාසයේ දත්ත හමු නොවීය...</div>'; return; } const siM = {"01":"ජනවාරි","02":"පෙබරවාරි","03":"මාර්තු","04":"අප්‍රේල්","05":"මැයි","06":"ජූනි","07":"ජූලි","08":"අගෝස්තු","09":"සැප්තැම්බර්","10":"ඔක්තෝම්බර්","11":"නොවැම්බර්","12":"දෙසැම්බර්"}; const parts = latestKey.split("-"); const monthLabel = parts[0] + " " + (siM[parts[1]] || parts[1]); const dynamicTabLabel = monthLabel + " ප්‍රගතිය"; if (this.tabTitles) this.tabTitles["latest-month"] = dynamicTabLabel; const sideLatestEl = document.getElementById("sideLatestMonthLabel"); if (sideLatestEl) sideLatestEl.textContent = "2. " + dynamicTabLabel; if (this.currentTab === "latest-month") { const topTitleEl = document.getElementById("currentViewTitle"); if (topTitleEl) topTitleEl.textContent = dynamicTabLabel; } const mActs = acts.filter(a => (a.date || "").trim().startsWith(latestKey)); const gnCounts = {}; const secCounts = {}; let photoCount = 0; mActs.forEach(a => { const gn = a.gnNameSi || a.gnDivision || "වෙනත්"; gnCounts[gn] = (gnCounts[gn] || 0) + 1; const sec = a.sectorSi || a.sector || a.categorySi || a.category || "වෙනත්"; secCounts[sec] = (secCounts[sec] || 0) + 1; if (Array.isArray(a.images)) photoCount += a.images.length; else if (Array.isArray(a.photos)) photoCount += a.photos.length; }); const actCount = mActs.length; const daysCount = this.getUniqueActiveDays(mActs); const gnCount = Object.keys(gnCounts).length; const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]); const sortedGn = Object.entries(gnCounts).sort((a, b) => b[1] - a[1]); const sortedActs = mActs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); const secHtml = sortedSec.map(([s, c]) => '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + s + '</span><span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></div>').join(""); const activeGn = this.selectedLatestMonthDivision || "__ALL__"; const resetBtnHtml = '<button type="button" class="latest-gn-filter-btn" data-gn-filter="__ALL__" style="cursor:pointer;background:' + (activeGn === "__ALL__" ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.06)') + ';border:1px solid ' + (activeGn === "__ALL__" ? '#38BDF8' : 'rgba(255,255,255,0.12)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;color:#FFFFFF;font-weight:600;">සියලුම වසම් <span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + actCount + '</span></button>'; const gnHtml = resetBtnHtml + sortedGn.map(([g, c]) => { const isSel = activeGn === g; return '<button type="button" class="latest-gn-filter-btn" data-gn-filter="' + String(g).replace(/"/g, '&quot;') + '" style="cursor:pointer;background:' + (isSel ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.04)') + ';border:1px solid ' + (isSel ? '#10B981' : 'rgba(255,255,255,0.08)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + g + '</span><span class="glass-badge green" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></button>'; }).join(""); const filteredActs = (activeGn === "__ALL__") ? sortedActs : (activeGn ? sortedActs.filter(a => (a.gnNameSi || a.gnDivision || "වෙනත්") === activeGn) : []);
+    const dispCount = filteredActs.length; const dispDays = this.getUniqueActiveDays(filteredActs); const dispGn = (activeGn === "__ALL__") ? gnCount : (filteredActs.length ? 1 : 0); const dispPhotos = filteredActs.reduce((acc, a) => acc + ((a.photoObjects || a.photos || a.images || a.photoUrls || []).length), 0); const actLightboxMap = []; const listHtml = filteredActs.map((a, idx) => { const rawP = a.photoObjects || a.photos || a.images || a.photoUrls || []; const photos = rawP.map((p, i) => { const u = this.resolveDriveImageUrl(p); return u ? { id: (p && typeof p === "object" && p.id) ? p.id : `${a.id || idx}-p${i}`, thumbnail: u, full: u, url: u, caption: a.titleSi || a.title || "", date: a.date || "", gn: a.gnNameSi || a.gnDivision || "" } : null; }).filter(Boolean); const _seenU=new Set(); const photosDedup=photos.filter(ph=>{if(_seenU.has(ph.url))return false;_seenU.add(ph.url);return true;}); photos.length=0; photos.push(...photosDedup); actLightboxMap[idx] = photos; const titleText = this.buildBlogHeadline(a); const descText = this.cleanSinhalaText([a.fullDescription, a.description, a.details, a.rawDescription, a.narrative, a.summary, a.actionsSi, a.titleSi, a.title].map((v) => this.cleanSinhalaText(v || "")).filter(Boolean).sort((x, y) => y.length - x.length)[0] || ""); const secText = this.cleanSinhalaText(a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"); const siDate = this.formatSinhalaDate(a.date || ""); const ribbonHtml = `<div class="news-blog-ribbon" style="background:linear-gradient(90deg,#0f294a,#1e3a8a);color:#ffffff;padding:0.45rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;"><span><i class="bi bi-tag-fill"></i> ${secText}</span><span><i class="bi bi-calendar3"></i> ${siDate || (a.date || "")}</span><span><i class="bi bi-images"></i> ${photos.length} \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4</span></div>`; const collageHtml = this.buildPhotoCollageHTML(photos, titleText); return `<div class="editorial-activity-card" data-latest-act-idx="${idx}">${this.buildNewsHeading(a, photos.length)}${collageHtml}<p class="editorial-card-description">${descText}</p><div class="editorial-card-meta"><span class="editorial-meta-badge division-pill"><i class="bi bi-geo-alt-fill"></i> ${a.gnNameSi || a.gnDivision || "-"}</span><span class="editorial-meta-badge date-pill"><i class="bi bi-calendar3"></i> ${a.date || ""}</span><span class="editorial-meta-badge sector-pill"><i class="bi bi-tag-fill"></i> ${a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"}</span></div></div>`; }).join(""); container.innerHTML = '<div style="background:rgba(15,23,44,0.7);border-radius:14px;padding:1.2rem;border:1px solid rgba(255,255,255,0.08);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><div><span style="font-size:0.8rem;color:#94A3B8;">නවතම සක්‍රීය මාසයේ ප්‍රගතිය</span><h3 style="font-size:1.35rem;font-weight:800;color:#FFFFFF;margin:0.2rem 0 0 0;"><span class="blue-text-gradient">' + monthLabel + '</span></h3></div><span class="glass-badge green" style="font-size:0.78rem;padding:0.35rem 0.8rem;"><i class="bi bi-check-circle-fill"></i> ස්වයංක්‍රීයව යාවත්කාලීන වේ</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.7rem;margin-bottom:1.1rem;" class="latest-month-mini-kpis"><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #38BDF8;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වැඩසටහන් ගණන</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #FBBF24;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">සක්‍රීය දින</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispDays + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #34D399;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වාර්තා කළ වසම්</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispGn + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #A78BFA;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">ඡායාරූප</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispPhotos + '</div></div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-pie-chart-fill text-info"></i> ක්ෂේත්‍ර අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + secHtml + '</div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-geo-alt-fill text-success"></i> වසම් අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + gnHtml + '</div></div><div><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-list-check text-gold"></i> ' + monthLabel + ' වැඩසටහන් ලැයිස්තුව (' + filteredActs.length + ')</div><div style="display:flex;flex-direction:column;gap:0.5rem;max-height:420px;overflow-y:auto;padding-right:0.25rem;">' + (activeGn ? listHtml : '<div style="padding:1rem;text-align:center;color:#94A3B8;font-size:0.85rem;background:rgba(255,255,255,0.03);border-radius:10px;">\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1\u0DCA \u0DC0\u0DD2\u0DC3\u0DCA\u0DAD\u0DBB \u0DC4\u0DCF \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4 \u0DB6\u0DD0\u0DBD\u0DD3\u0DB8\u0DA7 \'\u0DC3\u0DD2\u0DBA\u0DBD\u0DD4\u0DB8 \u0DC0\u0DC3\u0DB8\u0DCA\' \u0DC4\u0DDD \u0D85\u0DAF\u0DCF\u0DC5 \u0D9C\u0DCA\u200D\u0DBB\u0DCF\u0DB8 \u0DB1\u0DD2\u0DBD\u0DB0\u0DCF\u0DBB\u0DD3 \u0DC0\u0DC3\u0DB8\u0D9A\u0DCA \u0DB8\u0DAD \u0DA7\u0DA0\u0DCA/\u0D9A\u0DCA\u0DBD\u0DD2\u0D9A\u0DCA \u0D9A\u0DBB\u0DB1\u0DCA\u0DB1.</div>') + '</div></div></div>'; container.querySelectorAll(".latest-gn-filter-btn").forEach(btn => { btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const gn = btn.getAttribute("data-gn-filter"); this.selectedLatestMonthDivision = (this.selectedLatestMonthDivision === gn) ? "__ALL__" : gn; this.renderLatestMonthProgress(); }); }); }
   
 
     // --- All 63 GN Divisions & Dedicated Division Activity View Engine ---
@@ -1877,6 +1878,17 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     this.filteredActivities.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
     this.flatVisibleCount = 30;
 
+    if (this.searchQuery) {
+      this.activitiesViewMode = "flat";
+      const _bf = document.getElementById("btnActivitiesFlatMode");
+      const _bd = document.getElementById("btnActivitiesDivisionMode");
+      const _dv = document.getElementById("activitiesDivisionModeView");
+      const _fv = document.getElementById("activitiesFlatModeView");
+      if (_bf) _bf.classList.add("active");
+      if (_bd) _bd.classList.remove("active");
+      if (_dv) _dv.style.display = "none";
+      if (_fv) _fv.style.display = "block";
+    }
     this.renderActivitiesTab();
   }
 
@@ -2554,10 +2566,10 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     const idNum = (a) => parseInt(String(a.id || "").replace(/\D/g, ""), 10) || 0;
     const sortMode = this.flatSortMode || "date-desc";
     const sortedFlat = [...this.filteredActivities].sort((a, b) => {
-      if (sortMode === "date-asc") return String(a.date || "").localeCompare(String(b.date || ""));
+      if (sortMode === "date-asc") return String(a.date || "").localeCompare(String(b.date || "")) || (idNum(a) - idNum(b));
       if (sortMode === "submitted-desc") return subKey(b).localeCompare(subKey(a)) || (idNum(b) - idNum(a));
       if (sortMode === "submitted-asc") return subKey(a).localeCompare(subKey(b)) || (idNum(a) - idNum(b));
-      return String(b.date || "").localeCompare(String(a.date || ""));
+      return String(b.date || "").localeCompare(String(a.date || "")) || (idNum(b) - idNum(a));
     });
     const visibleCount = this.flatVisibleCount || 30;
     sortedFlat.slice(0, visibleCount).forEach(act => {
@@ -2730,7 +2742,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     const specificActId = document.getElementById("reportSpecificActivitySelect")?.value;
 
     const currentDate = new Date().toLocaleDateString("si-LK");
-    const currentTime = new Date().toLocaleTimeString("si-LK", { hour: "2-digit", minute: "2-digit" });
+    const currentTime = new Date().toLocaleTimeString("si-LK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     const docRefId = `AKM/PSS/REP/2026/${String(reportType).padStart(2, '0')}-${Math.floor(1000 + Math.random() * 9000)}`;
 
     // Filter Activities based on active configuration
@@ -2762,6 +2774,9 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
     // Filter Monthly Stats
     let reportMonthly = this.data.monthlyStats;
+    if (selectedYear !== "all") {
+      reportMonthly = reportMonthly.filter(m => String(m.monthKey || m.month || "").slice(0, 4) === String(selectedYear));
+    }
     if (selectedMonth !== "all") {
       reportMonthly = this.data.monthlyStats.filter(m => m.monthSi === selectedMonth || m.monthKey === selectedMonth);
     } else if (selectedPeriod !== "all") {
@@ -2787,7 +2802,15 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       q3: "3 වන කාර්තුව (Q3: ජූලි - සැප්තැම්බර් 2026)",
       q4: "4 වන කාර්තුව (Q4: ඔක්තෝබර් - දෙසැම්බර් 2026)"
     };
-    const periodText = periodMap[selectedPeriod] || "2026 වර්ෂය";
+    let periodText = periodMap[selectedPeriod] || "2026 වර්ෂය";
+    if (selectedMonth !== "all") {
+      const _rm = (this.data.monthlyStats || []).find(m => m.monthSi === selectedMonth || m.monthKey === selectedMonth);
+      periodText = _rm ? (_rm.monthSi || selectedMonth) : selectedMonth;
+    } else if (selectedYear !== "all" && selectedPeriod === "all") {
+      periodText = `සම්පූර්ණ වාර්ෂික කාලසීමාව (${selectedYear})`;
+    }
+    const _repDivCount = new Set(reportActs.map(a => a.gnNameSi).filter(Boolean)).size;
+    const _repDivText = selectedGn !== "all" ? selectedGn : (_repDivCount >= 63 ? "සියලුම වසම් (63)" : `වසම් ${_repDivCount}ක්`);
 
     // Build specific report contents
     let reportTitle = "";
@@ -2832,13 +2855,15 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       });
 
       let sectorRows = "";
+      let _secNum = 0;
       Object.keys(sectorStats).forEach((catId, idx) => {
         const s = sectorStats[catId];
         if (s.projects > 0) {
+          _secNum += 1;
           const prog = Math.round((s.completed / s.projects) * 100);
           sectorRows += `
             <tr>
-              <td style="text-align: center;">${idx + 1}</td>
+              <td style="text-align: center;">${_secNum}</td>
               <td style="font-weight: 700;">${s.name}</td>
               <td style="text-align: center;">${s.projects}</td>
               <td style="text-align: center; color: #15803D; font-weight: 700;">${s.completed}</td>
@@ -3515,7 +3540,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         </div>
         <div>
           <div class="report-meta-item-label">අදාළ ග්‍රාම නිලධාරී වසම</div>
-          <div class="report-meta-item-val">${selectedGn === "all" ? "සියලුම වසම් (63)" : selectedGn}</div>
+          <div class="report-meta-item-val">${_repDivText}</div>
         </div>
         <div>
           <div class="report-meta-item-label">වාර්තාව ජනනය කළ දිනය හා වේලාව</div>
@@ -3553,7 +3578,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
           <strong>නිල සටහන:</strong> මෙම වාර්තාව අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලයේ ප්‍රජා සංවර්ධන සභා තොරතුරු පද්ධතිය මගින් සත්‍යාපනය කර නිකුත් කරන ලදී.
         </div>
         <div style="text-align: right; font-weight: 700;">
-          පිටුව: 01 / ${String(Math.max(1, Math.ceil((reportActs || []).length / 30))).padStart(2, "0")} • රහස්‍යතා ප්‍රමිතිය: සත්‍යාපිත නිල ලේඛනයකි
+          පිටුව: 01 / ${String(Math.max(1, Math.ceil(((reportActs || []).length + 60) / 28))).padStart(2, "0")} • රහස්‍යතා ප්‍රමිතිය: සත්‍යාපිත නිල ලේඛනයකි
         </div>
       </div>
     `;
@@ -3867,7 +3892,7 @@ downloadReportPDF() {
       dupTbody.innerHTML = "";
       const dups = dataQuality.confirmedDuplicates || [];
       if (dups.length === 0) {
-        dupTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #10B981; padding: 1.5rem;">Google Forms පත්‍රිකා 6 හි තිබූ සටහන් ${rawCount} අතුරින් අනුපිටපත් ${dupsCount}ක් දත්ත සම්මිශ්‍රණ නල මාර්ගය (Canonical Pipeline) මගින් දැනටමත් ඉවත් කර අනන්‍ය වැඩසටහන් ${uniqueCount}ක් සුරක්ෂිත කර ඇත.</td></tr>`;
+        dupTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #10B981; padding: 1.5rem;">Google Forms පත්‍රිකා 6 හි තිබූ සටහන් ${rawCount} අතුරින් අනුපිටපත් ${dupsCount}ක් දත්ත සම්මිශ්‍රණ නල මාර්ගය (Canonical Pipeline) මගින් දැනටමත් ඉවත් කර අනන්‍ය වැඩසටහන් ${uniqueCount}ක් සුරක්ෂිත කර ඇත. එක් එක් අනුපිටපතේ විස්තර මෙම දත්ත ගොනුවේ ගබඩා කර නැත; ඉවත් කළ ගණන පමණක් සටහන් වේ.</td></tr>`;
       } else {
         dups.forEach(d => {
           const tr = document.createElement("tr");
@@ -3894,7 +3919,7 @@ downloadReportPDF() {
         ? "දින ඇතුළත් කිරීම් පරීක්ෂාවේදී විෂමතා හමු නොවීය. සියලු දිනයන් නිවැරදිව ස්ථානගත කර ඇත:"
         : "Google Sheets හි පෝරම පුරවන අවස්ථාවේ නිලධාරීන් විසින් අත්වැරදීමකින් වසර වැරදි ලෙස යතුරු ලියනය කළ අවස්ථා (Typo) හඳුනාගෙන, වාර්තාකරණ මාසය අනුව නිවැරදිව පද්ධතියේ ස්ථානගත කර ඇත:";
       if (anomalies.length === 0) {
-        anomTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #10B981; padding: 1.5rem;">සියලු දිනයන් නිවැරදියි.</td></tr>`;
+        anomTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #10B981; padding: 1.5rem;">ගබඩා කළ දිනයන් පරීක්ෂාවේදී විෂමතා හමු නොවීය. විෂමතා වාර්තා මෙම දත්ත ගොනුවේ ගබඩා කර නැත.</td></tr>`;
       } else {
         anomalies.forEach(a => {
           const tr = document.createElement("tr");
@@ -3937,6 +3962,7 @@ downloadReportPDF() {
         item.style.gap = "0.6rem";
 
         if (hasData) {
+          const _staleDiv = String(g.lastReportDate || "") < "2026-08-01";
           item.innerHTML = `
             <div>
               <div style="font-weight: 700; color: #FFF; display: flex; align-items: center; gap: 0.4rem;">
@@ -3947,7 +3973,7 @@ downloadReportPDF() {
             </div>
             <div style="text-align: right;">
               <span class="glass-badge green" style="font-size: 0.72rem;">වැඩසටහන් ${g.totalProjects}ක්</span>
-              <div style="font-size: 0.72rem; color: #FDE68A; margin-top: 0.2rem;">${g.lastReportDate || 'සක්‍රියයි'}</div>
+              <div style="font-size: 0.72rem; color: ${_staleDiv ? '#FCA5A5' : '#FDE68A'}; margin-top: 0.2rem;">${_staleDiv ? `අවසන් වාර්තාව: ${g.lastReportDate} (පැරණියි)` : (g.lastReportDate || 'සක්‍රියයි')}</div>
             </div>
           `;
         } else {
@@ -4865,13 +4891,23 @@ try { this.renderAnDeepdiveSubtab(filtered); } catch (e) { console.error(e); }
     if (elAvgDay) elAvgDay.textContent = k.avgPerDay;
 
     const _covBanner = document.getElementById("anCoverageBanner");
-    if (_covBanner) _covBanner.textContent = `${k.coveragePct}% (${k.activeDivisionsCount}න් ${k.activeDivisionsCount}ම)`;
+    if (_covBanner) _covBanner.textContent = `${k.coveragePct} (වසම් ${(this.data.gnDivisions || []).length || 63}න් ${k.activeDivisionsCount}ක්)`;
     const _daysSub = document.getElementById("anKpiDaysSub");
     if (_daysSub) _daysSub.textContent = `දින ${k.activeDays} ක් පුරා සක්‍රියයි`;
     const _divsSub = document.getElementById("anKpiDivsSub");
     if (_divsSub) _divsSub.textContent = `වසම් ${k.activeDivisionsCount} ක් වාර්තා විය`;
     const _covBadge = document.getElementById("anExecCovBadge");
-    if (_covBadge) _covBadge.textContent = `${k.coveragePct}% වසම් ආවරණය`;
+    if (_covBadge) _covBadge.textContent = `${k.coveragePct} වසම් ආවරණය`;
+    const _fMonth = this.analyticsFilters && this.analyticsFilters.month;
+    const _mStatsAll = this.data.monthlyStats || [];
+    if (_fMonth && _fMonth !== "all") {
+      const _mm = _mStatsAll.find(m => m.monthKey === _fMonth);
+      document.querySelectorAll(".dynamic-period-range").forEach(el => { el.textContent = _mm ? (_mm.monthSi || _fMonth) : _fMonth; });
+      document.querySelectorAll(".dynamic-month-count").forEach(el => { el.textContent = "මාස 1"; });
+    } else if (_mStatsAll.length) {
+      document.querySelectorAll(".dynamic-period-range").forEach(el => { el.textContent = `${_mStatsAll[0].monthSi || ""} – ${_mStatsAll[_mStatsAll.length - 1].monthSi || ""}`; });
+      document.querySelectorAll(".dynamic-month-count").forEach(el => { el.textContent = `මාස ${_mStatsAll.length}`; });
+    }
     const elFooterTot = document.getElementById("anMomFooterTotal");
     if (elFooterTot) elFooterTot.textContent = k.totalActs;
 
@@ -5145,7 +5181,7 @@ try {
               <i class="bi ${c.icon}"></i>
             </div>
             <span class="badge" style="background: ${c.color}33; color: #FFF; font-weight: 700; font-size: 0.76rem; border: 1px solid ${c.color}66;">
-              ${c.pct}%
+              ${Number(c.pct).toFixed(1)}%
             </span>
           </div>
           <div style="font-size: 0.86rem; font-weight: 700; color: #FFF; margin-bottom: 0.2rem; min-height: 2.2rem;">
@@ -5178,7 +5214,7 @@ try {
             </div>
           </td>
           <td style="text-align: center; font-weight: 800; font-size: 1.05rem; color: ${c.color};">${c.count}</td>
-          <td style="text-align: center; font-weight: 700;">${c.pct}%</td>
+          <td style="text-align: center; font-weight: 700;">${Number(c.pct).toFixed(1)}%</td>
           <td>${priority}</td>
           <td style="font-size: 0.82rem; color: #CBD5E1;">${c.desc}</td>
         </tr>
@@ -5397,7 +5433,7 @@ try {
         <tr>
           <td><strong style="color: #FDE68A;">${t.name}</strong></td>
           <td style="text-align: center; font-weight: 800; font-size: 1.05rem; color: #FFF;">${t.count}</td>
-          <td style="text-align: center; font-weight: 700;">${t.pct}%</td>
+          <td style="text-align: center; font-weight: 700;">${Number(t.pct).toFixed(1)}%</td>
           <td style="font-size: 0.85rem; color: #CBD5E1;">${t.examples}</td>
           <td style="font-size: 0.82rem; color: #93C5FD;">${t.plan}</td>
         </tr>
@@ -5565,7 +5601,7 @@ try {
             </div>
             <div>
               <div class="an-metric-row"><span style="color: #94A3B8;">වැඩසටහන්:</span><strong style="color: #FDE68A; font-size: 1.2rem;">${itemA.count}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">සමස්ත %:</span><strong style="color: #FFF;">${itemA.pct}%</strong></div>
+              <div class="an-metric-row"><span style="color: #94A3B8;">සමස්ත %:</span><strong style="color: #FFF;">${Number(itemA.pct).toFixed(1)}%</strong></div>
               <div class="an-metric-row"><span style="color: #94A3B8;">විස්තරය:</span><span style="font-size: 0.76rem; color: #CBD5E1;">${itemA.desc}</span></div>
             </div>
           </div>
@@ -5582,7 +5618,7 @@ try {
             </div>
             <div>
               <div class="an-metric-row"><span style="color: #94A3B8;">වැඩසටහන්:</span><strong style="color: #38BDF8; font-size: 1.2rem;">${itemB.count}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">සමස්ත %:</span><strong style="color: #FFF;">${itemB.pct}%</strong></div>
+              <div class="an-metric-row"><span style="color: #94A3B8;">සමස්ත %:</span><strong style="color: #FFF;">${Number(itemB.pct).toFixed(1)}%</strong></div>
               <div class="an-metric-row"><span style="color: #94A3B8;">විස්තරය:</span><span style="font-size: 0.76rem; color: #CBD5E1;">${itemB.desc}</span></div>
             </div>
           </div>
