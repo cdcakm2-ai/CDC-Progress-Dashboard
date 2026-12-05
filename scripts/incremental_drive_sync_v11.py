@@ -1,10 +1,13 @@
 """
-Any-Date Safe Incremental Google Drive Sync (v11.6) for Akmeemana CDC Progress Dashboard
+Any-Date Safe Incremental Google Drive Sync (v11.7) for Akmeemana CDC Progress Dashboard
 - Supports new rows from ANY date (>= 2025-11-01), whether added to an existing sheet,
   a replaced sheet copy (old + new rows), a duplicate copy, or a brand-new sheet.
 - Strictly preserves all existing cleaned v11.5 Sinhala records in js/data.js.
 - Uses a persistent fingerprint registry (scripts/sync_seen_fingerprints.json) +
   Drive photo ID + GN/date/text deduplication so old rows are NEVER re-imported.
+- AI Broadcast Polish (v5): polishes newest-first activities across the Dashboard with
+  natural October-style Sinhala TV news headings, descriptions, PPTX subheadings,
+  PPTX news lines (<= 64 chars), and spoken News Script clauses.
 """
 import hashlib, json, os, re, time
 from datetime import datetime
@@ -69,7 +72,7 @@ def classify_sector(text):
         for sid, name_si, color, _ in SECTORS:
             if explicit == name_si or explicit in name_si or name_si in explicit:
                 return sid, name_si, color
-    t = re.sub(r"ශ්‍රමදාන\S*", "", str(text or "").lower())            
+    t = re.sub(r"ශ්‍රමදාන\S*", "", str(text or "").lower())
     for sid, name_si, color, keywords in SECTORS:
         if any(k in t for k in keywords):
             return sid, name_si, color
@@ -146,7 +149,9 @@ def match_gn(raw_gn, gn_map):
     return ""
 
 
-# --- Display-text cleanup + optional AI polish -------------------------------
+# --- Display-text cleanup + AI Broadcast Polish (v5) -------------------------
+AI_POLISH_VERSION = 7
+
 def _core_title(act):
     t = str(act.get("titleSi") or act.get("title") or "").strip()
     if "—" in t:
@@ -162,8 +167,8 @@ def _trim_partial_tail(text):
     return " ".join(parts).strip(" ,")
 
 def clean_display_fields(act):
-    """Deterministic cleanup: align results with category, fill purpose,
-    tidy truncated tails. Never invents facts."""
+    """Deterministic cleanup for newly imported activities: align results with category,
+    fill purpose, tidy truncated tails. Never invents facts."""
     cat = str(act.get("categorySi") or act.get("categoryNameSi") or act.get("sectorSi") or "").strip()
     core = _trim_partial_tail(_core_title(act))
     before = {k: act.get(k) for k in ("titleSi", "purposeSi", "actionsSi", "resultsSi")}
@@ -178,12 +183,46 @@ def clean_display_fields(act):
             act["title"] = act["titleSi"]
     return any(act.get(k) != v for k, v in before.items())
 
-def _ai_polish_one(act, api_key, model, base_url):
+def _call_ai_json(prompt, api_key, model, base_url, gemini_key):
+    if api_key:
+        r = requests.post(
+            base_url.rstrip("/") + "/chat/completions",
+            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            json={"model": model, "temperature": 0.25, "messages": [{"role": "user", "content": prompt}]},
+            timeout=60,
+        )
+        r.raise_for_status()
+        content = r.json()["choices"][0]["message"]["content"]
+    elif gemini_key:
+        g_model = model if "gemini" in model.lower() else "gemini-2.0-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{g_model}:generateContent?key={gemini_key}"
+        r = requests.post(
+            url,
+            headers={"Content-Type": "application/json"},
+            json={
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.25, "responseMimeType": "application/json"},
+            },
+            timeout=60,
+        )
+        r.raise_for_status()
+        content = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    else:
+        return None
+    m = re.search(r"\{[\s\S]*\}", content)
+    return json.loads(m.group(0)) if m else None
+
+def _ai_polish_one(act, api_key, model, base_url, gemini_key):
+    gn = str(act.get("gnNameSi") or act.get("gnDivision") or "").strip()
+    date_str = str(act.get("date") or "")
+    day_num = int(date_str[8:10]) if len(date_str) >= 10 and date_str[8:10].isdigit() else None
+    month_num = int(date_str[5:7]) if len(date_str) >= 7 and date_str[5:7].isdigit() else None
+    month_only_si = SINHALA_MONTHS.get(month_num, str(act.get("monthSi") or "").split()[-1] if act.get("monthSi") else "")
     payload = {
-        "division": act.get("gnNameSi") or act.get("gnDivision"),
-        "date": act.get("date"),
-        "monthSi": act.get("monthSi"),
-        "day": int(str(act.get("date") or "")[8:10]) if len(str(act.get("date") or "")) >= 10 else None,
+        "division": gn,
+        "date": date_str,
+        "monthSi": month_only_si,
+        "day": day_num,
         "category": act.get("categorySi") or act.get("categoryNameSi"),
         "title": act.get("titleSi"),
         "description": act.get("descriptionSi"),
@@ -193,73 +232,99 @@ def _ai_polish_one(act, api_key, model, base_url):
         "photoCount": act.get("photoCount"),
     }
     prompt = (
-        "ඔබ සිංහල වාර්තා සංස්කාරකවරයෙකි. පහත වැඩසටහන් විස්තරය කෙටි, ලස්සන සිංහලෙන් නැවත ලියන්න. "
-        "ආකෘතිය: titleSi එක \"{වසම} — {කෙටි මාතෘකාව}\" ලෙස වචන 8කට අඩුවෙන් තබන්න. "
-        "descriptionSi එක වාක්‍ය 1-2කින් ලියන්න: \"{වසම} වසමේදී {මාසය} {දිනය} වනදා {සිදුවීම කෙටියෙන්} සිදු කෙරුණා.\" විස්තරය තුළ අංශයේ නම ලියන්න එපා; අංශය උඩින් වෙනම පෙන්වනු ලැබේ. "
-        "උදාහරණය: \"109/ඒ ඉහළගොඩ නැගෙනහිර වසමේදී ඔක්තෝබර් 10 වනදා නිල සෙවණ පරිශ්‍රය පිරිසිදු කිරීමේ ශ්‍රමදානයක් සිදු කෙරුණා.\" "
-        "නීති: දී ඇති කරුණු පමණක් භාවිතා කරන්න; අලුත් නම්, ස්ථාන, දින, අංක හෝ සිදුවීම් හදන්න එපා; "
-        "වසම, දිනය සහ අංශය වෙනස් කරන්න එපා; බාගෙට කැපුණු තොරතුරු සාමාන්‍ය ලෙස ලියන්න; "
-        "ප්‍රතිඵලය අංශයට ගැලපෙන ලෙස කෙටියෙන් ලියන්න. මාතෘකාවේ වැඩසටහනම නම් කරන්න; 'සහය දැක්වීම' වැනි වචන මාතෘකාවට දාන්න එපා. "
-        "JSON පමණක් ලබා දෙන්න: {\"titleSi\": \"...\", \"descriptionSi\": \"...\", \"purposeSi\": \"...\", \"actionsSi\": \"...\", \"resultsSi\": \"...\"} \n\n"
+        "ඔබ ශ්‍රී ලංකාවේ අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ ප්‍රජා සංවර්ධන සභා (CDC) රූපවාහිනී ප්‍රවෘත්ති හා වාර්තා සංස්කාරකවරයෙකි. "
+        "පහත වැඩසටහන් දත්ත සම්පූර්ණ, ස්වභාවික, ලස්සන සිංහලෙන් පහත JSON ක්ෂේත්‍ර 8ටම සකසන්න:\n"
+        "1. titleSi: \"{වසම} — {සම්පූර්ණ කෙටි මාතෘකාව}\" (\"—\" ට පසුව වචන 3-6ක්; මාතෘකාවේ වැඩසටහනම නම් කරන්න; 'සහය දැක්වීම' වැනි වචන මාතෘකාවට දාන්න එපා; කිසිවිටෙක බාගෙට කැපුණු වචන නොමැතිව).\n"
+        "2. descriptionSi: වාක්‍ය 1-2ක ස්වභාවික ශ්‍රී ලංකා රූපවාහිනී ප්‍රවෘත්ති සාරාංශය. "
+        "සෑම වැඩසටහනකටම 'සිදු කෙරුණා' කියා එකම විදියට අවසන් නොකර, වැඩසටහනේ ස්වභාවයට ගැලපෙන ලෙස වෙනස් ලස්සන අවසාන ක්‍රියාපද භාවිතා කරන්න "
+        "(උදා: පැවැත්වුණා, ක්‍රියාත්මක වුණා, සංවිධානය කෙරුණා, විවෘත කෙරුණා, පිරිනැමුණා, බෙදා දුන්නා, ලබා දුන්නා, ආරම්භ කෙරුණා, පැවැත්විණි). "
+        "(විස්තරය තුළ අංශයේ නම හෝ 'අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ' යන පෙරවදන ලියන්න එපා).\n"
+        "3. purposeSi: වැඩසටහනේ අරමුණ කෙටි සම්පූර්ණ වාක්‍යයකින්.\n"
+        "4. actionsSi: සිදු කළ ප්‍රධාන ක්‍රියාකාරකම කෙටි සම්පූර්ණ වාක්‍යයකින්.\n"
+        "5. resultsSi: අංශයට ගැලපෙන කෙටි ප්‍රතිඵල වාක්‍යයක් (අංශයේ නම ඇතුළත්ව).\n"
+        "6. pptxSubheadingSi: PowerPoint රතු පටියට ගැලපෙන ඉතා කෙටි උපමාතෘකාව (අකුරු 12-25ක්, වචන 2-4ක්, උදා: \"නිල සෙවණ භූමි ශ්‍රමදානය\", \"ඩෙංගු මර්ධන ශ්‍රමදානය\").\n"
+        "7. pptxNewsLineSi: PowerPoint පහළ සුදු ප්‍රවෘත්ති තීරුවට (News Ticker) ගැලපෙන තනි කෙටි වාක්‍යය (අකුරු 42-62ක්, තිතකින් අවසන් වන, ✦ සලකුණ නොමැතිව, වසම හෝ දිනය නැවත නොලියා, උදා: \"ප්‍රජාශක්ති කමිටුව එක්ව නිල සෙවණ භූමිය හා අවට පිරිසිදු කිරීම.\").\n"
+        "8. newsScriptClauseSi: ශ්‍රී ලංකා රූපවාහිනී ප්‍රවෘත්ති නිවේදකයා කියවන කෙටි ස්වභාවික වාක්‍ය කොටස (වසමේ නම සහ දිනය නැවත නොලියා). "
+        "කිසිවිටෙක 'සිදු කෙරුණා' පමණක් නැවත නැවත යොදන්න එපා — ශ්‍රමදාන/සායන සඳහා 'පැවැත්වුණා' හෝ 'ක්‍රියාත්මක වුණා', විවෘත කිරීම් සඳහා 'විවෘත කෙරුණා', පරිත්‍යාග/බෙදාදීම් සඳහා 'බෙදා දුන්නා' හෝ 'පිරිනැමුණා', උත්සව/වැඩසටහන් සඳහා 'සංවිධානය කෙරුණා' ලෙස ස්වභාවිකව ලියන්න.\n"
+        "දැඩි නීති: දී ඇති කරුණු පමණක් භාවිතා කරන්න; අලුත් නම්, ස්ථාන, දින හෝ අංක හදන්න එපා; බාගෙට කැපුණු තොරතුරු සම්පූර්ණ අර්ථයකින් සාමාන්‍ය ලෙස ලියන්න; "
+        "වලංගු JSON පමණක් ලබා දෙන්න:\n"
+        "{\"titleSi\":\"...\",\"descriptionSi\":\"...\",\"purposeSi\":\"...\",\"actionsSi\":\"...\",\"resultsSi\":\"...\",\"pptxSubheadingSi\":\"...\",\"pptxNewsLineSi\":\"...\",\"newsScriptClauseSi\":\"...\"}\n\n"
         + json.dumps(payload, ensure_ascii=False)
     )
-    r = requests.post(
-        base_url.rstrip("/") + "/chat/completions",
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-        json={"model": model, "temperature": 0.3, "messages": [{"role": "user", "content": prompt}]},
-        timeout=60,
-    )
-    r.raise_for_status()
-    content = r.json()["choices"][0]["message"]["content"]
-    m = re.search(r"\{[\s\S]*\}", content)
-    out = json.loads(m.group(0))
+    out = _call_ai_json(prompt, api_key, model, base_url, gemini_key)
+    if not isinstance(out, dict):
+        return False
     cat = str(payload["category"] or "")
+    req_keys = (
+        "titleSi", "descriptionSi", "purposeSi", "actionsSi", "resultsSi",
+        "pptxSubheadingSi", "pptxNewsLineSi", "newsScriptClauseSi",
+    )
     fields = {}
-    for k in ("titleSi", "descriptionSi", "purposeSi", "actionsSi", "resultsSi"):
+    for k in req_keys:
         v = re.sub(r"\s+", " ", str(out.get(k) or "")).strip()
         if not v or len(v) > 1600:
             return False
         fields[k] = v
+    if gn and not fields["titleSi"].startswith(gn):
+        core = fields["titleSi"].split("—", 1)[-1].strip()
+        fields["titleSi"] = f"{gn} — {core}"
     if cat and cat not in fields["resultsSi"]:
         fields["resultsSi"] = f"{cat} අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී."
+    # Enforce clean PPTX length safety
+    fields["pptxSubheadingSi"] = re.sub(r"^[✦●•\-–—\s]+", "", fields["pptxSubheadingSi"]).strip()[:42].rstrip(" ,.;:-")
+    nl = re.sub(r"^[✦●•\-–—\s]+", "", fields["pptxNewsLineSi"]).strip()
+    if len(nl) > 74:
+        nl = nl[:72].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    if nl and not nl.endswith((".", "!", "?")):
+        nl += "."
+    fields["pptxNewsLineSi"] = nl
+    sc = re.sub(r"^[✦●•\-–—\s]+", "", fields["newsScriptClauseSi"]).strip()
+    if sc and not sc.endswith((".", "!", "?")):
+        sc += "."
+    fields["newsScriptClauseSi"] = sc
     act.update(fields)
     act["title"] = fields["titleSi"]
     act["description"] = fields["descriptionSi"]
     act["aiPolished"] = True
-    act["aiPolishVersion"] = 5
+    act["aiPolishVersion"] = AI_POLISH_VERSION
     return True
 
 def polish_activities(all_acts):
-    """Clean every activity; AI-polish a limited batch when AI_API_KEY is set.
-    Returns True if anything changed."""
+    """Clean newly imported activities and AI-polish newest-first across ALL activities
+    whenever AI_API_KEY (or GEMINI_API_KEY) is configured. Returns True if anything changed."""
     changed = False
-    scoped = [a for a in all_acts if str(a.get("date") or "") >= "2026-11-01"]
-    for act in scoped:
-        if clean_display_fields(act):
-            changed = True
+    for act in all_acts:
+        if str(act.get("date") or "") >= "2026-11-01" and act.get("aiPolishVersion") != AI_POLISH_VERSION:
+            if clean_display_fields(act):
+                changed = True
     api_key = os.environ.get("AI_API_KEY", "").strip()
-    if not api_key:
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key and not gemini_key:
         return changed
-    model = os.environ.get("AI_MODEL", "").strip() or "gpt-4o-mini"
+    model = os.environ.get("AI_MODEL", "").strip() or ("gpt-4o-mini" if api_key else "gemini-2.0-flash")
     base_url = os.environ.get("AI_BASE_URL", "").strip() or "https://api.openai.com/v1"
     try:
-        batch = max(1, int(os.environ.get("AI_BATCH", "15")))
+        batch = max(1, min(200, int(os.environ.get("AI_BATCH", "40"))))
     except Exception:
-        batch = 15
-    def _num(a):
+        batch = 40
+    def _sort_key(a):
         m = re.search(r"(\d+)$", str(a.get("id") or ""))
-        return int(m.group(1)) if m else 0
-    todo = [a for a in sorted(scoped, key=_num, reverse=True) if a.get("aiPolishVersion") != 5][:batch]
+        return (str(a.get("date") or ""), int(m.group(1)) if m else 0)
+    todo = [
+        a for a in sorted(all_acts, key=_sort_key, reverse=True)
+        if a.get("aiPolishVersion") != AI_POLISH_VERSION
+    ][:batch]
     done = 0
     for act in todo:
         try:
-            if _ai_polish_one(act, api_key, model, base_url):
+            if _ai_polish_one(act, api_key, model, base_url, gemini_key):
                 done += 1
                 changed = True
         except Exception as e:
             print(f" - AI polish skipped for {act.get('id')}: {e}")
     if done:
-        print(f"AI-polished {done} activities.")
+        remaining = sum(1 for a in all_acts if a.get("aiPolishVersion") != AI_POLISH_VERSION)
+        print(f"AI-polished {done} activities to v{AI_POLISH_VERSION} (remaining unpolished: {remaining}).")
     return changed
 
 def sync_incremental():
@@ -515,11 +580,10 @@ def sync_incremental():
         if g_acts:
             g["lastReportDate"] = max(str(x.get("date", "")) for x in g_acts)
     js_path.write_text(prefix + json.dumps(data, ensure_ascii=False, indent=2) + suffix, encoding="utf-8")
-    Path("data_version.json").write_text(json.dumps({"version": int(time.time()), "lastSync": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"), "totalActivities": total_acts, "totalPhotos": total_photos, "status": "updated_incremental_v11_6"}, indent=2), encoding="utf-8")
+    Path("data_version.json").write_text(json.dumps({"version": int(time.time()), "lastSync": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"), "totalActivities": total_acts, "totalPhotos": total_photos, "status": "updated_incremental_v11_7"}, indent=2), encoding="utf-8")
     print(f"Successfully merged {len(new_activities)} new activities! New total: {total_acts}")
 
 if __name__ == "__main__":
     sync_incremental()
-
 
 
