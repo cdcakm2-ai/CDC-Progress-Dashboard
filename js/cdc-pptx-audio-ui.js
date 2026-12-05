@@ -86,6 +86,61 @@
 
 
 
+
+    const _IDB_NAME = "cdc-voiceovers";
+    const _IDB_STORE = "audios";
+    const _restoredKeys = new Set();
+    function _persistKey(grp) {
+      const ids = (grp.items || []).map((i) => i.id || i.activityId || "").filter(Boolean).sort().join(",");
+      return `${grp.info && grp.info.key ? grp.info.key : grp.groupKey}::${ids}`;
+    }
+    function _idbOpen() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error("no idb")); return; }
+        const req = indexedDB.open(_IDB_NAME, 1);
+        req.onupgradeneeded = () => { req.result.createObjectStore(_IDB_STORE, { keyPath: "key" }); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function _idbPut(rec) {
+      try { const db = await _idbOpen(); await new Promise((res, rej) => { const tx = db.transaction(_IDB_STORE, "readwrite"); tx.objectStore(_IDB_STORE).put(rec); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close(); } catch (_) {}
+    }
+    async function _idbDelete(key) {
+      try { const db = await _idbOpen(); await new Promise((res, rej) => { const tx = db.transaction(_IDB_STORE, "readwrite"); tx.objectStore(_IDB_STORE).delete(key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close(); } catch (_) {}
+    }
+    async function _idbClear() {
+      try { const db = await _idbOpen(); await new Promise((res, rej) => { const tx = db.transaction(_IDB_STORE, "readwrite"); tx.objectStore(_IDB_STORE).clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close(); } catch (_) {}
+    }
+    async function restorePersistedAudios(groups) {
+      if (!groups || !groups.length) return 0;
+      let recs = [];
+      try {
+        const db = await _idbOpen();
+        recs = await new Promise((res, rej) => { const tx = db.transaction(_IDB_STORE, "readonly"); const rq = tx.objectStore(_IDB_STORE).getAll(); rq.onsuccess = () => res(rq.result || []); rq.onerror = () => rej(rq.error); });
+        db.close();
+      } catch (_) { return 0; }
+      if (!recs.length) return 0;
+      const byKey = new Map(recs.map((r) => [r.key, r]));
+      let loaded = 0;
+      for (const grp of groups) {
+        const key = _persistKey(grp);
+        if (_restoredKeys.has(key) || getDivisionAudio(grp)) continue;
+        const rec = byKey.get(key);
+        if (!rec || !rec.bytes) continue;
+        _restoredKeys.add(key);
+        try {
+          const buf = rec.bytes instanceof ArrayBuffer ? rec.bytes : new Uint8Array(rec.bytes).buffer;
+          const analyzed = await AudioEngine.decodeAndAnalyzeAudio(buf.slice(0), rec.name || "voiceover.wav", grp.sentences, grp.items.length, "auto");
+          analyzed.matchReason = rec.matchReason || "Save කළ Audio";
+          setDivisionAudio(grp, analyzed);
+          loaded++;
+        } catch (_) {}
+      }
+      if (loaded) refreshTabUI();
+      return loaded;
+    }
+
     function getDivisionAudio(grp) {
 
       if (!grp) return null;
@@ -112,9 +167,16 @@
 
         if (state.sortBy === "division") delete state.divisionAudios[grp.info.key];
 
+        _idbDelete(_persistKey(grp));
+
       } else {
 
         state.divisionAudios[grp.groupKey] = entry;
+
+        if (entry.bytes) {
+          const b = entry.bytes;
+          _idbPut({ key: _persistKey(grp), name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "", bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), savedAt: Date.now() });
+        }
 
       }
 
@@ -1040,7 +1102,7 @@
 
     function maybeAutoLoadServerAudios(groups) {
 
-      loadServerPublishedAudios(groups, { silent: true, force: false });
+      restorePersistedAudios(groups).then(() => loadServerPublishedAudios(groups, { silent: true, force: false }));
 
     }
 
@@ -1970,6 +2032,8 @@
           });
 
           state.divisionAudios = {};
+
+          _idbClear();
 
           state.unmatchedAudios = [];
 
