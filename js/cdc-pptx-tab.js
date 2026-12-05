@@ -1490,6 +1490,8 @@
 
     divisionAudios: {}, // { [groupKey]: analyzedAudioEntry }
 
+    excludedAudioKeys: new Set(), // groupKeys whose loaded audio is left out of the PPTX
+
     unmatchedAudios: [], // [{ id, fileName, arrayBuffer, size }]
 
     ttsApiKeys: _savedTtsKeys,
@@ -2886,6 +2888,8 @@
 
                 <th style="width:205px;">Voiceover Audio තත්ත්වය</th>
 
+                <th style="width:92px;"><label style="display:flex;align-items:center;gap:0.3rem;cursor:pointer;"><input type="checkbox" id="cdcAudioIncludeAllChk" checked> PPTX එකට</label></th>
+
                 <th style="min-width:210px;">Slide කාලයන් (Exact Sync තත්.)</th>
 
                 <th style="width:155px;">ක්‍රියා</th>
@@ -3256,7 +3260,7 @@
 
     const aui = getAudioUI();
 
-    const audioReadyCount = aui ? divGroups.filter((g) => Boolean(aui.getDivisionAudio(g))).length : 0;
+    const audioReadyCount = aui ? divGroups.filter((g) => Boolean(aui.getDivisionAudio(g)) && !state.excludedAudioKeys.has(g.groupKey)).length : 0;
 
     const totalSlides =
 
@@ -3372,7 +3376,7 @@
 
             <td><input type="checkbox" class="cdc-row-chk" data-id="${escapeXml(act.id)}" ${isExcl ? "" : "checked"}></td>
 
-            <td>${(() => { const g = divGroups.find((x) => (x.items || []).some((i) => i.id === act.id)); const a = g && aui ? aui.getDivisionAudio(g) : null; return a ? '<span style="font-size:0.7rem;padding:0.15rem 0.45rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;white-space:nowrap;">🎙️ තියෙනවා</span>' : '<span style="font-size:0.7rem;color:#64748b;white-space:nowrap;">නැත</span>'; })()}</td>
+            <td>${(() => { const g = divGroups.find((x) => (x.items || []).some((i) => i.id === act.id)); const a = g && aui ? aui.getDivisionAudio(g) : null; return a ? (state.excludedAudioKeys.has(g.groupKey) ? '<span style="font-size:0.7rem;color:#fca5a5;white-space:nowrap;">PPTX නෑ</span>' : '<span style="font-size:0.7rem;padding:0.15rem 0.45rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;white-space:nowrap;">🎙️ තියෙනවා</span>') : '<span style="font-size:0.7rem;color:#64748b;white-space:nowrap;">නැත</span>'; })()}</td>
 
             <td><div style="font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${escapeXml(gn)}</span>${act.aiPolished ? '<span style="font-size:0.62rem;padding:0.08rem 0.35rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;" title="AI මගින් පිරිසිදු කළ වැඩසටහනකි">AI</span>' : ""}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
 
@@ -3832,7 +3836,9 @@
 
         // Lookup attached / auto-generated division voiceover audio & exact synced per-slide timings
 
-        const divAudio = aui ? aui.getDivisionAudio(grp) : null;
+        const divAudioRaw = aui ? aui.getDivisionAudio(grp) : null;
+
+        const divAudio = divAudioRaw && !state.excludedAudioKeys.has(grp.groupKey) ? divAudioRaw : null;
 
         if (divAudio && aui) aui.ensureSlideDurationsMatchCount(divAudio, grp);
 
