@@ -11,11 +11,15 @@ files_to_sync = [
     'js/app.js',
     'js/charts.js',
     'js/data.js',
-    'js/sheets-service.js'
+    'js/sheets-service.js',
+    'js/cdc-pptx-tab.js',
+    'assets/cdc-pptx-template.pptx'
 ]
 
 for rel_path in files_to_sync:
     src = rel_path
+    if not os.path.exists(src):
+        continue
     dst = os.path.join(dist_dir, rel_path)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     shutil.copy2(src, dst)

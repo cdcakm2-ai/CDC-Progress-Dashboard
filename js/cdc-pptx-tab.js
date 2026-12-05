@@ -160,56 +160,159 @@
       .trim();
   }
 
+  function formatBadgeLines(info) {
+    const l1Raw = String((info && info.l1) || "").trim();
+    const l2Raw = String((info && info.l2) || "").trim();
+    const parts = l2Raw.split(/\s+/).filter(Boolean);
+    // Top parallelogram (Parallelogram 12) is shifted +9.7pt right relative to bottom (Parallelogram 13).
+    // 2 leading spaces on Line 1 + 2 trailing spaces on Line 2 align each line dead-center inside its parallelogram.
+    // For 2+ word division names (15 divisions), move the first village word to Line 1 so neither line ever overflows.
+    if (parts.length >= 2) {
+      return {
+        l1: `  ${l1Raw} ${parts[0]}`,
+        l2: `${parts.slice(1).join(" ")}  `
+      };
+    }
+    return {
+      l1: `  ${l1Raw}`,
+      l2: `${l2Raw}  `
+    };
+  }
+
+  function stripDivisionDatePrefix(text, gn) {
+    let s = String(text || "").replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    // Remove leading "<division> වසමේදී <month> <day> වනදා " produced by AI news descriptions
+    s = s.replace(/^[\d/\s\u0D80-\u0DFF\-]+වසමේදී\s+/, "");
+    s = s.replace(/^(?:\d{4}\s+)?(?:ජනවාරි|පෙබරවාරි|මාර්තු|අප්‍රේල්|මැයි|ජූනි|ජූලි|අගෝස්තු|සැප්තැම්බර්|ඔක්තෝබර්|ඔක්තෝම්බර්|නොවැම්බර්|දෙසැම්බර්)\s+(?:\d{1,2}\s*වන\s*දින|\d{1,2}\s*වනදා|පළමුවනදා)\s*/, "");
+    if (gn && s.startsWith(gn)) {
+      s = s.slice(gn.length).replace(/^[\s.,\-–—:]+/, "").trim();
+    }
+    s = s.replace(/^අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?මෙහෙයවීමෙන්[,\s]*/, "");
+    s = s.replace(/\s+\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+(?:පැවැත්විණි|පවත්වන\s+ලදී)\.?$/, ".");
+    return s.trim();
+  }
+
   function extractCoreDescription(act) {
     const gn = String(act.gnNameSi || act.gnDivision || "").trim();
     let desc = String(act.descriptionSi || "").trim();
-    // Strip standard dashboard boilerplate prefix/suffix to get the FULL untruncated officer description
     if (desc) {
-      desc = desc.replace(/^අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාසයේ[\s\S]*?මෙහෙයවීමෙන්\s*/, "");
-      desc = desc.replace(/\s*වැඩසටහන\s+\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+පැවැත්විණි\.?\s*$/, "");
+      desc = desc.replace(/^අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාස\S*[\s\S]*?මෙහෙයවීමෙන්[,\s]*/, "");
+      desc = desc.replace(/^\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+අක්මීමන\s+ප්‍රාදේශීය\s+ලේකම්\s+කොට්ඨාසයේ[\s\S]*?සභාවේ\s*/, "");
+      desc = desc.replace(/\s*වැඩසටහන\s+\d{4}\s+\S+\s+\d{1,2}\s+වන\s+දින\s+සාර්ථකව\s+පැවැත්විණි\.?[\s\S]*$/, "");
+      desc = desc.replace(/\s*[^\s.]+\s+අංශය\s+යටතේ\s+වැඩසටහන\s+සාර්ථකව[\s\S]*$/, "");
       desc = desc.replace(/^\[[^\]]+\]\s*/, "");
       desc = stripEmojis(desc).replace(/\s*\n+\s*/g, " ").replace(/^[\s.,\-–—:]+/, "").trim();
     }
     let actText = String(act.actionsSi || act.titleSi || act.title || "").trim();
     if (gn && actText.startsWith(gn)) {
-      actText = actText.slice(gn.length).replace(/^\s*[—–\-:]+\s*/, "");
+      actText = actText.slice(gn.length).replace(/^\s*[–—\-:]+\s*/, "");
     }
     actText = stripEmojis(actText.replace(/^\[[^\]]+\]\s*/, "")).replace(/\s*\n+\s*/g, " ").replace(/^[\s.,\-–—:]+/, "").trim();
-    // Prefer full untruncated descriptionSi whenever available and longer than truncated actionsSi
+    // If AI-polished, prefer cleaned description body (without repeated division/date prefix)
+    if (act.aiPolished && desc) {
+      const stripped = stripDivisionDatePrefix(desc, gn);
+      if (stripped.length >= 12) return stripped;
+    }
     return desc && desc.length >= actText.length ? desc : (actText || desc);
   }
 
-  function cleanProgramTitleAndNews(act) {
-    const rawFull = extractCoreDescription(act);
-    const rawTitle = rawFull;
-    const rawDesc = rawFull;
-
-    // Concise 1-line subheading (~28 chars max so it fits cleanly inside red Parallelogram 10 at 20pt)
-    let sub = rawTitle.split(/[.!?\n]/)[0].trim();
-    if (sub.length > 29) {
-      const cut = sub.slice(0, 29);
-      const sp = cut.lastIndexOf(" ");
-      sub = (sp > 14 ? cut.slice(0, sp) : cut)
-        .replace(/[,;:\-–]+$/, "")
-        .replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|පිළිබඳ|තුළ|වල|වන|මගින්|මඟින්|අසල|සමග|සමඟ|යටතේ|මත|පමණ|විසින්)$/u, "")
-        .trim();
+  // Measures exact rendered width of Sinhala text in Iskoola Pota Bold / Regular
+  let _measureCtx = null;
+  function measureSinhalaPt(text, fontPt, bold) {
+    try {
+      if (!_measureCtx) {
+        const c = document.createElement("canvas");
+        _measureCtx = c.getContext("2d");
+      }
+      const pxSize = (fontPt * 96) / 72;
+      const weight = bold ? "700" : "400";
+      _measureCtx.font = `${weight} ${pxSize.toFixed(2)}px "Iskoola Pota", "Nirmala UI", "Noto Sans Sinhala", sans-serif`;
+      const pxW = _measureCtx.measureText(String(text || "")).width;
+      // 1.12x safety buffer accounts for slight Iskoola Pota shaping width differences in Microsoft PowerPoint
+      return pxW * 0.75 * 1.04;
+    } catch (_) {
+      return String(text || "").length * fontPt * (bold ? 0.60 : 0.54);
     }
-    if (!sub) sub = act.categoryNameSi || "ප්‍රජා සංවර්ධන වැඩසටහන";
+  }
 
-    // Concise News Line (single crisp sentence, ~125 chars max)
-    let news = rawDesc.replace(/\s*\n+\s*/g, " ").trim();
-    if (news.length > 135) {
-      const firstSent = news.split(/(?<=[.])\s+/)[0];
-      if (firstSent && firstSent.length >= 25 && firstSent.length <= 145) {
+  function measureBoldSinhalaPt(text, fontPt) {
+    return measureSinhalaPt(text, fontPt, true);
+  }
+
+  function trimCleanSinhala(text, maxPt, fontPt, bold) {
+    let s = String(text || "").replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    if (measureSinhalaPt(s, fontPt, bold) <= maxPt) return s;
+    const words = s.split(" ");
+    let acc = "";
+    for (const w of words) {
+      const cand = acc ? `${acc} ${w}` : w;
+      if (measureSinhalaPt(cand, fontPt, bold) <= maxPt) {
+        acc = cand;
+      } else {
+        break;
+      }
+    }
+    if (!acc) {
+      acc = s;
+      while (acc.length > 8 && measureSinhalaPt(acc, fontPt, bold) > maxPt) {
+        acc = acc.slice(0, -1);
+      }
+    }
+    return acc
+      .replace(/[,;:\-–—]+$/, "")
+      .replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|වන|වූ|පිළිබඳ|පිලිබඳ|අංශය|යටතේ|තුළ|වැඩසටහන|දී|ලදී|කිරීමේ|වනදා|දින|මේ|සිට|පමණ|සිදු|කර|කරවා|කරන|කිරීමට|සහභාගී|ගැනීමේ|ආශ්‍රිතව|අයත්|ග්‍රාම|නිලධාරී)$/u, "")
+      .trim();
+  }
+
+  function fitNewsLineToWhiteBar(rawText) {
+    let news = stripEmojis(String(rawText || ""))
+      .replace(/^[✦●•]\s*/, "")
+      .replace(/\s*\n+\s*/g, " ")
+      .replace(/^[\s.,\-–—:]+/, "")
+      .trim();
+    if (!news) return "ප්‍රජා සංවර්ධන වැඩසටහන.";
+    // White bottom bar usable width after endX (244.9pt to 960pt = 715pt); keep <= 605pt (~64 chars, exact October range!)
+    // so the news line NEVER overflows outside the white shape at 18pt Iskoola Pota.
+    const MAX_WHITE_BAR_PT = 645;
+    if (measureSinhalaPt("✦ " + news, 18, false) > MAX_WHITE_BAR_PT) {
+      const firstSent = news.split(/(?<=[.!?])\s+/)[0];
+      if (firstSent && firstSent.length >= 20 && measureSinhalaPt("✦ " + firstSent, 18, false) <= MAX_WHITE_BAR_PT) {
         news = firstSent;
       } else {
-        const cut = news.slice(0, 130);
-        const sp = cut.lastIndexOf(" ");
-        news = (sp > 60 ? cut.slice(0, sp) : cut).replace(/[,;:\-–]+$/, "").trim();
+        news = trimCleanSinhala(news.replace(/[.!?]+$/, ""), MAX_WHITE_BAR_PT - 22, 18, false);
       }
     }
     if (news && !/[.!?]$/.test(news)) news += ".";
-    if (!news) news = sub + ".";
+    return news;
+  }
+
+  function cleanProgramTitleAndNews(act) {
+    // 1. Subheading: prefer AI-generated pptxSubheadingSi (fits red bar at full 20pt without shrinking!)
+    let sub = stripEmojis(String(act.pptxSubheadingSi || "")).trim();
+    if (!sub && act.aiPolished && act.titleSi) {
+      const mDash = String(act.titleSi).split(/\s*[–—\-]\s*/);
+      if (mDash.length >= 2) {
+        sub = stripEmojis(mDash.slice(1).join(" - ")).trim();
+      }
+    }
+    if (!sub) {
+      const rawFirst = extractCoreDescription(act).split(/[.!?\n]/)[0].trim();
+      sub = trimCleanSinhala(rawFirst, 296, 20, true);
+    } else if (measureBoldSinhalaPt(sub, 20) > 304) {
+      // Trim only if it would exceed 20pt red bar width (keeps 20pt crisp!)
+      sub = trimCleanSinhala(sub, 296, 20, true);
+    }
+    if (!sub) sub = act.categoryNameSi || "ප්‍රජා සංවර්ධන වැඩසටහන";
+
+    // 2. News Line: prefer AI-generated pptxNewsLineSi (42-62 chars, exact October style & fits inside white bar!)
+    let news = stripEmojis(String(act.pptxNewsLineSi || "")).trim();
+    if (!news) {
+      const core = extractCoreDescription(act);
+      news = core || sub;
+    }
+    news = fitNewsLineToWhiteBar(news);
 
     return { subheading: sub, newsline: news };
   }
@@ -220,31 +323,14 @@
     return `${y} ${MONTH_NAMES_SI[m] || m}`;
   }
 
-  // Measures exact rendered width of Sinhala text in Iskoola Pota Bold and fits it strictly inside red Parallelogram 10
-  let _measureCtx = null;
-  function measureBoldSinhalaPt(text, fontPt) {
-    try {
-      if (!_measureCtx) {
-        const c = document.createElement("canvas");
-        _measureCtx = c.getContext("2d");
-      }
-      const pxSize = (fontPt * 96) / 72;
-      _measureCtx.font = `700 ${pxSize.toFixed(2)}px "Iskoola Pota", "Nirmala UI", "Noto Sans Sinhala", sans-serif`;
-      const pxW = _measureCtx.measureText(String(text || "")).width;
-      // 1.12x safety buffer accounts for slight bold Iskoola Pota shaping width differences in Microsoft PowerPoint
-      return pxW * 0.75 * 1.12;
-    } catch (_) {
-      return String(text || "").length * fontPt * 0.62;
-    }
-  }
-
   function fitSubheadingToRedBar(rawText) {
     let text = String(rawText || "").replace(/\s+/g, " ").trim();
     if (!text) text = "ප්‍රජා සංවර්ධන වැඩසටහන";
     const MAX_RED_BAR_PT = 304; // Safe inner width inside red Parallelogram 10 (330pt box minus slanted edge padding)
     const MAX_PT = 20;
-    const MIN_PT = 12;
+    const MIN_PT = 13;
 
+    // Keep full 20pt whenever possible; ONLY reduce font size if text truly exceeds the red bar width
     let chosenPt = MAX_PT;
     const w20 = measureBoldSinhalaPt(text, MAX_PT);
     if (w20 > MAX_RED_BAR_PT) {
@@ -254,26 +340,9 @@
       }
     }
 
-    // If user typed an extremely long custom subheading that still exceeds MAX_RED_BAR_PT even at 12pt, trim cleanly at word boundary
     if (measureBoldSinhalaPt(text, chosenPt) > MAX_RED_BAR_PT) {
-      const words = text.split(" ");
-      let acc = "";
-      for (const w of words) {
-        const cand = acc ? `${acc} ${w}` : w;
-        if (measureBoldSinhalaPt(cand + "…", chosenPt) <= MAX_RED_BAR_PT) {
-          acc = cand;
-        } else {
-          break;
-        }
-      }
-      if (acc) {
-        text = acc.replace(/[,;:\-–]+$/, "").trim() + "…";
-      } else {
-        while (text.length > 6 && measureBoldSinhalaPt(text + "…", chosenPt) > MAX_RED_BAR_PT) {
-          text = text.slice(0, -1);
-        }
-        text = text.trim() + "…";
-      }
+      const trimmed = trimCleanSinhala(text, MAX_RED_BAR_PT - 14, chosenPt, true);
+      text = trimmed ? `${trimmed}…` : text.slice(0, 18) + "…";
     }
 
     return { text, szHundredths: Math.round(chosenPt * 100) };
@@ -284,7 +353,7 @@
       const ms = Array.from(state.selectedMonths).sort();
       if (ms.length === 1) return formatMonthSi(ms[0]);
       if (ms.length > 1) return `${formatMonthSi(ms[0])} – ${formatMonthSi(ms[ms.length - 1])}`;
-      return "සමස්ත කාල සීමාව";
+      return "සියලු මාස";
     }
     const s = state.startDate || "";
     const e = state.endDate || "";
@@ -299,42 +368,42 @@
     return `${monthName} ${m[3]}`;
   }
 
-  function formatDateSiSpoken(dateStr) {
+  function formatDateSiSpoken(dateStr, omitMonth) {
     const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m) return String(dateStr || "");
     const monthName = MONTH_NAMES_SI[m[2]] || m[2];
     const dayNum = parseInt(m[3], 10);
-    if (dayNum === 1) return `${monthName} පළමුවනදා`;
-    return `${monthName} ${dayNum} වනදා`;
+    const dayStr = dayNum === 1 ? "පළමුවනදා" : `${dayNum} වනදා`;
+    return omitMonth ? dayStr : `${monthName} ${dayStr}`;
   }
 
   function polishBroadcastClause(rawText, endingIdx) {
     let txt = stripEmojis(String(rawText || ""))
       .replace(/^\[[^\]]+\]\s*/, "")
       .replace(/\s*\n+\s*/g, " ")
-      .replace(/^[✦•\-*\s.,:;–—]+/, "")
+      .replace(/^[✦●•\-*\s.,:;–—]+/, "")
       .replace(/[.!?]+$/, "")
       .trim();
-    if (!txt) return "ප්‍රජා සංවර්ධන වැඩසටහනක් සාර්ථකව පැවැත්වුණා.";
+    if (!txt) return "ප්‍රජා සංවර්ධන වැඩසටහනක් පැවැත්වුණා.";
 
-    const alreadyFinite = /(පැවැත්වුණා|පැවැත්වුනා|පැවැත්වූවා|පැවැත්විය|කෙරුණා|කෙරුනා|ලැබුවා|ලදී|කළා|කලා|සිදුවිය|විය|පවත්වන\s*ලදී|සිදු\s*කරන\s*ලදී|ක්‍රියාත්මක\s*විය|ප්‍රදානය\s*කෙරුණා|ලබා\s*දෙන\s*ලදී|සිටිමු|කරමු|කරයි|පවතී|කෙරේ|වේ)$/;
+    const alreadyFinite = /(පැවැත්වුණා|පැවැත්විණි|පැවැත්වීය|කෙරුණා|කරන\s*ලදී|සිදු\s*කෙරුණා|සිදු\s*කරන\s*ලදී|ක්‍රියාත්මක\s*විය|ක්‍රියාත්මක\s*කෙරුණා|ලබා\s*දුන්නා|ලබා\s*දෙන\s*ලදී|බෙදා\s*දුන්නා|බෙදා\s*දෙන\s*ලදී|සිදු\s*විය|අවසන්\s*විය|සම්පූර්ණ\s*කෙරුණා|විය|වුණා|කළා|දුන්නා|ගත්තා|තැබුවා|කළේය|ලදී)$/;
     if (alreadyFinite.test(txt)) {
       return txt + ".";
     }
 
     const endings = [
-      "සාර්ථකව පැවැත්වුණා.",
-      "සාර්ථකව ක්‍රියාත්මක කෙරුණා.",
-      "සාර්ථකව සංවිධානය කරනු ලැබුවා.",
-      "ප්‍රජා සහභාගිත්වයෙන් සාර්ථකව පවත්වන ලදී."
+      "පැවැත්වුණා.",
+      "සිදු කෙරුණා.",
+      "ක්‍රියාත්මක කෙරුණා.",
+      "සංවිධානය කෙරුණා."
     ];
     const ending = endings[endingIdx % endings.length];
 
-    if (/(පැවැත්වීම|පැවැත්විම|සංවිධානය\s*කිරීම|සංවිධානය\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/.test(txt)) {
-      return txt.replace(/(පැවැත්වීම|පැවැත්විම|සංවිධානය\s*කිරීම|සංවිධානය\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/, "").trim() + " " + ending;
+    if (/(පැවැත්වීම|පැවැත්විම|සිදු\s*කිරීම|සිදු\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/.test(txt)) {
+      return txt.replace(/(පැවැත්වීම|පැවැත්විම|සිදු\s*කිරීම|සිදු\s*කිරිම|ක්‍රියාත්මක\s*කිරීම|ක්‍රියාත්මක\s*කිරිම)$/, "").trim() + " " + ending;
     }
-    if (/(ලබාදීම|ලබා\s*දීම|බෙදාදීම|බෙදා\s*දීම|පිරිනැමීම|ප්‍රදානය\s*කිරීම|පිරිසිදු\s*කිරීම|දැනුවත්\s*කිරීම|සිදු\s*කිරීම|සිදුකිරීම|ඉදිකිරීම|පිළිසකර\s*කිරීම)$/.test(txt)) {
-      return `${txt} සාර්ථකව සිදු කෙරුණා.`;
+    if (/(කිරීම|ලබා\s*දීම|බෙදා\s*දීම|පිරිසිදු\s*කිරීම|සංවිධානය|ඉදි\s*කිරීම|ප්‍රතිසංස්කරණය|සිටුවීම|පරීක්ෂා\s*කිරීම|පැල\s*සිටුවීම|වැඩිදියුණු\s*කිරීම|දැනුවත්\s*කිරීම)$/.test(txt)) {
+      return `${txt} සිදු කෙරුණා.`;
     }
     return `${txt} ${ending}`;
   }
@@ -358,43 +427,63 @@
       }
     });
 
-    const connectors = ["මීට අමතරව", "එමෙන්ම", "තවද"];
+    const connectors = ["එමෙන්ම", "ඊට අමතරව", "තවද"];
 
     return groups.map((grp, gIdx) => {
       const summaryParts = [];
       const sentences = [];
       let prevDate = "";
+      let prevYM = "";
 
-      grp.items.forEach((act, pIdx) => {
+      // Sort items chronologically within the division for natural October broadcast storytelling
+      const sortedItems = [...grp.items].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+
+      sortedItems.forEach((act, pIdx) => {
         const defaults = cleanProgramTitleAndNews(act);
         const edit = state.edits[act.id] || defaults;
         const dStr = String(act.date || act.activityDate || "").trim();
+        const ym = dStr.slice(0, 7);
         const shortDate = formatDateSiShort(dStr);
-        const spokenDate = formatDateSiSpoken(dStr);
+        const spokenDate = formatDateSiSpoken(dStr, pIdx > 0 && ym && ym === prevYM);
 
         summaryParts.push(`${shortDate ? shortDate + " – " : ""}${edit.subheading}`);
 
-        const userEdited = Boolean(state.edits[act.id] && state.edits[act.id].newsline);
-        let body = userEdited
-          ? String(state.edits[act.id].newsline).trim()
-          : extractCoreDescription(act);
+        const userEdited = Boolean(state.edits[act.id] && state.edits[act.id].newsline && state.edits[act.id].newsline !== defaults.newsline);
+
+        // If single-program division and already AI-polished broadcast descriptionSi (exact October style!), use directly
+        if (
+          sortedItems.length === 1 &&
+          !userEdited &&
+          act.aiPolished &&
+          act.descriptionSi &&
+          String(act.descriptionSi).includes("වසමේදී") &&
+          !String(act.descriptionSi).includes("අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාස") &&
+          String(act.descriptionSi).length <= 260
+        ) {
+          sentences.push(String(act.descriptionSi).replace(/\s+/g, " ").trim());
+          prevDate = dStr;
+          prevYM = ym;
+          return;
+        }
+
+        // Choose the highest-quality clause: AI newsScriptClauseSi > AI descriptionSi body > user edit > core desc
+        let body = "";
+        if (userEdited) {
+          body = String(state.edits[act.id].newsline).trim();
+        } else if (act.newsScriptClauseSi && String(act.newsScriptClauseSi).trim().length >= 12) {
+          body = String(act.newsScriptClauseSi).trim();
+        } else if (act.aiPolished && act.descriptionSi) {
+          body = stripDivisionDatePrefix(act.descriptionSi, grp.gn);
+        } else {
+          body = extractCoreDescription(act);
+        }
+
         if (grp.gn && body.startsWith(grp.gn)) {
           body = body.slice(grp.gn.length).replace(/^[\s.,\-–—:]+/, "").trim();
         }
-        if (body.length > 260) {
+        if (body.length > 220) {
           const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
-          let acc = "";
-          for (const s of sents) {
-            if (!acc || (acc.length + s.length + 1) <= 270) acc = acc ? `${acc} ${s}` : s;
-            else break;
-          }
-          if (acc && acc.length >= 30 && acc.length <= 280) {
-            body = acc;
-          } else {
-            const cut = body.slice(0, 255);
-            const sp = cut.lastIndexOf(" ");
-            body = (sp > 120 ? cut.slice(0, sp) : cut).replace(/[,;:\-–]+$/, "").trim();
-          }
+          body = sents[0] && sents[0].length >= 25 ? sents[0] : body.slice(0, 210).replace(/\s+\S*$/, "").trim();
         }
         const clause = polishBroadcastClause(body, gIdx + pIdx);
 
@@ -410,6 +499,7 @@
           sentences.push(`${conn}${datePart} ${clause}`);
         }
         prevDate = dStr;
+        prevYM = ym;
       });
 
       return {
@@ -417,7 +507,8 @@
         name: grp.gn,
         summary: summaryParts.join(" | "),
         voiceover: sentences.join(" "),
-        programCount: grp.items.length
+        programCount: sortedItems.length,
+        aiCount: sortedItems.filter((x) => x.aiPolished).length
       };
     });
   }
@@ -586,7 +677,7 @@
 
   async function loadTemplateBuffer() {
     if (state.templateBuffer) return state.templateBuffer;
-    const resp = await fetch(TEMPLATE_URL + "?v=3");
+    const resp = await fetch(TEMPLATE_URL + "?v=4");
     if (!resp.ok) throw new Error(`Template load failed (${resp.status})`);
     state.templateBuffer = await resp.arrayBuffer();
     return state.templateBuffer;
@@ -1296,7 +1387,7 @@
         return `
           <tr class="${isExcl ? "excluded" : ""}" data-act-id="${escapeXml(act.id)}">
             <td><input type="checkbox" class="cdc-row-chk" data-id="${escapeXml(act.id)}" ${isExcl ? "" : "checked"}></td>
-            <td><div style="font-weight:700;color:#f8fafc;">${escapeXml(gn)}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
+            <td><div style="font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${escapeXml(gn)}</span>${act.aiPolished ? '<span style="font-size:0.62rem;padding:0.08rem 0.35rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;">AI</span>' : ""}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
             <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeXml(dStr)}</td>
             <td><span class="cdc-photo-badge ${pCount === 0 ? "zero" : ""}"><i class="bi bi-images"></i> ${pCount}</span></td>
             <td><input type="text" class="cdc-inline-edit cdc-edit-sub" data-id="${escapeXml(act.id)}" value="${escapeXml(edit.subheading)}"></td>
@@ -1610,15 +1701,19 @@
             }
           }
 
-          // Fit Subheading strictly inside red Parallelogram 10 (auto-scale 20pt -> 12pt if needed so it NEVER overflows)
+          // Fit Subheading strictly inside red Parallelogram 10 (keeps 20pt; only scales down if genuinely too long)
           const fittedSub = fitSubheadingToRedBar(textData.subheading);
+          // Fit News Line strictly inside bottom white strip at 18pt so it NEVER overflows
+          const fittedNews = fitNewsLineToWhiteBar(textData.newsline);
+          // Space-align top-left division badge inside both slanted parallelograms without clipping
+          const badgeLines = formatBadgeLines(grp.info);
 
           // Replace placeholders in Program Slide XML
           let pXml = tplProgXml
-            .replace("{{BADGE_L1}}", escapeXml(grp.info.l1))
-            .replace("{{BADGE_L2}}", escapeXml(grp.info.l2))
+            .replace("{{BADGE_L1}}", escapeXml(badgeLines.l1))
+            .replace("{{BADGE_L2}}", escapeXml(badgeLines.l2))
             .replace("{{PROG_DATE}}", escapeXml(dateStr))
-            .replace("{{PROG_NEWSLINE}}", escapeXml(textData.newsline));
+            .replace("{{PROG_NEWSLINE}}", escapeXml(fittedNews));
 
           // Update shape id="3" (Subheading inside red Parallelogram 10) with fitted text & exact font size
           pXml = pXml.replace(
