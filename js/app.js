@@ -414,7 +414,7 @@ class PssApp {
     });
   }
 
-  switchTab(tabId) { if (tabId === "divisions") tabId = "activities"; 
+  switchTab(tabId) { if (tabId === "status" && !this.isAdmin) tabId = "overview"; if (tabId === "divisions") tabId = "activities"; 
     if (tabId === "monthly") { this.switchTab("analytics"); const mb = document.querySelector('#view-analytics .subtabs-bar[data-section="analytics"] .subtab-btn[data-subtab="monthly"]'); if (mb) mb.click(); return; } if (!this.tabTitles[tabId]) tabId = "overview";
     this.activeTab = tabId;
 
