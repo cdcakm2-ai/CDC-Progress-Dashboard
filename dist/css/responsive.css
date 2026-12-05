@@ -397,3 +397,159 @@ html, body {
     border-bottom: 1px solid #DDD !important;
   }
 }
+
+/* === CDC UI & Sinhala Font Fixes (v2) === */
+body, button, input, select, textarea, .btn, .btn-gold, .filter-chip, .chip, .subtab-btn, .tab-btn, .glass-badge, .pill {
+  font-family: 'Noto Sans Sinhala', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+}
+.sidebar, aside.sidebar, .sidebar-nav {
+  overflow-x: hidden !important;
+}
+.sidebar * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 0.6rem !important;
+  overflow: visible !important;
+}
+.topbar-left {
+  min-width: 0;
+  flex-shrink: 1;
+}
+.topbar-right {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 0.45rem !important;
+  flex-shrink: 0;
+}
+.search-input-wrap {
+  min-width: 190px !important;
+  width: 220px !important;
+  flex: 0 1 220px !important;
+  overflow: visible !important;
+}
+#topbarGlobalSearch {
+  height: 36px !important;
+  line-height: 1.2 !important;
+  padding: 0.35rem 0.85rem 0.35rem 2.2rem !important;
+  box-sizing: border-box !important;
+}
+.btn, .btn-gold, .btn-primary, .btn-secondary, .btn-outline, a.btn, button[class*="btn"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.4rem !important;
+  white-space: nowrap !important;
+}
+@media (min-width: 1024px) {
+  .stats-grid-4 {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+  }
+}
+@media (max-width: 1023px) and (min-width: 640px) {
+  .stats-grid-4 {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+  }
+}
+@media (max-width: 1180px) {
+  .topbar { flex-wrap: wrap !important; }
+  .topbar-right { flex-wrap: wrap !important; }
+}
+#view-analytics .chart-card {
+  min-width: 0 !important;
+}
+#view-analytics .chart-title {
+  font-size: 0.95rem !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+}
+#view-activities .zone-filter-bar, #view-activities .subtabs-bar {
+  flex-wrap: wrap !important;
+  overflow-x: visible !important;
+}
+/* === Neat Button & Tab Alignment (Analytics, Activities & Sidebar) === */
+.sidebar-brand-sub {
+  font-size: 0.74rem !important;
+line-height: 1.3 !important;
+white-space: normal !important;
+}
+#view-analytics .subtabs-bar,
+#view-activities .subtabs-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  overflow-x: visible !important;
+  padding-bottom: 0.4rem !important;
+}
+#view-analytics .subtab-btn,
+#view-activities .subtab-btn,
+#view-activities .zone-chip,
+#view-activities .filter-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.4rem !important;
+  min-height: 38px !important;
+  padding: 0.45rem 0.9rem !important;
+  border-radius: 10px !important;
+  font-size: 0.82rem !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+.latest-gn-filter-btn {
+  min-height: 36px !important;
+  padding: 0.4rem 0.85rem !important;
+  border-radius: 10px !important;
+  transition: all 0.2s ease !important;
+}
+.editorial-card-title {
+  font-size: 1.05rem !important;
+  line-height: 1.45 !important;
+  font-weight: 700 !important;
+  margin-bottom: 0.7rem !important;
+}
+@media (max-width: 768px) {
+  #view-analytics .subtabs-bar,
+  #view-activities .subtabs-bar {
+    gap: 0.4rem !important;
+  }
+  #view-analytics .subtab-btn,
+  #view-activities .subtab-btn {
+    flex: 1 1 calc(50% - 0.4rem) !important;
+    min-width: 140px !important;
+    font-size: 0.78rem !important;
+    padding: 0.45rem 0.65rem !important;
+    white-space: normal !important;
+    text-align: center !important;
+  }
+}
+
+/* === Guarantee Non-Zero Chart Canvas Height on Mobile & Desktop === */
+.chart-canvas-wrap {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 290px !important;
+  height: 300px !important;
+  display: block !important;
+}
+.chart-canvas-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+}
+#view-analytics .chart-card {
+  height: auto !important;
+  min-height: 360px !important;
+}

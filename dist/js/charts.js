@@ -8,6 +8,7 @@
  * - Modern dark glass tooltips
  * - Highly responsive, high contrast Sinhala typography
  */
+if (typeof Chart !== "undefined") { Chart.defaults.animation = false; }
 
 class PssCharts {
   constructor() {
@@ -30,21 +31,10 @@ class PssCharts {
     this.anCompareChart = null;
     this.anDeepdiveFinChart = null;
 
-    this.defaultFont = "'Noto Sans Sinhala', 'Plus Jakarta Sans', sans-serif";
+    this.defaultFont = "'Noto Sans Sinhala', 'Inter', sans-serif";
 
     // Curated Premium Light Palette
-    this.palette = [
-      "#3979D6", // Primary Blue
-      "#159C91", // Teal
-      "#36A47A", // Emerald
-      "#8B68CC", // Violet
-      "#E69B51", // Soft Orange
-      "#E16F83", // Coral
-      "#243B64", // Deep Navy
-      "#0891B2", // Cyan
-      "#F59E0B", // Amber
-      "#6366F1"  // Indigo
-    ];
+    this.palette = ["#20A477","#4C8DDB","#A78BFA","#49C5D6","#D94B4B","#38B2AC","#6B8CAE","#818CF8","#52B788","#E07A7A"];
   }
 
   // Canvas Gradient Helpers
@@ -74,10 +64,10 @@ class PssCharts {
 
   getTooltipConfig() {
     return {
-      backgroundColor: "rgba(15, 23, 42, 0.94)",
+      backgroundColor: "rgba(7, 11, 16, 0.97)",
       titleColor: "#FFFFFF",
-      bodyColor: "#CBD5E1",
-      borderColor: "rgba(255, 255, 255, 0.15)",
+      bodyColor: "#F1F5F9",
+      borderColor: "rgba(34, 211, 238, 0.45)",
       borderWidth: 1,
       padding: 12,
       cornerRadius: 10,
@@ -95,6 +85,8 @@ class PssCharts {
       return;
     }
     try {
+      const reduceMotion = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (typeof Chart !== "undefined") { Chart.defaults.animation = reduceMotion ? false : { duration: 1050, easing: "easeOutQuart" }; }
       this.renderAll();
     } catch (e) {
       console.warn("Chart rendering warning:", e);
@@ -187,7 +179,7 @@ class PssCharts {
           legend: {
             position: "top",
             labels: {
-              color: "#CBD5E1",
+              color: "#E8EDF3",
               font: { family: this.defaultFont, size: 12, weight: "600" },
               usePointStyle: true,
               boxWidth: 8,
@@ -199,12 +191,12 @@ class PssCharts {
         scales: {
           x: {
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8", font: { family: this.defaultFont, size: 11 } }
+            ticks: { color: "#AAB7C4", font: { family: this.defaultFont, size: 11 } }
           },
           y: {
             title: { display: true, text: "වැඩසටහන් ගණන", color: "#60A5FA", font: { family: this.defaultFont, size: 11, weight: "600" } },
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8" }
+            ticks: { color: "#AAB7C4" }
           },
           y1: {
             type: "linear",
@@ -243,8 +235,8 @@ class PssCharts {
         datasets: [{
           data: dataValues,
           backgroundColor: colors,
-          borderColor: "#FFFFFF",
-          borderWidth: 2.5,
+          borderColor: "#101820",
+          borderWidth: 2,
           hoverOffset: 12
         }]
       },
@@ -252,11 +244,12 @@ class PssCharts {
         responsive: true,
         maintainAspectRatio: false,
         cutout: "66%",
+        animation: { animateRotate: true, animateScale: true, duration: 1250, easing: "easeOutQuart" },
         plugins: {
           legend: {
             position: "bottom",
             labels: {
-              color: "#CBD5E1",
+              color: "#E8EDF3",
               font: { family: this.defaultFont, size: 10.5 },
               usePointStyle: true,
               padding: 10
@@ -321,12 +314,12 @@ class PssCharts {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
           y: {
             grid: { display: false },
             ticks: { color: "#FFFFFF", font: { family: this.defaultFont, size: 11.5, weight: "500" } }
@@ -357,11 +350,9 @@ class PssCharts {
    */
   renderAnCumulativeChart(monthlyData) {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnCumulativeChart"); return; }
+    const barCanvas = document.getElementById("anMonthlyBarOnlyChart");
     const canvas = document.getElementById("anCumulativeChart");
-    if (!canvas) return;
-    if (this.anCumulativeChart) this.anCumulativeChart.destroy();
-
-    const ctx = canvas.getContext("2d");
+    if (!barCanvas && !canvas) return;
     const data = monthlyData || this.data?.monthlyStats || this.data?.monthlySummary || [];
     if (!data.length) return;
 
@@ -380,28 +371,60 @@ class PssCharts {
       return m.cumulativeCount || m.cumulativeTotal || m.cumulative || _runCum;
     });
 
-    const barGrad = this.getVerticalGrad(ctx, "rgba(79, 70, 229, 0.85)", "rgba(37, 99, 235, 0.5)", 340);
-    const lineGrad = this.getVerticalGrad(ctx, "rgba(217, 119, 6, 0.35)", "rgba(217, 119, 6, 0.02)", 340);
-
-    this.anCumulativeChart = new Chart(canvas, {
-      type: "bar",
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: "මාසික වැඩසටහන් සංඛ්‍යාව",
-            data: monthlyCounts,
-            backgroundColor: barGrad,
-            borderColor: "#818CF8",
-            borderWidth: 1.5,
-            borderRadius: 7,
-            yAxisID: "y"
+    if (barCanvas) {
+      if (this.anMonthlyBarOnlyChart) this.anMonthlyBarOnlyChart.destroy();
+      const barCtx = barCanvas.getContext("2d");
+      const barGrad = this.getVerticalGrad(barCtx, "rgba(79, 70, 229, 0.85)", "rgba(37, 99, 235, 0.5)", 340);
+      this.anMonthlyBarOnlyChart = new Chart(barCanvas, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: "මාසික වැඩසටහන් සංඛ්‍යාව",
+              data: monthlyCounts,
+              backgroundColor: barGrad,
+              borderColor: "#818CF8",
+              borderWidth: 1.5,
+              borderRadius: 7
+            }
+          ]
+        },
+        options: {
+          responsive: true, animation: false,
+          layout: { padding: { top: 6, right: 10, bottom: 14, left: 6 } },
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              position: "top",
+              labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            },
+            tooltip: this.getTooltipConfig()
           },
-          {
+          scales: {
+            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4", font: { family: this.defaultFont, size: 10.5 } } },
+            y: {
+              grid: { color: "rgba(255, 255, 255, 0.08)" },
+              ticks: { color: "#AAB7C4" }
+            }
+          }
+        }
+      });
+    }
+
+    if (canvas) {
+      if (this.anCumulativeChart) this.anCumulativeChart.destroy();
+      const ctx = canvas.getContext("2d");
+      const lineGrad = this.getVerticalGrad(ctx, "rgba(217, 119, 6, 0.35)", "rgba(217, 119, 6, 0.02)", 340);
+      this.anCumulativeChart = new Chart(canvas, {
+        type: "line",
+        data: {
+          labels: labels,
+          datasets: [
+            {
             label: "සමුච්චිත ප්‍රගති වක්‍රය (මුළු එකතුව)",
             data: cumulativeCounts,
-            type: "line",
-            yAxisID: "y1",
             borderColor: "#F59E0B",
             backgroundColor: lineGrad,
             borderWidth: 3,
@@ -416,32 +439,28 @@ class PssCharts {
         ]
       },
       options: {
-        responsive: true,
+        responsive: true, animation: false,
+        layout: { padding: { top: 6, right: 10, bottom: 14, left: 6 } },
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8", font: { family: this.defaultFont, size: 10.5 } } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4", font: { family: this.defaultFont, size: 10.5 } } },
           y: {
-            title: { display: true, text: "මාසික වැඩසටහන්", color: "#818CF8", font: { family: this.defaultFont, size: 11, weight: "600" } },
-            grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8" }
-          },
-          y1: {
-            position: "right",
             title: { display: true, text: "සමුච්චිත එකතුව", color: "#F59E0B", font: { family: this.defaultFont, size: 11, weight: "600" } },
-            grid: { drawOnChartArea: false },
+            grid: { color: "rgba(255, 255, 255, 0.08)" },
             ticks: { color: "#FDE68A" }
           }
         }
       }
     });
+    }
   }
 
   /**
@@ -517,16 +536,16 @@ class PssCharts {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
           y: {
             title: { display: true, text: "වැඩසටහන් සංඛ්‍යාව", color: "#2DD4BF", font: { family: this.defaultFont, size: 11, weight: "600" } },
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8" }
+            ticks: { color: "#AAB7C4" }
           },
           y1: {
             position: "right",
@@ -557,6 +576,7 @@ class PssCharts {
 
     const sorted = [...data].sort((a, b) => b.totalProjects - a.totalProjects).slice(0, 15);
     const labels = sorted.map(d => d.nameSi);
+    if (canvas.parentElement) canvas.parentElement.style.height = Math.max(320, labels.length * 32 + 60) + "px";
     const completed = sorted.map(d => d.totalProjects);
 
     const colors = sorted.map((d, idx) => {
@@ -585,15 +605,15 @@ class PssCharts {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
           y: {
             grid: { display: false },
-            ticks: { color: "#FFFFFF", font: { family: this.defaultFont, size: 11.5, weight: "500" } }
+            ticks: { autoSkip: false, color: "#FFFFFF", font: { family: this.defaultFont, size: 11.5, weight: "500" } }
           }
         }
       }
@@ -619,7 +639,7 @@ class PssCharts {
           datasets: [{
             data: cats.map(c => c.count),
             backgroundColor: cats.map((c, i) => c.color || this.palette[i % this.palette.length]),
-            borderColor: "#FFFFFF",
+            borderColor: "#101820",
             borderWidth: 2.5,
             hoverOffset: 10
           }]
@@ -631,7 +651,7 @@ class PssCharts {
           plugins: {
             legend: {
               position: "bottom",
-              labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 9.5 }, usePointStyle: true, padding: 8 }
+              labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 9.5 }, usePointStyle: true, padding: 8 }
             },
             tooltip: {
               ...this.getTooltipConfig(),
@@ -674,10 +694,10 @@ class PssCharts {
             tooltip: this.getTooltipConfig()
           },
           scales: {
-            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } },
+            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } },
             y: {
               grid: { display: false },
-              ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 10.5 } }
+              ticks: { autoSkip: false, color: "#E8EDF3", font: { family: this.defaultFont, size: 10.5 } }
             }
           }
         }
@@ -743,8 +763,8 @@ class PssCharts {
             }
           },
           scales: {
-            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" } } },
-            y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } }
+            x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" } } },
+            y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } }
           }
         }
       });
@@ -776,7 +796,7 @@ class PssCharts {
           plugins: {
             legend: {
               position: "bottom",
-              labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11, weight: "600" }, usePointStyle: true, padding: 12 }
+              labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11, weight: "600" }, usePointStyle: true, padding: 12 }
             },
             tooltip: this.getTooltipConfig()
           }
@@ -848,8 +868,8 @@ class PssCharts {
           }
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" } } },
-          y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8", stepSize: 5 } }
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" } } },
+          y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4", stepSize: 5 } }
         }
       }
     });
@@ -912,13 +932,13 @@ class PssCharts {
         plugins: {
           legend: {
             position: "top",
-            labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 12, weight: "bold" }, usePointStyle: true }
+            labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 12, weight: "bold" }, usePointStyle: true }
           },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11 } } },
-          y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#94A3B8" } }
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11 } } },
+          y: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#AAB7C4" } }
         }
       }
     });
@@ -969,14 +989,14 @@ class PssCharts {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: "top", labels: { color: "#CBD5E1", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true } },
+          legend: { position: "top", labels: { color: "#E8EDF3", font: { family: this.defaultFont, size: 11.5, weight: "600" }, usePointStyle: true } },
           tooltip: this.getTooltipConfig()
         },
         scales: {
-          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#CBD5E1", font: { family: this.defaultFont, size: 10.5 } } },
+          x: { grid: { color: "rgba(255, 255, 255, 0.08)" }, ticks: { color: "#E8EDF3", font: { family: this.defaultFont, size: 10.5 } } },
           y: {
             grid: { color: "rgba(255, 255, 255, 0.08)" },
-            ticks: { color: "#94A3B8" }
+            ticks: { autoSkip: false, color: "#AAB7C4" }
           }
         }
       }
@@ -985,3 +1005,315 @@ class PssCharts {
 }
 
 window.pssCharts = new PssCharts();
+
+/* ==========================================================================
+   3D EXTRUDED + CONTINUOUS LIVE ANIMATED CHARTS ENGINE (v1.0)
+   Presentation-only Chart.js v4 Plugin — Zero changes to data or calculations
+   ========================================================================== */
+(function () {
+  if (typeof Chart === "undefined") return;
+
+  const reduceMotion = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const activeLiveCharts = new Set();
+  let rafId = null;
+  let lastFrame = 0;
+
+  function liveTick(now) {
+    rafId = requestAnimationFrame(liveTick);
+    if (document.hidden || reduceMotion()) return;
+    if (now - lastFrame < 34) return;
+    lastFrame = now;
+    activeLiveCharts.forEach((chart) => {
+      if (!chart || !chart.ctx || !chart.canvas || !chart.canvas.isConnected) {
+        activeLiveCharts.delete(chart);
+        return;
+      }
+      const rect = chart.canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0 || rect.bottom < 0 || rect.top > window.innerHeight) {
+        return;
+      }
+      try {
+        chart._pssLiveTime = now * 0.001;
+        chart.draw();
+      } catch (e) {}
+    });
+  }
+
+  function ensureLoop() {
+    if (!rafId && !reduceMotion()) {
+      rafId = requestAnimationFrame(liveTick);
+    }
+  }
+
+  const pss3dLivePlugin = {
+    id: "pss3dLivePlugin",
+
+    afterInit(chart) {
+      chart._pssLiveTime = performance.now() * 0.001;
+      activeLiveCharts.add(chart);
+      // ensureLoop();
+    },
+
+    beforeDestroy(chart) {
+      activeLiveCharts.delete(chart);
+    },
+
+    beforeDatasetsDraw(chart) {
+      const ctx = chart.ctx;
+      const chartType = chart.config.type;
+      const isHorizontal = chart.options && chart.options.indexAxis === "y";
+
+      chart.data.datasets.forEach((ds, dsIndex) => {
+        const meta = chart.getDatasetMeta(dsIndex);
+        if (!meta || meta.hidden) return;
+        const type = ds.type || chartType;
+
+        if (type === "bar") {
+          const depthX = isHorizontal ? 6 : 7;
+          const depthY = isHorizontal ? 6 : 5;
+          ctx.save();
+          meta.data.forEach((bar) => {
+            if (!bar || typeof bar.getProps !== "function") return;
+            const { x, y, base, width, height } = bar.getProps(["x", "y", "base", "width", "height"], false);
+            if (!isFinite(x) || !isFinite(y) || !isFinite(base)) return;
+
+            if (!isHorizontal) {
+              const halfW = (width || 16) / 2;
+              const topY = Math.min(y, base);
+              const botY = Math.max(y, base);
+              const h = botY - topY;
+              if (h < 2) return;
+
+              ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+              ctx.fillRect(x - halfW + depthX + 2, topY + 3, width, h);
+
+              ctx.beginPath();
+              ctx.moveTo(x + halfW, topY);
+              ctx.lineTo(x + halfW + depthX, topY - depthY);
+              ctx.lineTo(x + halfW + depthX, botY - depthY);
+              ctx.lineTo(x + halfW, botY);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(8, 16, 28, 0.58)";
+              ctx.fill();
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.moveTo(x - halfW, topY);
+              ctx.lineTo(x - halfW + depthX, topY - depthY);
+              ctx.lineTo(x + halfW + depthX, topY - depthY);
+              ctx.lineTo(x + halfW, topY);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(255, 255, 255, 0.26)";
+              ctx.fill();
+            } else {
+              const halfH = (height || 14) / 2;
+              const leftX = Math.min(x, base);
+              const rightX = Math.max(x, base);
+              const w = rightX - leftX;
+              if (w < 2) return;
+
+              ctx.beginPath();
+              ctx.moveTo(leftX, y + halfH);
+              ctx.lineTo(leftX + depthX, y + halfH + depthY);
+              ctx.lineTo(rightX + depthX, y + halfH + depthY);
+              ctx.lineTo(rightX, y + halfH);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(6, 12, 22, 0.56)";
+              ctx.fill();
+
+              ctx.beginPath();
+              ctx.moveTo(rightX, y - halfH);
+              ctx.lineTo(rightX + depthX, y - halfH + depthY);
+              ctx.lineTo(rightX + depthX, y + halfH + depthY);
+              ctx.lineTo(rightX, y + halfH);
+              ctx.closePath();
+              ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+              ctx.fill();
+            }
+          });
+          ctx.restore();
+        }
+
+        if (type === "doughnut" || type === "pie") {
+          ctx.save();
+          const layers = 9;
+          for (let d = layers; d >= 1; d--) {
+            meta.data.forEach((arc) => {
+              if (!arc || typeof arc.getProps !== "function") return;
+              const { x, y, startAngle, endAngle, innerRadius, outerRadius } = arc.getProps(
+                ["x", "y", "startAngle", "endAngle", "innerRadius", "outerRadius"],
+                false
+              );
+              if (!isFinite(outerRadius) || outerRadius <= 0 || endAngle <= startAngle) return;
+              ctx.beginPath();
+              ctx.arc(x, y + d * 1.35, outerRadius, startAngle, endAngle);
+              if (innerRadius > 0) {
+                ctx.arc(x, y + d * 1.35, innerRadius, endAngle, startAngle, true);
+              } else {
+                ctx.lineTo(x, y + d * 1.35);
+              }
+              ctx.closePath();
+              ctx.fillStyle = d === layers ? "rgba(0, 0, 0, 0.36)" : "rgba(10, 18, 28, 0.42)";
+              ctx.fill();
+            });
+          }
+          ctx.restore();
+        }
+      });
+    },
+
+    afterDatasetsDraw(chart) {
+      const ctx = chart.ctx;
+      const t = chart._pssLiveTime || performance.now() * 0.001;
+      const chartType = chart.config.type;
+      const isHorizontal = chart.options && chart.options.indexAxis === "y";
+
+      chart.data.datasets.forEach((ds, dsIndex) => {
+        const meta = chart.getDatasetMeta(dsIndex);
+        if (!meta || meta.hidden) return;
+        const type = ds.type || chartType;
+
+        if (type === "bar") {
+          ctx.save();
+          const count = meta.data.length || 1;
+          const spotlightIdx = Math.floor((t * 0.55) % count);
+          meta.data.forEach((bar, i) => {
+            if (!bar || typeof bar.getProps !== "function") return;
+            const { x, y, base, width, height } = bar.getProps(["x", "y", "base", "width", "height"], false);
+            if (!isFinite(x) || !isFinite(y) || !isFinite(base)) return;
+
+            if (!isHorizontal) {
+              const halfW = (width || 16) / 2;
+              const topY = Math.min(y, base);
+              const botY = Math.max(y, base);
+              const h = botY - topY;
+              if (h < 4) return;
+
+              const phase = (t * 0.75 - i * 0.14) % 1;
+              const p = phase < 0 ? phase + 1 : phase;
+              const bandY = botY - p * h;
+              const grad = ctx.createLinearGradient(0, bandY - 22, 0, bandY + 22);
+              grad.addColorStop(0, "rgba(255, 255, 255, 0)");
+              grad.addColorStop(0.5, "rgba(255, 255, 255, 0.22)");
+              grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(x - halfW, topY, width, h);
+              ctx.clip();
+              ctx.fillStyle = grad;
+              ctx.fillRect(x - halfW, bandY - 22, width, 44);
+              ctx.restore();
+
+              if (i === spotlightIdx) {
+                const glowAlpha = 0.45 + 0.35 * Math.sin(t * 4);
+                ctx.fillStyle = `rgba(73, 197, 214, ${glowAlpha.toFixed(2)})`;
+                ctx.fillRect(x - halfW, topY, width, 3);
+              }
+            } else {
+              const halfH = (height || 14) / 2;
+              const leftX = Math.min(x, base);
+              const rightX = Math.max(x, base);
+              const w = rightX - leftX;
+              if (w < 6) return;
+
+              const phase = (t * 0.65 - i * 0.12) % 1;
+              const p = phase < 0 ? phase + 1 : phase;
+              const bandX = leftX + p * w;
+              const grad = ctx.createLinearGradient(bandX - 24, 0, bandX + 24, 0);
+              grad.addColorStop(0, "rgba(255, 255, 255, 0)");
+              grad.addColorStop(0.5, "rgba(255, 255, 255, 0.22)");
+              grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(leftX, y - halfH, w, height);
+              ctx.clip();
+              ctx.fillStyle = grad;
+              ctx.fillRect(bandX - 24, y - halfH, 48, height);
+              ctx.restore();
+            }
+          });
+          ctx.restore();
+        }
+
+        if (type === "line" && meta.data.length >= 2) {
+          const pts = meta.data.filter((pt) => pt && isFinite(pt.x) && isFinite(pt.y));
+          if (pts.length >= 2) {
+            ctx.save();
+            const progress = (t * 0.22) % 1;
+            const totalSegs = pts.length - 1;
+            const exact = progress * totalSegs;
+            const idx = Math.min(Math.floor(exact), totalSegs - 1);
+            const localT = exact - idx;
+            const px = pts[idx].x + (pts[idx + 1].x - pts[idx].x) * localT;
+            const py = pts[idx].y + (pts[idx + 1].y - pts[idx].y) * localT;
+
+            const cometGrad = ctx.createRadialGradient(px, py, 1, px, py, 12);
+            cometGrad.addColorStop(0, "rgba(248, 250, 252, 0.98)");
+            cometGrad.addColorStop(0.45, "rgba(73, 197, 214, 0.72)");
+            cometGrad.addColorStop(1, "rgba(73, 197, 214, 0)");
+            ctx.fillStyle = cometGrad;
+            ctx.beginPath();
+            ctx.arc(px, py, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            const lastPt = pts[pts.length - 1];
+            const ringPhase = (t * 0.85) % 1;
+            const ringR = 5 + ringPhase * 14;
+            const ringAlpha = (1 - ringPhase) * 0.65;
+            ctx.strokeStyle = `rgba(32, 164, 119, ${ringAlpha.toFixed(2)})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(lastPt.x, lastPt.y, ringR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        if ((type === "doughnut" || type === "pie") && meta.data.length > 0) {
+          const firstArc = meta.data[0];
+          if (firstArc && typeof firstArc.getProps === "function") {
+            const { x, y, innerRadius, outerRadius } = firstArc.getProps(
+              ["x", "y", "innerRadius", "outerRadius"],
+              false
+            );
+            if (isFinite(outerRadius) && outerRadius > 10) {
+              ctx.save();
+              const sweepStart = (t * 0.65) % (Math.PI * 2);
+              const sweepLen = 0.75;
+              const midR = innerRadius > 0 ? (innerRadius + outerRadius) * 0.5 : outerRadius * 0.72;
+              const bandW = innerRadius > 0 ? Math.max(4, (outerRadius - innerRadius) * 0.28) : 10;
+
+              ctx.beginPath();
+              ctx.arc(x, y, midR, sweepStart, sweepStart + sweepLen);
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+              ctx.lineWidth = bandW;
+              ctx.lineCap = "round";
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.arc(x, y, outerRadius - 1.5, -Math.PI * 0.82, -Math.PI * 0.18);
+              ctx.strokeStyle = "rgba(255, 255, 255, 0.34)";
+              ctx.lineWidth = 2;
+              ctx.lineCap = "round";
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+        }
+      });
+    }
+  };
+
+  // Chart.register(pss3dLivePlugin);
+})();

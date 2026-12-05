@@ -9,7 +9,7 @@
   <!-- Google Fonts: Noto Sans Sinhala & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Bootstrap Icons CDN -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
@@ -17,7 +17,8 @@
   <!-- Application Stylesheets -->
   <link rel="stylesheet" href="css/style.css?v=20261120v5" />
   <link rel="stylesheet" href="css/glassmorphism.css?v=21" />
-  <link rel="stylesheet" href="css/responsive.css?v=20261120v5" />
+  <link rel="stylesheet" href="css/responsive.css?v=20261204v5" />
+  <link rel="stylesheet" href="css/premium-3d-glass.css?v=7" />
 
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -28,6 +29,9 @@
   <!-- html2pdf.js CDN for Direct PDF Generation -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
+  <!-- PptxGenJS CDN for Editable PowerPoint (.PPTX) Export -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
   <!-- Google Identity Services (GIS) for Google OAuth 2.0 -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
@@ -37,6 +41,41 @@
       redirectUri: "https://cdcakm2-ai.github.io/CDC-Progress-Dashboard/"
     };
   </script>
+<style id="btn-submit-portal-mobile-css">
+@property --cdc-ray-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes cdcBorderRay{to{--cdc-ray-angle:360deg}}
+@keyframes cdcSheen{0%{transform:translateX(-140%) skewX(-22deg)}45%,100%{transform:translateX(240%) skewX(-22deg)}}
+.hero-actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:0.65rem!important;margin-bottom:0.85rem!important}
+.btn-submit-portal{
+  position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:0.48rem;
+  padding:0.68rem 1.25rem;border-radius:12px;color:#FFF5F5!important;font-weight:700;font-size:0.86rem;
+  line-height:1.2;white-space:nowrap;text-decoration:none!important;letter-spacing:0.01em;
+  background:linear-gradient(135deg,rgba(239,68,68,0.28) 0%,rgba(185,28,28,0.52) 55%,rgba(127,29,29,0.68) 100%);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(252,165,165,0.28);
+  box-shadow:0 8px 22px -6px rgba(220,38,38,0.45),0 2px 6px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.38),inset 0 -1px 0 rgba(127,29,29,0.5);
+  transition:transform 0.2s ease,box-shadow 0.2s ease,filter 0.2s ease;
+}
+.btn-submit-portal::before{
+  content:"";position:absolute;inset:0;border-radius:12px;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from var(--cdc-ray-angle),transparent 0deg,transparent 250deg,rgba(254,202,202,0.5) 290deg,#FFFFFF 322deg,rgba(248,113,113,0.9) 345deg,transparent 360deg);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:cdcBorderRay 2.8s linear infinite;
+}
+.btn-submit-portal::after{
+  content:"";position:absolute;top:0;left:0;width:45%;height:100%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.24),transparent);
+  animation:cdcSheen 3.6s ease-in-out infinite;
+}
+.btn-submit-portal:hover{
+  transform:translateY(-2px);filter:brightness(1.1);
+  box-shadow:0 12px 28px -6px rgba(239,68,68,0.6),0 4px 10px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.5);
+}
+.btn-submit-portal:active{transform:translateY(1px)}
+@media(max-width:640px){.hero-actions .btn-submit-portal,.hero-actions button{width:100%;justify-content:center;padding:0.72rem 1rem;font-size:0.86rem}}
+</style>
+<style id="cdc-topbar-util-css">.topbar-util-btn{display:inline-flex;align-items:center;gap:0.4rem;padding:0.45rem 0.9rem;border-radius:999px;font-family:inherit;font-size:0.8rem;font-weight:700;cursor:pointer;border:1px solid rgba(148,163,184,0.35);transition:all 0.2s ease;white-space:nowrap}.topbar-refresh-btn{background:rgba(16,185,129,0.16);color:#6EE7B7;border-color:rgba(16,185,129,0.45)}.topbar-refresh-btn:hover{background:rgba(16,185,129,0.28);transform:translateY(-1px)}.topbar-refresh-btn.spinning i{display:inline-block;animation:cdcSpin 0.7s linear infinite}.topbar-lang-btn{background:rgba(59,130,246,0.18);color:#93C5FD;border-color:rgba(96,165,250,0.48)}.topbar-lang-btn:hover{background:rgba(59,130,246,0.3);transform:translateY(-1px)}@keyframes cdcSpin{to{transform:rotate(360deg)}}@media(max-width:640px){.topbar-right{flex-wrap:wrap;gap:0.4rem}.topbar-util-btn{padding:0.4rem 0.7rem;font-size:0.76rem}}</style>
 </head>
 <body>
 
@@ -62,7 +101,7 @@
           <img src="https://upload.wikimedia.org/wikipedia/commons/5/5f/Emblem_of_Sri_Lanka.svg" alt="ශ්‍රී ලංකා රාජ්‍ය ලාංඡනය" style="width: 36px; height: auto; object-fit: contain;">
         </div>
         <div class="sidebar-brand-text">
-          <span class="sidebar-brand-sub">අක්මීමන ප්‍රා.ලේ. කාර්යාලය</span>
+          <span class="sidebar-brand-sub">අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</span>
           <span class="sidebar-brand-title">ප්‍රජා සංවර්ධන සභා</span>
         </div>
       </div>
@@ -161,6 +200,7 @@
             <span id="topbarGoogleAuthText">OAuth 2.0 Ready</span>
           </div>
 
+          <button type="button" id="topbarRefreshBtn" class="topbar-util-btn topbar-refresh-btn" title="දත්ත යාවත්කාලීන කරන්න / Refresh Data"><i class="bi bi-arrow-clockwise"></i> <span>යාවත්කාලීන</span></button>
           <button class="btn-gold btn-trigger-print" style="padding: 0.45rem 0.95rem; font-size: 0.8rem;" title="ප්‍රගති වාර්තාව මුද්‍රණය">
             <i class="bi bi-printer"></i> <span>මුද්‍රණය</span>
           </button>
@@ -210,6 +250,9 @@
                   <button class="btn-glass" data-nav-target="divisions">
                     <i class="bi bi-diagram-3"></i> වසම් ප්‍රගති සැසඳීම
                   </button>
+                  <a href="submit.html" class="btn-submit-portal">
+                    <i class="bi bi-plus-circle-fill"></i> නව වැඩසටහන් ඇතුළත් කරන්න
+                  </a>
                 </div>
               </div>
 
@@ -293,11 +336,11 @@
                 <div class="stat-icon-wrap"><i class="bi bi-images"></i></div>
               </div>
               <div class="stat-number-wrap">
-                <span class="stat-number" id="kpiTotalPhotos">1,613</span>
+                <span class="stat-number" id="kpiTotalPhotos">1,608</span>
               </div>
               <div class="stat-subtext">
-                <span class="glass-badge teal" style="padding: 0.15rem 0.55rem; font-size: 0.72rem;"><i class="bi bi-camera-fill"></i> Drive සත්‍යාපිත</span>
-                <span>නොකැපූ සත්‍ය ඡායාරූප</span>
+                <span class="glass-badge teal" style="padding: 0.15rem 0.55rem; font-size: 0.72rem;"><i class="bi bi-camera-fill"></i> ක්ෂේත්‍ර ඡායාරූප</span>
+                <span>වැඩසටහන් ඡායාරූප එකතුව</span>
               </div>
             </div>
           </div>
@@ -450,7 +493,7 @@
             </div>
 
             <!-- Active Division Header Banner -->
-            <div class="hero-banner-card glass-panel" id="activeGnShowcaseBanner" style="margin-bottom: 2rem; border-color: rgba(212, 175, 55, 0.45);">
+            <div class="hero-banner-card glass-panel" id="activeGnShowcaseBanner" style="margin-bottom: 2rem; border-color: rgba(255, 255, 255, 0.14);">
               <div class="hero-content">
                 <div class="hero-text-col">
                   <div class="hero-tag">
@@ -589,9 +632,9 @@
           </div>
 
           <!-- GLOBAL ANALYTICS FILTER BAR -->
-          <div class="filter-card glass-panel" style="margin-bottom: 1.5rem; border-color: rgba(212, 175, 55, 0.35);">
+          <div class="filter-card glass-panel" style="margin-bottom: 1.5rem; border-color: rgba(255, 255, 255, 0.12);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.6rem;">
-              <span style="font-size: 0.88rem; font-weight: 700; color: #FDE68A; display: flex; align-items: center; gap: 0.5rem;">
+              <span style="font-size: 0.88rem; font-weight: 700; color: #E8EDF3; display: flex; align-items: center; gap: 0.5rem;">
                 <i class="bi bi-funnel-fill text-blue"></i> ප්‍රගති විශ්ලේෂණ සජීවී පෙරහන් (Dynamic Filters)
               </span>
               <span style="font-size: 0.78rem; color: #CBD5E1;">
@@ -650,7 +693,7 @@
           <!-- ======================================================== -->
           <div class="subtab-content active" data-section="analytics" data-content="cumulative">
             <!-- Period Callout Banner -->
-            <div class="glass-panel" style="padding: 1.1rem 1.4rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-color: rgba(212, 175, 55, 0.4); background: linear-gradient(135deg, rgba(13, 27, 62, 0.9) 0%, rgba(26, 54, 93, 0.8) 100%);">
+            <div class="glass-panel" style="padding: 1.1rem 1.4rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-color: rgba(255, 255, 255, 0.14); background: linear-gradient(135deg, rgba(13, 27, 62, 0.9) 0%, rgba(26, 54, 93, 0.8) 100%);">
               <div>
                 <span class="glass-badge gold" style="font-size: 0.76rem; margin-bottom: 0.3rem;"><i class="bi bi-clock-history"></i> සමුච්චිත කාල පරාසය</span>
                 <h3 style="font-size: 1.15rem; font-weight: 800; color: #FFF; margin: 0.2rem 0;">
@@ -667,7 +710,7 @@
             <!-- 6 Key Analytical Metric KPI Cards -->
             <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.1rem; margin-bottom: 1.8rem;">
               <!-- 1. Total Programmes -->
-              <div class="kpi-card glass-panel" style="border-top: 3px solid #D4AF37;">
+              <div class="kpi-card glass-panel" style="border-top: 3px solid #4C8DDB;">
                 <div class="kpi-icon-wrap gold"><i class="bi bi-folder-check"></i></div>
                 <div class="kpi-title">මුළු වැඩසටහන් සංඛ්‍යාව</div>
                 <div class="kpi-value blue-text-gradient" id="anKpiTotalActs">488</div>
@@ -695,7 +738,7 @@
                 <div class="kpi-subtext">සම්පූර්ණ කොට්ඨාසයම</div>
               </div>
               <!-- 5. Avg per Division -->
-              <div class="kpi-card glass-panel" style="border-top: 3px solid #F59E0B;">
+              <div class="kpi-card glass-panel" style="border-top: 3px solid #A78BFA;">
                 <div class="kpi-icon-wrap gold"><i class="bi bi-calculator"></i></div>
                 <div class="kpi-title">වසමකට සාමාන්‍යය</div>
                 <div class="kpi-value blue-text-gradient" id="anKpiAvgPerDiv">7.75</div>
@@ -712,15 +755,24 @@
 
             <!-- Cumulative Trend & Aug-Sep Comparison Charts -->
             <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.8rem;">
-              <div class="chart-card glass-panel" style="height: 380px;">
-                <div class="chart-header">
-                  <h3 class="chart-title"><i class="bi bi-graph-up text-blue"></i> සමුච්චිත ප්‍රගති වර්ධන වක්‍රය (Cumulative Growth Curve)</h3>
-                  <span class="glass-badge blue">වැඩසටහන් 488 දක්වා</span>
-                </div>
-                <div class="chart-canvas-wrap">
-                  <canvas id="anCumulativeChart"></canvas>
-                </div>
-              </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                   <div class="chart-card glass-panel" style="height: 380px;">
+                     <div class="chart-header">
+                       <h3 class="chart-title"><i class="bi bi-bar-chart-fill text-blue"></i> මාසික වැඩසටහන් සංඛ්‍යාව</h3>
+                     </div>
+                     <div class="chart-canvas-wrap">
+                       <canvas id="anMonthlyBarOnlyChart"></canvas>
+                     </div>
+                   </div>
+                          <div class="chart-card glass-panel" style="height: 380px;">
+                            <div class="chart-header">
+                              <h3 class="chart-title"><i class="bi bi-graph-up text-gold"></i> සමුච්චිත ප්‍රගති වර්ධන වක්‍රය</h3>
+                            </div>
+                            <div class="chart-canvas-wrap">
+                              <canvas id="anCumulativeChart"></canvas>
+                            </div>
+                          </div>
+                        </div>
 
               <!-- Sep vs Oct Comparative Callout Card -->
               <div class="glass-panel" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between;">
@@ -731,7 +783,7 @@
                   <div style="background: rgba(255, 255, 255, 0.04); padding: 0.85rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 0.8rem;">
                     <div style="display: flex; justify-content: space-between; font-size: 0.82rem; color: #94A3B8;">
                       <span id="anMomPrevLabel">සැප්තැම්බර් 2026 (පෙර මාසය)</span>
-                      <strong id="anMomPrevCount"  style="color: #FDE68A;">වැඩසටහන් 48</strong>
+                      <strong id="anMomPrevCount"  style="color: #E8EDF3;">වැඩසටහන් 48</strong>
                     </div>
                     <div id="anMomPrevMeta" style="font-size: 0.74rem; color: #CBD5E1;">වසම් 27 ක් වාර්තා කළේය (දින 22ක් සක්‍රියයි)</div>
                   </div>
@@ -753,7 +805,7 @@
                 </div>
 
                 <div style="font-size: 0.76rem; color: #94A3B8; margin-top: 0.8rem; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 0.6rem;">
-                  <i class="bi bi-info-circle text-blue"></i> Google Drive දත්ත පත්‍රිකා 6 මගින් තහවුරු කළ අනන්‍ය වැඩසටහන් <span id="anMomFooterTotal">488</span> ක් අක්මීමන වසම් 63 ක් පුරා සාර්ථකව පවත්වා ඇත.
+                  <i class="bi bi-info-circle text-blue"></i> අක්මීමන වසම් 63 ක් පුරා වැඩසටහන් <span id="anMomFooterTotal">486</span> ක් සාර්ථකව පවත්වා ඇත.
                 </div>
               </div>
             </div>
@@ -764,8 +816,8 @@
                 <i class="bi bi-award text-blue"></i> සමුච්චිත ප්‍රගති සමාලෝචන සාරාංශය (Executive Summary)
               </h4>
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
-                <div style="background: rgba(255, 255, 255, 0.03); padding: 0.9rem; border-radius: 10px; border-left: 3px solid #D4AF37;">
-                  <strong style="color: #FDE68A; display: block; font-size: 0.88rem; margin-bottom: 0.2rem;">100% වසම් ආවරණය</strong>
+                <div style="background: rgba(255, 255, 255, 0.03); padding: 0.9rem; border-radius: 10px; border-left: 3px solid #20A477;">
+                  <strong style="color: #E8EDF3; display: block; font-size: 0.88rem; margin-bottom: 0.2rem;">100% වසම් ආවරණය</strong>
                   <p id="anExecSummaryCovText" style="font-size: 0.8rem; color: #CBD5E1; margin: 0;">අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ සියලුම ග්‍රාම නිලධාරී වසම් 63ම සක්‍රියව වාර්තා කර ඇති අතර ඉන් වසම් 59ක් වැඩසටහන් 3ක් හෝ ඊට වැඩි ප්‍රමාණයක් පවත්වා ඇත (අවමය වැඩසටහන් 2).</p>
                 </div>
                 <div style="background: rgba(255, 255, 255, 0.03); padding: 0.9rem; border-radius: 10px; border-left: 3px solid #38BDF8;">
@@ -791,7 +843,7 @@
                 <div id="anMonthlyPeakTitle" style="font-size: 1.3rem; font-weight: 800; color: #6EE7B7;">ජූලි 2026</div>
                 <div id="anMonthlyPeakMeta" style="font-size: 0.8rem; color: #CBD5E1;">වැඩසටහන් 101 ක් (දින 29ක් තුළ)</div>
               </div>
-              <div class="glass-panel" style="padding: 1.1rem; border-left: 4px solid #F59E0B;">
+              <div class="glass-panel" style="padding: 1.1rem; border-left: 4px solid #4C8DDB;">
                 <div style="font-size: 0.78rem; color: #94A3B8;">ආරම්භක / අඩුම මාසය</div>
                 <div id="anMonthlyLowTitle" style="font-size: 1.3rem; font-weight: 800; color: #FCD34D;">දෙසැම්බර් 2025</div>
                 <div id="anMonthlyLowMeta" style="font-size: 0.8rem; color: #CBD5E1;">වැඩසටහන් 3 ක් (අඩුම මාසය)</div>
@@ -822,7 +874,7 @@
             <!-- Month Filter / Drill-down Tool -->
             <div class="glass-panel" style="padding: 1.2rem; margin-bottom: 1.2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem;">
               <div style="display: flex; align-items: center; gap: 0.8rem;">
-                <label style="font-size: 0.85rem; font-weight: 700; color: #FDE68A;">
+                <label style="font-size: 0.85rem; font-weight: 700; color: #E8EDF3;">
                   <i class="bi bi-search"></i> මාසයක් තෝරා විස්තර බලන්න:
                 </label>
                 <select id="anMonthDetailSelect" class="glass-select" style="min-width: 220px;">
@@ -861,7 +913,7 @@
           <div class="subtab-content" data-section="analytics" data-content="divisions">
             <!-- Top Division & Focus Division Banners -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-bottom: 1.5rem;">
-              <div class="glass-panel" style="padding: 1.2rem; border-top: 3px solid #D4AF37;">
+              <div class="glass-panel" style="padding: 1.2rem; border-top: 3px solid #4C8DDB;">
                 <div class="glass-badge gold" style="margin-bottom: 0.5rem;"><i class="bi bi-trophy-fill"></i> වැඩිම වැඩසටහන් කළ ප්‍රමුඛ වසම් (Top Performers)</div>
                 <div id="anTopPerformersText" style="font-size: 0.95rem; color: #FFF; font-weight: 700; line-height: 1.6;">
                   🥇 155 හියාරේ උතුර (17) • 🥈 155/ඒච් කඳහේන (17) • 🥉 113/බී නුගදූව (16) • 109/බී ඉහළගොඩ දකුණ (16) • 155/ඒෆ් කදුරුගස්හේන (16) • 109/ඒච් බදුන්ගොඩ ජනපදය (15)
@@ -880,7 +932,7 @@
             <!-- Top 15 GN Divisions Chart -->
             <div class="chart-card glass-panel" style="height: 420px; margin-bottom: 1.8rem;">
               <div class="chart-header">
-                <h3 class="chart-title"><i class="bi bi-bar-chart text-blue"></i> වැඩිම වැඩසටහන් පැවැත්වූ ප්‍රමුඛ වසම් 15 (Top 15 GN Divisions)</h3>
+                <h3 class="chart-title"><i class="bi bi-bar-chart text-blue"></i> වැඩිම වැඩසටහන් පැවැත්වූ ප්‍රමුඛ වසම් 15 ප්‍රස්ථාරය සහ වසම් 63ම වගුව</h3>
                 <span class="glass-badge gold">වැඩසටහන් සංඛ්‍යාව අනුව</span>
               </div>
               <div class="chart-canvas-wrap">
@@ -999,7 +1051,7 @@
                 <div id="anTimelineWeekdaysVal" style="font-size: 1.4rem; font-weight: 800; color: #60A5FA;">66.2% (වැඩසටහන් 323)</div>
                 <div style="font-size: 0.78rem; color: #CBD5E1;">සඳුදා සිට සිකුරාදා දක්වා</div>
               </div>
-              <div class="glass-panel" style="padding: 1.1rem; border-left: 4px solid #F59E0B;">
+              <div class="glass-panel" style="padding: 1.1rem; border-left: 4px solid #4C8DDB;">
                 <div style="font-size: 0.78rem; color: #94A3B8;">සති අන්ත දින (Weekends)</div>
                 <div id="anTimelineWeekendsVal" style="font-size: 1.4rem; font-weight: 800; color: #FCD34D;">33.8% (වැඩසටහන් 165)</div>
                 <div style="font-size: 0.78rem; color: #CBD5E1;">සෙනසුරාදා සහ ඉරිදා දින</div>
@@ -1066,8 +1118,8 @@
                   <span>අඩු</span>
                   <span style="display: inline-block; width: 14px; height: 14px; background: rgba(255,255,255,0.06); border-radius: 3px;"></span>
                   <span style="display: inline-block; width: 14px; height: 14px; background: rgba(56, 189, 248, 0.4); border-radius: 3px;"></span>
-                  <span style="display: inline-block; width: 14px; height: 14px; background: rgba(212, 175, 55, 0.6); border-radius: 3px;"></span>
-                  <span style="display: inline-block; width: 14px; height: 14px; background: #D4AF37; border-radius: 3px;"></span>
+                  <span style="display: inline-block; width: 14px; height: 14px; background: rgba(32, 164, 119, 0.6); border-radius: 3px;"></span>
+                  <span style="display: inline-block; width: 14px; height: 14px; background: #20A477; border-radius: 3px;"></span>
                   <span>ඉහළ</span>
                 </div>
               </div>
@@ -1082,7 +1134,7 @@
           <!-- ======================================================== -->
           <div class="subtab-content" data-section="analytics" data-content="diversity">
             <!-- Diversity Champion Divisions Cards -->
-            <div class="glass-panel" style="padding: 1.5rem; margin-bottom: 1.8rem; border-color: rgba(212, 175, 55, 0.4);">
+            <div class="glass-panel" style="padding: 1.5rem; margin-bottom: 1.8rem; border-color: rgba(255, 255, 255, 0.14);">
               <div class="glass-badge gold" style="margin-bottom: 0.5rem;"><i class="bi bi-stars"></i> වැඩිම ක්ෂේත්‍ර විවිධත්වයක් සහිත වසම්</div>
               <h3 style="font-size: 1.15rem; font-weight: 800; color: #FFF; margin-bottom: 0.6rem;">
                 විවිධ ක්ෂේත්‍ර 7ක් හෝ ඊට වැඩි ගණනක් ආවරණය කළ ප්‍රමුඛ වසම් (Diversity Champions)
@@ -1130,7 +1182,7 @@
           <!-- ======================================================== -->
           <div class="subtab-content" data-section="analytics" data-content="compare">
             <!-- Comparison Selector Panel -->
-            <div class="filter-card glass-panel" style="margin-bottom: 1.8rem; border-color: rgba(212, 175, 55, 0.35);">
+            <div class="filter-card glass-panel" style="margin-bottom: 1.8rem; border-color: rgba(255, 255, 255, 0.12);">
               <div style="margin-bottom: 1rem;">
                 <h4 style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.3rem; display: flex; align-items: center; gap: 0.5rem;">
                   <i class="bi bi-arrow-left-right text-blue"></i> සසඳන ආකාරය තෝරන්න (Select Comparison Mode)
@@ -1154,14 +1206,14 @@
               <!-- Dual Selection Dropdowns -->
               <div style="display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center;">
                 <div>
-                  <label id="anCompareLabelA" style="display: block; font-size: 0.78rem; font-weight: 700; color: #FDE68A; margin-bottom: 0.3rem;">
+                  <label id="anCompareLabelA" style="display: block; font-size: 0.78rem; font-weight: 700; color: #E8EDF3; margin-bottom: 0.3rem;">
                     පළමු ඒකකය (Entity A):
                   </label>
                   <select id="anCompareSelectA" class="glass-select" style="width: 100%;">
                     <!-- Dynamically populated -->
                   </select>
                 </div>
-                <div style="font-size: 1.5rem; color: #D4AF37; font-weight: 800; text-align: center; margin-top: 1.2rem;">
+                <div style="font-size: 1.5rem; color: #49C5D6; font-weight: 800; text-align: center; margin-top: 1.2rem;">
                   VS
                 </div>
                 <div>
@@ -1207,10 +1259,10 @@
                 <div class="kpi-value" id="anDeepdiveActiveDays" style="color: #38BDF8;">206 දින</div>
                 <div class="kpi-subtext">ප්‍රජා වැඩසටහන් මෙහෙයවූ මුළු දින</div>
               </div>
-              <div class="kpi-card glass-panel" style="border-top: 3px solid #D4AF37;">
+              <div class="kpi-card glass-panel" style="border-top: 3px solid #4C8DDB;">
                 <div class="kpi-title">සත්‍ය ඡායාරූප සාක්ෂි</div>
-                <div class="kpi-value blue-text-gradient" id="anDeepdivePhotos">1,613</div>
-                <div class="kpi-subtext">Google Drive සත්‍යාපිත ඡායාරූප</div>
+                <div class="kpi-value blue-text-gradient" id="anDeepdivePhotos">1,608</div>
+                <div class="kpi-subtext">ක්ෂේත්‍ර මට්ටමින් වාර්තා වූ ඡායාරූප</div>
               </div>
               <div class="kpi-card glass-panel" style="border-top: 3px solid #A855F7;">
                 <div class="kpi-title">වසම් වාර්තා කිරීමේ අනුපාතය</div>
@@ -1231,7 +1283,7 @@
             </div>
 
             <!-- Data Completeness, Missing Data & Integrity Statement -->
-            <div class="glass-panel" style="padding: 1.6rem; border-color: rgba(212, 175, 55, 0.4); margin-bottom: 1.8rem;">
+            <div class="glass-panel" style="padding: 1.6rem; border-color: rgba(255, 255, 255, 0.14); margin-bottom: 1.8rem;">
               <h4 style="font-size: 1.1rem; font-weight: 700; color: #FFF; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.6rem;">
                 <i class="bi bi-shield-check text-blue"></i> දත්තවල නිරවද්‍යතාව, පූර්ණත්වය හා විනිවිදභාවය පිළිබඳ ප්‍රකාශය (Data Integrity Statement)
               </h4>
@@ -1245,7 +1297,7 @@
                   <li><strong>සජීවී ගූගල් ෂීට්ස් සම්බන්ධතාවය:</strong> අනාගතයේදී ගූගල් ෂීට්ස් හෝ ඩ්‍රයිව් පද්ධතිය සජීවීව සම්බන්ධ කළ විට, මෙම සියලුම ප්‍රස්ථාර හා විග්‍රහයන් සජීවීව යාවත්කාලීන වීමට නම්‍යශීලීව සකසා ඇත.</li>
                 </ul>
               </div>
-              <div style="background: rgba(255, 255, 255, 0.04); padding: 0.9rem; border-radius: 8px; border: 1px solid rgba(212, 175, 55, 0.2); font-size: 0.82rem; color: #FDE68A;">
+              <div style="background: rgba(255, 255, 255, 0.04); padding: 0.9rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.82rem; color: #E8EDF3;">
                 <i class="bi bi-check-circle-fill"></i> <span id="anDeepdiveVerifiedDate">තහවුරු කළ දිනය: 2026 නොවැම්බර් 25</span> • ප්‍රාදේශීය ලේකම් කාර්යාලය, අක්මීමන.
               </div>
             </div>
@@ -1270,7 +1322,7 @@
           </div>
 
           <!-- REPORT GENERATION & FILTER CONSOLE -->
-          <div class="filter-card glass-panel" style="margin-bottom: 2rem; border-color: rgba(212, 175, 55, 0.35);">
+          <div class="filter-card glass-panel" style="margin-bottom: 2rem; border-color: rgba(255, 255, 255, 0.12);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 0.8rem; flex-wrap: wrap; gap: 0.6rem;">
               <h3 style="font-size: 1.12rem; font-weight: 700; color: #FFF; display: flex; align-items: center; gap: 0.6rem;">
                 <i class="bi bi-sliders text-blue"></i> වාර්තා පෙරහන් සහ පරාමිති තෝරාගැනීම (Report Filters & Configuration)
@@ -1284,7 +1336,7 @@
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.1rem; margin-bottom: 1.2rem;">
               <!-- 1. වාර්තා වර්ගය (Report Type - 7 Types) -->
               <div>
-                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #FDE68A; margin-bottom: 0.4rem;">
+                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #E8EDF3; margin-bottom: 0.4rem;">
                   <i class="bi bi-file-earmark-text"></i> වාර්තා වර්ගය (Report Type)
                 </label>
                 <select id="reportTypeSelect" class="glass-select" style="width: 100%; font-weight: 600;">
@@ -1310,7 +1362,7 @@
 
               <!-- 3. වාර්තාකරණ කාලසීමාව (Reporting Period) -->
               <div>
-                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #FDE68A; margin-bottom: 0.4rem;">
+                <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #E8EDF3; margin-bottom: 0.4rem;">
                   <i class="bi bi-calendar-range"></i> වාර්තාකරණ කාලසීමාව (Period)
                 </label>
                 <select id="reportPeriodSelect" class="glass-select" style="width: 100%;">
@@ -1357,7 +1409,7 @@
             </div>
 
             <!-- Dynamic Activity Selector (Visible when Report Type is 4 or 5) -->
-            <div id="reportSpecificActivityWrap" style="display: none; margin-bottom: 1.2rem; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 12px; border: 1px solid rgba(212, 175, 55, 0.2);">
+            <div id="reportSpecificActivityWrap" style="display: none; margin-bottom: 1.2rem; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12);">
               <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #6EE7B7; margin-bottom: 0.4rem;">
                 <i class="bi bi-card-checklist"></i> අදාළ තනි වැඩසටහන තෝරන්න (Select Specific Activity)
               </label>
@@ -1377,13 +1429,13 @@
           </div>
 
           <!-- DOWNLOAD FORMATS & ACTIONS TOOLBAR -->
-          <div class="glass-panel" style="padding: 1.2rem 1.6rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.2rem; border-color: rgba(212, 175, 55, 0.4);">
+          <div class="glass-panel" style="padding: 1.2rem 1.6rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.2rem; border-color: rgba(255, 255, 255, 0.14);">
             <div>
               <div style="font-size: 0.8rem; color: #94A3B8;">වත්මන් වාර්තාව (Current Active Report):</div>
               <div style="font-size: 1.05rem; font-weight: 800; color: #FFF;" id="reportBarActiveTitle">
                 1. සමස්ත සංවර්ධන ප්‍රගති වාර්තාව 2026
               </div>
-              <div style="font-size: 0.76rem; color: #FDE68A; margin-top: 3px;">
+              <div style="font-size: 0.76rem; color: #E8EDF3; margin-top: 3px;">
                 ලේඛන අංකය: <strong id="reportDocRefId">AKM/PSS/REP/2026/01</strong> | ජනනය කළ දිනය: <strong id="reportDocTimestamp">2026-11-25</strong>
               </div>
             </div>
@@ -1393,7 +1445,25 @@
               <button id="btnDownloadReportPDF" class="btn-gold" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700;" title="A4 නිල වාර්තාව PDF ගොනුවක් ලෙස බාගත කරන්න">
                 <i class="bi bi-file-earmark-pdf-fill"></i> PDF බාගත කරන්න
               </button>
-
+              <!-- 1b. PPTX Theme Selector -->
+              <select id="reportPptxThemeSelect" class="glass-select" style="padding: 0.5rem 0.85rem; font-size: 0.8rem; border-radius: 10px; max-width: 240px;" title="PowerPoint තේමා වර්ණය තෝරන්න">
+                  <option value="auto" selected>🎨 PPTX තේමාව: වසම අනුව වෙනස් (Auto)</option>
+                <option value="emerald">💚 මරකත කොළ හා රන් (Emerald)</option>
+                <option value="sapphire">💙 රාජකීය නිල් හා රන් (Sapphire)</option>
+                <option value="burgundy">❤️ බර්ගන්ඩි හා රන් (Burgundy)</option>
+                <option value="teal">🩵 ටීල් හා රන් (Deep Teal)</option>
+                <option value="forest">🌲 වන හරිත හා ලෝකඩ (Forest)</option>
+                <option value="indigo">💜 ඉන්ඩිගෝ හා රිදී (Indigo)</option>
+              </select>
+              <!-- 1c. PowerPoint (.PPTX) Download Button -->
+              <button id="btnDownloadReportPPTX" class="btn-glass" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700; color: #FDBA74; border-color: rgba(249, 115, 22, 0.55); background: rgba(234, 88, 12, 0.18);" title="Download PowerPoint Presentation (.pptx)" aria-label="Download PowerPoint Presentation">
+                  <i class="bi bi-file-earmark-slides-fill"></i> PowerPoint (.PPTX) <span id="reportPptxCountBadge" style="opacity:0.9;"></span>
+              </button>
+              <!-- 1d. Word (.DOC) Download Button -->
+              <button id="btnDownloadReportWord" class="btn-glass" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700; color: #93C5FD; border-color: rgba(59, 130, 246, 0.55); background: rgba(37, 99, 235, 0.18);" title="Download Word Document (.doc)" aria-label="Download Word Document">
+                  <i class="bi bi-file-earmark-word-fill"></i> Word (.DOC)
+              </button>
+              
               <!-- 2. Excel (XLSX) Download Button -->
               <button id="btnDownloadReportExcel" class="btn-glass" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700; color: #6EE7B7; border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.1);" title="සවිස්තර දත්ත Excel (.xlsx) ගොනුවක් ලෙස බාගත කරන්න">
                 <i class="bi bi-file-earmark-excel-fill"></i> Excel (XLSX)
@@ -1405,7 +1475,7 @@
               </button>
 
               <!-- 4. Direct Printing Button -->
-              <button id="btnPrintReportDirect" class="btn-glass" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700; color: #FDE68A; border-color: rgba(212, 175, 55, 0.45); background: rgba(212, 175, 55, 0.1);" title="මෙම වාර්තාව සෘජුවම මුද්‍රණය කරන්න (Print)">
+              <button id="btnPrintReportDirect" class="btn-glass" style="padding: 0.55rem 1.2rem; font-size: 0.86rem; font-weight: 700; color: #E8EDF3; border-color: rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.065);" title="මෙම වාර්තාව සෘජුවම මුද්‍රණය කරන්න (Print)">
                 <i class="bi bi-printer-fill"></i> සෘජු මුද්‍රණය
               </button>
             </div>
@@ -1483,7 +1553,7 @@
               </div>
               <div>
                 <span style="color: #64748B;">Drive Folder:</span>
-                <code style="background: rgba(0,0,0,0.3); padding: 0.15rem 0.45rem; border-radius: 4px; color: #FDE68A;">1jBY0y_QWiinEPXEpEU6OwesPmlIna33C</code>
+                <code style="background: rgba(0,0,0,0.3); padding: 0.15rem 0.45rem; border-radius: 4px; color: #E8EDF3;">1jBY0y_QWiinEPXEpEU6OwesPmlIna33C</code>
               </div>
               <div>
                 <span style="color: #64748B;">Auth Framework:</span>
@@ -1518,7 +1588,7 @@
 
             <div class="glass-panel" style="padding: 1.4rem;">
               <div style="font-size: 0.78rem; color: #94A3B8; margin-bottom: 0.3rem;"><i class="bi bi-journal-check text-blue"></i> අනන්‍ය වැඩසටහන්</div>
-              <div style="font-size: 1.15rem; font-weight: 800; color: #FDE68A;" id="statusTotalUniqueActivities">
+              <div style="font-size: 1.15rem; font-weight: 800; color: #E8EDF3;" id="statusTotalUniqueActivities">
                 488 වැඩසටහන්
               </div>
               <div style="font-size: 0.75rem; color: #CBD5E1; margin-top: 0.4rem;">ප්‍රතිචාර 244කින් (සටහන් 569ක් | අනුපිටපත් 81ක් ඉවත් කළ පසු)</div>
@@ -1529,7 +1599,7 @@
               <div style="font-size: 1.15rem; font-weight: 800; color: #38BDF8;" id="statusDuplicatesCount">
                 අනුපිටපත් 81ක් ඉවත් කරන ලදී
               </div>
-              <div style="font-size: 0.75rem; color: #CBD5E1; margin-top: 0.4rem;">ඡායාරූප 1,613 සහ තොරතුරු සම්මිශ්‍රණය කර සුරක්ෂිත කළා</div>
+              <div style="font-size: 0.75rem; color: #CBD5E1; margin-top: 0.4rem;">ඡායාරූප 1,608 සහ තොරතුරු සම්මිශ්‍රණය කර සුරක්ෂිත කළා</div>
             </div>
 
             <div class="glass-panel" style="padding: 1.4rem;">
@@ -1558,16 +1628,16 @@
               </h4>
               <div style="color: #CBD5E1; font-size: 0.88rem; line-height: 1.7; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem;">
                 <div style="background: rgba(255,255,255,0.02); padding: 1.2rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-weight: 700; color: #FDE68A; margin-bottom: 0.5rem;"><i class="bi bi-1-circle"></i> අනුපිටපත් ඉවත් කිරීමේ තහවුරුව</div>
-                  ගූගල් පෝරම (Google Forms) හරහා නිලධාරීන් විසින් එකම වැඩසටහන මාසික පත්‍රිකාවල නැවත ඇතුළත් කර ඇති අවස්ථා ස්වයංක්‍රීය බහු-ස්ථර ඇල්ගොරිතම මගින් හඳුනාගෙන, තහවුරු කළ අනුපිටපත් 81ක් ඉවත් කර (Raw 569 → Unique 488) 100% අනන්‍ය වැඩසටහන් 488ක් ගණනය කර ඇත.
+                  <div style="font-weight: 700; color: #E8EDF3; margin-bottom: 0.5rem;"><i class="bi bi-1-circle"></i> අනුපිටපත් ඉවත් කිරීමේ තහවුරුව</div>
+                  ගූගල් පෝරම (Google Forms) හරහා නිලධාරීන් විසින් එකම වැඩසටහන මාසික පත්‍රිකාවල නැවත ඇතුළත් කර ඇති අවස්ථා ස්වයංක්‍රීය බහු-ස්ථර ඇල්ගොරිතම මගින් හඳුනාගෙන, <span id="statusDedupNarrative">තහවුරු කළ අනුපිටපත් 81ක් ඉවත් කර අනන්‍ය වැඩසටහන් 490ක් ගණනය කර ඇත.</span>
                 </div>
                 <div style="background: rgba(255,255,255,0.02); padding: 1.2rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-weight: 700; color: #FDE68A; margin-bottom: 0.5rem;"><i class="bi bi-2-circle"></i> නිල වසම් නාම සම්මතකරණය</div>
+                  <div style="font-weight: 700; color: #E8EDF3; margin-bottom: 0.5rem;"><i class="bi bi-2-circle"></i> නිල වසම් නාම සම්මතකරණය</div>
                   අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ නිල ග්‍රාම නිලධාරී වසම් 63 හි නාමාවලියට අනුව, පෝරමවල තිබූ කේත හා අක්ෂර වින්‍යාස විවිධත්වයන් 63ම 100% නිවැරදිව සම්මත වසම් නාම වෙත සිතියම්ගත කර ඇත.
                 </div>
                 <div style="background: rgba(255,255,255,0.02); padding: 1.2rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-weight: 700; color: #FDE68A; margin-bottom: 0.5rem;"><i class="bi bi-3-circle"></i> ඡායාරූප සත්‍යතාව (100% Uncropped)</div>
-                  ප්‍රදර්ශනය වන සියලුම ඡායාරූප 1,613ම Google Drive සත්‍ය මූලාශ්‍රයෙන් සෘජුවම ලබාගෙන ඇති අතර, කිසිදු ආදර්ශ හෝ stock ඡායාරූපයක් පද්ධතිය තුළ අඩංගු නොවේ. සියලු ඡායාරූප කැපීමකින් තොරව (Uncropped) පූර්ණ ප්‍රමාණයෙන් දිස්වේ.
+                  <div style="font-weight: 700; color: #E8EDF3; margin-bottom: 0.5rem;"><i class="bi bi-3-circle"></i> ඡායාරූප සත්‍යතාව (100% Uncropped)</div>
+                  <span id="statusPhotoNarrative">ප්‍රදර්ශනය වන සියලුම ඡායාරූප 1,624ම</span> Google Drive සත්‍ය මූලාශ්‍රයෙන් සෘජුවම ලබාගෙන ඇති අතර, කිසිදු ආදර්ශ හෝ stock ඡායාරූපයක් පද්ධතිය තුළ අඩංගු නොවේ. සියලු ඡායාරූප කැපීමකින් තොරව (Uncropped) පූර්ණ ප්‍රමාණයෙන් දිස්වේ.
                 </div>
               </div>
             </div>
@@ -1682,7 +1752,7 @@
               </h4>
               <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.2rem;">
                 <div style="background: rgba(255,255,255,0.02); padding: 1.4rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-size: 0.8rem; color: #D4AF37; font-weight: 700; margin-bottom: 0.4rem;">ප්‍රධාන Google Drive ෆෝල්ඩරය</div>
+                  <div style="font-size: 0.8rem; color: #49C5D6; font-weight: 700; margin-bottom: 0.4rem;">ප්‍රධාන Google Drive ෆෝල්ඩරය</div>
                   <div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">CDC Progress Dashboard</div>
                   <div style="font-size: 0.8rem; color: #94A3B8; word-break: break-all; margin-bottom: 0.8rem;">
                     ID: <code>1jBY0y_QWiinEPXEpEU6OwesPmlIna33C</code>
@@ -1702,7 +1772,7 @@
                 </div>
 
                 <div style="background: rgba(255,255,255,0.02); padding: 1.4rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-size: 0.8rem; color: #D4AF37; font-weight: 700; margin-bottom: 0.4rem;">සමුච්චිත ප්‍රතිචාර පත්‍රිකාව (Main Sheet)</div>
+                  <div style="font-size: 0.8rem; color: #49C5D6; font-weight: 700; margin-bottom: 0.4rem;">සමුච්චිත ප්‍රතිචාර පත්‍රිකාව (Main Sheet)</div>
                   <div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">ප්‍රජා සංවර්ධන සභා වැඩසටහන්</div>
                   <div style="font-size: 0.8rem; color: #94A3B8; word-break: break-all; margin-bottom: 0.8rem;">
                     ප්‍රතිචාර: 70 | සටහන්: 246
@@ -1713,7 +1783,7 @@
                 </div>
 
                 <div style="background: rgba(255,255,255,0.02); padding: 1.4rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-size: 0.8rem; color: #D4AF37; font-weight: 700; margin-bottom: 0.4rem;">ජුනි මාසික ප්‍රතිචාර පත්‍රිකාව</div>
+                  <div style="font-size: 0.8rem; color: #49C5D6; font-weight: 700; margin-bottom: 0.4rem;">ජුනි මාසික ප්‍රතිචාර පත්‍රිකාව</div>
                   <div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">June Monthly Responses</div>
                   <div style="font-size: 0.8rem; color: #94A3B8; word-break: break-all; margin-bottom: 0.8rem;">
                     ප්‍රතිචාර: 41 | සටහන්: 75
@@ -1724,7 +1794,7 @@
                 </div>
 
                 <div style="background: rgba(255,255,255,0.02); padding: 1.4rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-size: 0.8rem; color: #D4AF37; font-weight: 700; margin-bottom: 0.4rem;">ජූලි මාසික ප්‍රතිචාර පත්‍රිකාව</div>
+                  <div style="font-size: 0.8rem; color: #49C5D6; font-weight: 700; margin-bottom: 0.4rem;">ජූලි මාසික ප්‍රතිචාර පත්‍රිකාව</div>
                   <div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">July Monthly Responses</div>
                   <div style="font-size: 0.8rem; color: #94A3B8; word-break: break-all; margin-bottom: 0.8rem;">
                     ප්‍රතිචාර: 42 | සටහන්: 83
@@ -1735,7 +1805,7 @@
                 </div>
 
                 <div style="background: rgba(255,255,255,0.02); padding: 1.4rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-size: 0.8rem; color: #D4AF37; font-weight: 700; margin-bottom: 0.4rem;">අගෝස්තු යාවත්කාලීන පත්‍රිකාව</div>
+                  <div style="font-size: 0.8rem; color: #49C5D6; font-weight: 700; margin-bottom: 0.4rem;">අගෝස්තු යාවත්කාලීන පත්‍රිකාව</div>
                   <div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">August Monthly Responses</div>
                   <div style="font-size: 0.8rem; color: #94A3B8; word-break: break-all; margin-bottom: 0.8rem;">
                     ප්‍රතිචාර: 43 | සටහන්: 69
@@ -1746,7 +1816,7 @@
                 </div>
 
                 <div style="background: rgba(255,255,255,0.02); padding: 1.4rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-size: 0.8rem; color: #D4AF37; font-weight: 700; margin-bottom: 0.4rem;">සැප්තැම්බර් මාසික පත්‍රිකාව</div>
+                  <div style="font-size: 0.8rem; color: #49C5D6; font-weight: 700; margin-bottom: 0.4rem;">සැප්තැම්බර් මාසික පත්‍රිකාව</div>
                   <div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">September Monthly Responses</div>
                   <div style="font-size: 0.8rem; color: #94A3B8; word-break: break-all; margin-bottom: 0.8rem;">
                     ප්‍රතිචාර: 25 | සටහන්: 44
@@ -1757,7 +1827,7 @@
                 </div>
 
                 <div style="background: rgba(255,255,255,0.02); padding: 1.4rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);">
-                  <div style="font-size: 0.8rem; color: #D4AF37; font-weight: 700; margin-bottom: 0.4rem;">ඔක්තෝබර් මාසික පත්‍රිකාව</div>
+                  <div style="font-size: 0.8rem; color: #49C5D6; font-weight: 700; margin-bottom: 0.4rem;">ඔක්තෝබර් මාසික පත්‍රිකාව</div>
                   <div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">October Monthly Responses</div>
                   <div style="font-size: 0.8rem; color: #94A3B8; word-break: break-all; margin-bottom: 0.8rem;">
                     ප්‍රතිචාර: 23 | සටහන්: 52
@@ -1771,6 +1841,11 @@
           </div>
         </section>
 
+
+        <footer class="pss-official-footer">
+          <div><i class="bi bi-building" style="color:#e5c158;margin-right:6px;"></i>අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය • මූලාශ්‍රය: Google Drive / Sheets</div>
+          <div class="pss-footer-live">Live Dashboard • CDC Akmeemana</div>
+        </footer>
       </main>
 
       <!-- APP FOOTER -->
@@ -1827,11 +1902,11 @@
         <h2 class="modal-title" id="modalActivityTitle">වැඩසටහනේ නම</h2>
 
         <!-- Top metadata grid (2. දිනය, 3. වසම, 4. ප්‍රජා සංවර්ධන සභාව) -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; background: rgba(255, 255, 255, 0.03); padding: 1.2rem; border-radius: 14px; border: 1px solid rgba(212, 175, 55, 0.2);">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; background: rgba(255, 255, 255, 0.03); padding: 1.2rem; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.12);">
           <!-- 2. පැවැත්වූ දිනය -->
           <div>
             <div style="font-size: 0.76rem; color: #94A3B8; text-transform: uppercase;"><i class="bi bi-calendar3"></i> පැවැත්වූ දිනය</div>
-            <div style="font-size: 1rem; font-weight: 700; color: #FDE68A;" id="modalDateVal">-</div>
+            <div style="font-size: 1rem; font-weight: 700; color: #E8EDF3;" id="modalDateVal">-</div>
           </div>
           <!-- 3. ග්‍රාම නිලධාරී වසම -->
           <div>
@@ -1852,10 +1927,10 @@
 
         <!-- සිදු කරන ලද කාර්යය / විස්තරය -->
         <div style="margin-bottom: 1.5rem;">
-          <h4 style="font-size: 0.95rem; font-weight: 700; color: #FDE68A; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: #E8EDF3; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;">
             <i class="bi bi-file-earmark-text text-blue"></i> සිදු කරන ලද කාර්යය / විස්තරය (Description)
           </h4>
-          <div style="background: rgba(0,0,0,0.3); padding: 1.1rem 1.3rem; border-radius: 12px; border-left: 3px solid #D4AF37; color: #E2E8F0; font-size: 0.95rem; line-height: 1.8;" id="modalActionsVal">
+          <div style="background: rgba(0,0,0,0.3); padding: 1.1rem 1.3rem; border-radius: 12px; border-left: 3px solid #20A477; color: #E2E8F0; font-size: 0.95rem; line-height: 1.8;" id="modalActionsVal">
             -
           </div>
         </div>
@@ -1895,7 +1970,7 @@
       <!-- Lightbox Caption & Details Box -->
       <div class="lightbox-caption-box">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; flex-wrap: wrap; gap: 0.5rem;">
-          <div style="font-size: 0.84rem; color: #FDE68A;" id="lightboxMeta">-</div>
+          <div style="font-size: 0.84rem; color: #E8EDF3;" id="lightboxMeta">-</div>
           <div style="display: flex; gap: 0.5rem; align-items: center;">
             <button id="lightboxTogglePlayBtn" class="btn-glass" style="padding: 0.35rem 0.8rem; font-size: 0.78rem;">
               <i class="bi bi-play-fill"></i> ස්ලයිඩ් ධාවනය
@@ -1915,9 +1990,13 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/data.js?v=20261125v2"></script>
+  <script>var _v=(window.location.search.indexOf('refresh=')!==-1)?Date.now():Math.floor(Date.now()/60000);document.write('<script src="js/data.js?v='+_v+'"><\/script>');</script>
   <script src="js/sheets-service.js?v=20261125v2"></script>
-  <script src="js/charts.js?v=20261125v2"></script>
-  <script src="js/app.js?v=33"></script>
+  <script src="js/charts.js?v=20261204v7"></script>
+  <script src="js/app.js?v=20261205admin1"></script>
+  <script src="js/pptx-export.js?v=6"></script>
+<script id="cdc-topbar-util-js">(function(){function syncAllTabs(){const d=window.PSS_DATA||window.CDC_DATA;if(!d||!Array.isArray(d.activities))return;const total=d.activities.length;const days=new Set(d.activities.map(a=>a.date).filter(Boolean)).size;const ms=Array.isArray(d.monthlyStats)&&d.monthlyStats.length?d.monthlyStats:[];const lastM=ms.length?ms[ms.length-1]:null;const firstM=ms.length?ms[0]:null;const setTxt=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};setTxt("sideActivitiesBadge",String(total));setTxt("hpCompletedCount",total+" වැඩසටහන්");setTxt("kpiTotalActivities",String(total));setTxt("anKpiTotalActs",String(total));setTxt("anMomFooterTotal",String(total));setTxt("anDeepdiveCompletedText","වැඩසටහන් "+total+" ම ක්ෂේත්‍ර මට්ටමින් සම්පූර්ණයි");const execEl=document.getElementById("anExecSummaryDailyText");if(execEl){const avg=(days?(total/days).toFixed(2):"0");execEl.textContent="දින "+days+" ක් පුරා වැඩසටහන් "+total+" ක් පවත්වා ඇති අතර සාමාන්‍යයක් ලෙස එක් සක්‍රිය දිනයකදී වැඩසටහන් "+avg+" ක් ක්‍රියාත්මක වී ඇත.";}if(firstM&&lastM){const range=(firstM.monthSi||firstM.monthName)+" – "+(lastM.monthSi||lastM.monthName);document.querySelectorAll(".dynamic-period-range").forEach(el=>el.textContent=range);document.querySelectorAll(".dynamic-month-count").forEach(el=>el.textContent="මාස "+ms.length);setTxt("anMomCurrLabel",(lastM.sinhalaMonth||"")+" "+(lastM.month||"").slice(0,4)+" (වත්මන් මාසය)");}const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false);let n;while((n=w.nextNode())){if(!n.nodeValue)continue;if(n.nodeValue.includes("(488)"))n.nodeValue=n.nodeValue.replace("(488)","("+total+")");if(n.nodeValue.includes("වැඩසටහන් 488 දක්වා"))n.nodeValue=n.nodeValue.replace("වැඩසටහන් 488 දක්වා","වැඩසටහන් "+total+" දක්වා");if(n.nodeValue.trim()==="488 වැඩසටහන්")n.nodeValue=n.nodeValue.replace("488 වැඩසටහන්",total+" වැඩසටහන්");}}document.addEventListener("DOMContentLoaded",function(){const rBtn=document.getElementById("topbarRefreshBtn");if(rBtn){rBtn.addEventListener("click",function(){rBtn.classList.add("spinning");const base=window.location.origin+window.location.pathname;window.location.replace(base+"?refresh="+Date.now()+window.location.hash);});}syncAllTabs();setTimeout(syncAllTabs,600);setTimeout(syncAllTabs,1800);});})();</script>
+<script id="cdc-visual-anim-js">(function(){if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;function animBars(root){(root||document).querySelectorAll(".progress-fill,.table-progress-fill").forEach(function(el){if(el.dataset.cdcBarAnim)return;var w=el.style.width;if(!w||w==="0%")return;el.dataset.cdcBarAnim="1";el.style.width="0%";requestAnimationFrame(function(){requestAnimationFrame(function(){el.style.width=w;});});setTimeout(function(){el.style.width=w;},650);});}function animCounters(){["kpiTotalActivities","kpiTotalDivisions","kpiTotalActiveDays","kpiTotalPhotos"].forEach(function(id){var el=document.getElementById(id);if(!el||el.dataset.cdcCntAnim)return;var raw=(el.textContent||"").replace(/,/g,"").trim();var target=parseInt(raw,10);if(!target||target<=0)return;el.dataset.cdcCntAnim="1";var start=performance.now(),dur=900;function step(t){var p=Math.min(1,(t-start)/dur);var e=1-Math.pow(1-p,3);el.textContent=Math.round(target*e).toLocaleString("en-US");if(p<1)requestAnimationFrame(step);else el.textContent=target.toLocaleString("en-US");}requestAnimationFrame(step);});}document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){animBars();animCounters();},350);document.querySelectorAll(".nav-tab-btn,.subtab-btn").forEach(function(b){b.addEventListener("click",function(){setTimeout(function(){animBars();},180);});});});})();</script>
+<script id="cdc-latest-month-enhance-js">(function(){var latestSecChart=null;function enhanceLatestMonth(){var app=window.pssApp;var c=document.getElementById("latestMonthProgressContainer");if(!app||!c||!app.data||!Array.isArray(app.data.activities))return;var acts=app.data.activities;var mSet=new Set();acts.forEach(function(a){var d=(a.date||"").trim();if(/^\d{4}-\d{2}/.test(d))mSet.add(d.slice(0,7));});var months=Array.from(mSet).sort();var latestKey=months.length?months[months.length-1]:null;if(!latestKey)return;var mActs=acts.filter(function(a){return (a.date||"").trim().startsWith(latestKey);});var secCounts={},gnCounts={};mActs.forEach(function(a){var gn=a.gnNameSi||a.gnDivision||"වෙනත්";gnCounts[gn]=(gnCounts[gn]||0)+1;var sec=a.categoryNameSi||a.sectorSi||a.sector||a.categorySi||"වෙනත්";secCounts[sec]=(secCounts[sec]||0)+1;});c.querySelectorAll(".latest-gn-filter-btn").forEach(function(btn){if(btn.dataset.cdcBound)return;btn.dataset.cdcBound="1";btn.addEventListener("click",function(){var v=btn.getAttribute("data-gn-filter");app.selectedLatestMonthDivision=(v==="__ALL__")?null:v;app.renderLatestMonthProgress();});});if(!document.getElementById("latestMonthGnSelect")){var wrap=document.createElement("div");wrap.style.cssText="margin:0.65rem 0 0.9rem 0;display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;";var sel=document.createElement("select");sel.id="latestMonthGnSelect";sel.className="glass-select";sel.style.cssText="width:100%;max-width:420px;padding:0.55rem 0.85rem;font-size:0.86rem;";var optAll=document.createElement("option");optAll.value="__ALL__";optAll.textContent="සියලුම වසම් ("+mActs.length+")";sel.appendChild(optAll);Object.entries(gnCounts).sort(function(a,b){return b[1]-a[1];}).forEach(function(kv){var o=document.createElement("option");o.value=kv[0];o.textContent=kv[0]+" ("+kv[1]+")";if(app.selectedLatestMonthDivision===kv[0])o.selected=true;sel.appendChild(o);});sel.addEventListener("change",function(){app.selectedLatestMonthDivision=(sel.value==="__ALL__")?null:sel.value;app.renderLatestMonthProgress();});wrap.appendChild(sel);var listBox=c.querySelector(".editorial-activity-card")?c.querySelector(".editorial-activity-card").parentElement:null;if(listBox&&listBox.parentElement){listBox.parentElement.insertBefore(wrap,listBox);}}if(!document.getElementById("latestMonthSectorChartCard")){var card=document.createElement("div");card.id="latestMonthSectorChartCard";card.className="chart-card glass-panel";card.style.cssText="margin-top:1.25rem;padding:1.1rem;";card.innerHTML='<div class="chart-card-header" style="margin-bottom:0.8rem;"><div class="chart-title-wrap"><span class="chart-icon-badge emerald"><i class="bi bi-bar-chart-fill"></i></span><h4 class="chart-title" style="margin:0;font-size:1rem;">අලුත්ම මාසයේ ක්ෂේත්‍ර අනුව වැඩසටහන් ගණන</h4></div></div><div style="position:relative;height:300px;width:100%;"><canvas id="latestMonthSectorChart"></canvas></div>';c.appendChild(card);}var canvas=document.getElementById("latestMonthSectorChart");if(canvas&&typeof Chart!=="undefined"){var sortedSec=Object.entries(secCounts).sort(function(a,b){return b[1]-a[1];});var labels=sortedSec.map(function(x){return x[0];});var vals=sortedSec.map(function(x){return x[1];});var colors=["#10B981","#22D3EE","#A78BFA","#F87171","#EC4899","#34D399","#38BDF8","#C084FC","#FB7185","#14B8A6"];if(latestSecChart){try{latestSecChart.destroy();}catch(e){}}latestSecChart=new Chart(canvas.getContext("2d"),{type:"bar",data:{labels:labels,datasets:[{label:"වැඩසටහන් ගණන",data:vals,backgroundColor:labels.map(function(_,i){return colors[i%colors.length];}),borderRadius:8,borderSkipped:false}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,animation:{duration:1100,easing:"easeOutQuart"},plugins:{legend:{display:false},tooltip:{backgroundColor:"rgba(7,11,16,0.97)",titleColor:"#FFFFFF",bodyColor:"#F1F5F9",borderColor:"rgba(34,211,238,0.45)",borderWidth:1.5,padding:12,cornerRadius:10}},scales:{x:{beginAtZero:true,ticks:{color:"#CBD5E1",precision:0},grid:{color:"rgba(255,255,255,0.06)"}},y:{ticks:{color:"#F8FAFC",font:{size:11.5,weight:"600"}},grid:{display:false}}}}});}}function hook(){if(typeof PssApp!=="undefined"&&PssApp.prototype&&!PssApp.prototype._cdcLatestHooked){PssApp.prototype._cdcLatestHooked=true;var orig=PssApp.prototype.renderLatestMonthProgress;PssApp.prototype.renderLatestMonthProgress=function(){orig.apply(this,arguments);enhanceLatestMonth();};}enhanceLatestMonth();}document.addEventListener("DOMContentLoaded",function(){setTimeout(hook,450);setTimeout(hook,1400);});})();</script>
 </body>
 </html>

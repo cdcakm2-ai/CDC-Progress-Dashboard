@@ -72,7 +72,7 @@ class PssApp {
     };
   }
 
-  cleanSinhalaText(text) { if (!text) return ""; let s = String(text); const fixes = [["\u0DB6\u0D9A\u0DCA\u0DAD\u0DD2","\u0DB7\u0D9A\u0DCA\u0DAD\u0DD2"],["\u0DA9\u0DD9\u0DB1\u0DCA\u0D9C\u0DD4","\u0DA9\u0DD9\u0D82\u0D9C\u0DD4"],["\u0DB8\u0DBB\u0DCA\u0DAF\u0DB1","\u0DB8\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DBD\u0DB8\u0DCF","\u0DC5\u0DB8\u0DCF"],["\u0DC3\u0DB1\u0DCA\u0DC0\u0DBB\u0DCA\u0DAF\u0DB1\u0DBA","\u0DC3\u0D82\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DC3\u0DB1\u0DCA\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1","\u0DC3\u0D82\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DB4\u0DD2\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3\u0DC0","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3\u0DC0"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DB6\u0DB3","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DB6\u0DAF","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DC3\u0D9A\u0DBB","\u0DB4\u0DD2\u0DC5\u0DD2\u0DC3\u0D9A\u0DBB"],["\u0D9A\u0DDC\u0DB1\u0DCA\u0D9A\u0DCA\u200D\u0DBB\u0DD2\u0DA7\u0DCA","\u0D9A\u0DDC\u0DB1\u0DCA\u0D9A\u0DCA\u200D\u0DBB\u0DD3\u0DA7\u0DCA"],["\u0DB4\u0DBD\u0DBD\u0DCA","\u0DB4\u0DC5\u0DBD\u0DCA"],["\u0DC3\u0DB1\u0DCA\u0DAF\u0DC4\u0DCF","\u0DC3\u0DB3\u0DC4\u0DCF"],["\u0DC3\u0DAF\u0DC4\u0DCF","\u0DC3\u0DB3\u0DC4\u0DCF"],["\u0D89\u0DAF\u0DD2\u0D9A\u0DD2\u0DBB\u0DD2\u0DB8","\u0D89\u0DAF\u0DD2\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8"],["\u0D9A\u0DD2\u0DBB\u0DD2\u0DB8","\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8"],["\u0D85\u0DAF\u0DD2\u0D85\u0DC0\u0DAF\u0DCF\u0DB1\u0DB8\u0DCA","\u0D85\u0DB0\u0DD2 \u0D85\u0DC0\u0DAF\u0DCF\u0DB1\u0DB8\u0DCA"],["\u0DB4\u0DCA\u200D\u0DBB\u0DAF\u0DCF\u0DB1\u0DD2\u0DBA\u0DCF","\u0DB4\u0DCA\u200D\u0DBB\u0DB0\u0DCF\u0DB1\u0DD2\u0DBA\u0DCF"],["\u0DC3\u0DB8\u0D9C\u0DCF\u0DB8\u0DD2\u0DC0","\u0DC3\u0DB8\u0D9C\u0DCF\u0DB8\u0DD3\u0DC0"],["\u0DB8\u0DCF\u0D9C\u0DBA","\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA"],["\u0DB8\u0DBB\u0DCA\u0D9C\u0DBA","\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA"],["\u0D9A\u0DC5\u0DCF\u0DB4\u0DD2\u0DBA","\u0D9A\u0DBD\u0DCF\u0DB4\u0DD3\u0DBA"],["\u0DC4\u0DBD\u0DCA\u0D9C\u0DC3\u0DCA\u0DB8\u0DD4\u0D85\u0DBD\u0DCA\u0DBD","\u0DC4\u0DBD\u0DCA\u0D9C\u0DC3\u0DCA\u0DB8\u0DD4\u0DBD\u0DCA\u0DBD"],["\u0DC0\u0DCA\u0DC4\u0DCF\u0DBB\u0DC3\u0DCA\u0DAE\u0DCF\u0DB1\u0DBA\u0DDA","\u0DC0\u0DD2\u0DC4\u0DCF\u0DBB\u0DC3\u0DCA\u0DAE\u0DCF\u0DB1\u0DBA\u0DDA"],["\u0D9C\u0DD2\u0DBA\u0DCF\u0DBB\u0DDA","\u0DC4\u0DD2\u0DBA\u0DCF\u0DBB\u0DDA"],["\u0DC3\u0DB8\u0DD4\u0DBB\u0DCA\u0DB0\u0DD2","\u0DC3\u0DB8\u0DD8\u0DAF\u0DCA\u0DB0\u0DD2"],["\u0DAF\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA","\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA"],["\u0DAF\u0DD0\u0DAB\u0DD4\u0DC0\u0DAD\u0DCA","\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA"],["\u0D86\u0DBB\u0D9A\u0DCA\u0DC1\u0DCF\u0DC0","\u0D86\u0DBB\u0D9A\u0DCA\u0DC2\u0DCF\u0DC0"],["\u0DC5\u0DD2\u0DAF","\u0DC5\u0DD2\u0DB3"],["\u0DBD\u0DD2\u0DB3","\u0DC5\u0DD2\u0DB3"],["\u0DC3\u0DB8\u0DD3\u0DAD\u0DD2\u0DBA","\u0DC3\u0DB8\u0DD2\u0DAD\u0DD2\u0DBA"],["\u0DB8\u0D9C\u0DD3\u0DB1\u0DCA","\u0DB8\u0D9C\u0DD2\u0DB1\u0DCA"],["\u0D85\u0DAD\u0DD4\u0DBB\u0DD0\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA\u0DD9","\u0D85\u0DAD\u0DD4\u0DBB\u0DD4 \u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA\u0DDA"]]; for (const [w, r] of fixes) { s = s.split(w).join(r); } s = s.replace(/\s+/g, " ").trim(); const extraFixes = [["ඔබdaගොඩ", "ඔබඩගොඩ"], ["ඕබdaගොඩ", "ඔබඩගොඩ"], ["133Bයටගම", "133/බී යටගම"], ["කැරැන්කැට්ය", "කැරැන්කැටිය"], ["Dengu maradhana වැඩසටහන yatathe wasame niwasa parikshawan sidu kirima ha danuwath kirima", "ඩෙංගු මර්ධන වැඩසටහන යටතේ වසමේ නිවාස පරීක්ෂාවන් සිදු කිරීම හා ජනතාව දැනුවත් කිරීම"], ["Pola wagawata balapana roda පිළිබඳව dදැනුවත්ව කිරීම ha pol wadawata pohohora damima ha nadathu karana ආකාරය pilibadawa danuwath kirime වැඩසටහනක් pawathvima", "පොල් වගාවට බලපාන රෝග පිළිබඳව දැනුවත් කිරීම හා පොල් වගාවට පොහොර දැමීම හා නඩත්තු කරන ආකාරය පිළිබඳව දැනුවත් කිරීමේ වැඩසටහනක් පැවැත්වීම"], ["Dendu මර්ධනය වැඩසටහන yatathe niwasa parikshwa ha දැනුවත් කිරීම sidu kirima", "ඩෙංගු මර්ධන වැඩසටහන යටතේ නිවාස පරීක්ෂාව හා ජනතාව දැනුවත් කිරීම සිදු කිරීම"], ["Boodi puujaavak pilika rogi set patha", "පිළිකා රෝගීන්ට සෙත් පතා බෝධි පූජා පින්කමක් පැවැත්වීම"], ["ඉටි පන්දම් සැ දීම", "ඉටිපන්දම් සෑදීමේ පුහුණු වැඩසටහන"], ["වෙසක් බැ ති ගී", "වෙසක් බැති ගී"], ["ඩෙංගු මදුරුවන්ටත් බොහොම ස්ථානය පිළිබඳව", "ඩෙංගු මදුරුවන් බෝවන ස්ථාන පිළිබඳව දැනුවත් කිරීම"], ["ඩෙන්ගු", "ඩෙංගු"], ["මර්දන", "මර්ධන"]]; for (const [w, r] of extraFixes) { s = s.split(w).join(r); } s = s.replace(/\s+/g, " ").trim(); return s; } formatSinhalaDate(dateStr) { if (!dateStr) return ""; const m = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return String(dateStr).trim(); const siM = {"01":"\u0DA2\u0DB1\u0DC0\u0DCF\u0DBB\u0DD2","02":"\u0DB4\u0DD9\u0DB6\u0DBB\u0DC0\u0DCF\u0DBB\u0DD2","03":"\u0DB8\u0DCF\u0DBB\u0DCA\u0DAD\u0DD4","04":"\u0D85\u0DB4\u0DCA\u200D\u0DBB\u0DDA\u0DBD\u0DCA","05":"\u0DB8\u0DD0\u0DBA\u0DD2","06":"\u0DA2\u0DD6\u0DB1\u0DD2","07":"\u0DA2\u0DD6\u0DBD\u0DD2","08":"\u0D85\u0D9C\u0DDD\u0DC3\u0DCA\u0DAD\u0DD4","09":"\u0DC3\u0DD0\u0DB4\u0DCA\u0DAD\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA","10":"\u0D94\u0D9A\u0DCA\u0DAD\u0DDD\u0DB6\u0DBB\u0DCA","11":"\u0DB1\u0DDC\u0DC0\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA","12":"\u0DAF\u0DD9\u0DC3\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA"}; return `${m[1]} ${siM[m[2]] || m[2]} ${parseInt(m[3], 10)}`; } buildBlogHeadline(act) { if (!act) return ""; const gn = this.cleanSinhalaText(act.gnNameSi || act.gnDivision || ""); const sec = this.cleanSinhalaText(act.categoryNameSi || act.sectorSi || act.sector || ""); let raw = this.cleanSinhalaText(act.titleSi || act.title || act.description || act.actionsSi || "");   if (!raw) return gn ? `${gn} - ${sec || "\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"}` : (sec || "\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"); let res = (gn && gn !== "-" && !raw.includes(gn)) ? `${gn} - ${raw}` : raw; if (res.length > 140) { const sp = res.lastIndexOf(" ", 140); if (sp > 0) res = res.slice(0, sp).trim() + "..."; } return res; } async init() { const isAdmin = new URLSearchParams(window.location.search).get("admin") === "1"; this.isAdmin = isAdmin; if (isAdmin) { document.querySelectorAll(".admin-only").forEach((el) => { el.style.display = ""; }); } if (window.Chart) { Chart.defaults.color = "#e2e8f0"; Chart.defaults.borderColor = "rgba(148, 163, 184, 0.18)"; }
+  cleanSinhalaText(text) { if (!text) return ""; let s = String(text); const fixes = [["\u0DB6\u0D9A\u0DCA\u0DAD\u0DD2","\u0DB7\u0D9A\u0DCA\u0DAD\u0DD2"],["\u0DA9\u0DD9\u0DB1\u0DCA\u0D9C\u0DD4","\u0DA9\u0DD9\u0D82\u0D9C\u0DD4"],["\u0DB8\u0DBB\u0DCA\u0DAF\u0DB1","\u0DB8\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DBD\u0DB8\u0DCF","\u0DC5\u0DB8\u0DCF"],["\u0DC3\u0DB1\u0DCA\u0DC0\u0DBB\u0DCA\u0DAF\u0DB1\u0DBA","\u0DC3\u0D82\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DC3\u0DB1\u0DCA\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1","\u0DC3\u0D82\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DB4\u0DD2\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3\u0DC0","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3\u0DC0"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DB6\u0DB3","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DB6\u0DAF","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DC3\u0D9A\u0DBB","\u0DB4\u0DD2\u0DC5\u0DD2\u0DC3\u0D9A\u0DBB"],["\u0D9A\u0DDC\u0DB1\u0DCA\u0D9A\u0DCA\u200D\u0DBB\u0DD2\u0DA7\u0DCA","\u0D9A\u0DDC\u0DB1\u0DCA\u0D9A\u0DCA\u200D\u0DBB\u0DD3\u0DA7\u0DCA"],["\u0DB4\u0DBD\u0DBD\u0DCA","\u0DB4\u0DC5\u0DBD\u0DCA"],["\u0DC3\u0DB1\u0DCA\u0DAF\u0DC4\u0DCF","\u0DC3\u0DB3\u0DC4\u0DCF"],["\u0DC3\u0DAF\u0DC4\u0DCF","\u0DC3\u0DB3\u0DC4\u0DCF"],["\u0D89\u0DAF\u0DD2\u0D9A\u0DD2\u0DBB\u0DD2\u0DB8","\u0D89\u0DAF\u0DD2\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8"],["\u0D9A\u0DD2\u0DBB\u0DD2\u0DB8","\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8"],["\u0D85\u0DAF\u0DD2\u0D85\u0DC0\u0DAF\u0DCF\u0DB1\u0DB8\u0DCA","\u0D85\u0DB0\u0DD2 \u0D85\u0DC0\u0DAF\u0DCF\u0DB1\u0DB8\u0DCA"],["\u0DB4\u0DCA\u200D\u0DBB\u0DAF\u0DCF\u0DB1\u0DD2\u0DBA\u0DCF","\u0DB4\u0DCA\u200D\u0DBB\u0DB0\u0DCF\u0DB1\u0DD2\u0DBA\u0DCF"],["\u0DC3\u0DB8\u0D9C\u0DCF\u0DB8\u0DD2\u0DC0","\u0DC3\u0DB8\u0D9C\u0DCF\u0DB8\u0DD3\u0DC0"],["\u0DB8\u0DCF\u0D9C\u0DBA","\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA"],["\u0DB8\u0DBB\u0DCA\u0D9C\u0DBA","\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA"],["\u0D9A\u0DC5\u0DCF\u0DB4\u0DD2\u0DBA","\u0D9A\u0DBD\u0DCF\u0DB4\u0DD3\u0DBA"],["\u0DC4\u0DBD\u0DCA\u0D9C\u0DC3\u0DCA\u0DB8\u0DD4\u0D85\u0DBD\u0DCA\u0DBD","\u0DC4\u0DBD\u0DCA\u0D9C\u0DC3\u0DCA\u0DB8\u0DD4\u0DBD\u0DCA\u0DBD"],["\u0DC0\u0DCA\u0DC4\u0DCF\u0DBB\u0DC3\u0DCA\u0DAE\u0DCF\u0DB1\u0DBA\u0DDA","\u0DC0\u0DD2\u0DC4\u0DCF\u0DBB\u0DC3\u0DCA\u0DAE\u0DCF\u0DB1\u0DBA\u0DDA"],["\u0D9C\u0DD2\u0DBA\u0DCF\u0DBB\u0DDA","\u0DC4\u0DD2\u0DBA\u0DCF\u0DBB\u0DDA"],["\u0DC3\u0DB8\u0DD4\u0DBB\u0DCA\u0DB0\u0DD2","\u0DC3\u0DB8\u0DD8\u0DAF\u0DCA\u0DB0\u0DD2"],["\u0DAF\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA","\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA"],["\u0DAF\u0DD0\u0DAB\u0DD4\u0DC0\u0DAD\u0DCA","\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA"],["\u0D86\u0DBB\u0D9A\u0DCA\u0DC1\u0DCF\u0DC0","\u0D86\u0DBB\u0D9A\u0DCA\u0DC2\u0DCF\u0DC0"],["\u0DC5\u0DD2\u0DAF","\u0DC5\u0DD2\u0DB3"],["\u0DBD\u0DD2\u0DB3","\u0DC5\u0DD2\u0DB3"],["\u0DC3\u0DB8\u0DD3\u0DAD\u0DD2\u0DBA","\u0DC3\u0DB8\u0DD2\u0DAD\u0DD2\u0DBA"],["\u0DB8\u0D9C\u0DD3\u0DB1\u0DCA","\u0DB8\u0D9C\u0DD2\u0DB1\u0DCA"],["\u0D85\u0DAD\u0DD4\u0DBB\u0DD0\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA\u0DD9","\u0D85\u0DAD\u0DD4\u0DBB\u0DD4 \u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA\u0DDA"]]; for (const [w, r] of fixes) { s = s.split(w).join(r); } s = s.replace(/\s+/g, " ").trim(); const extraFixes = [["ඔබdaගොඩ", "ඔබඩගොඩ"], ["ඕබdaගොඩ", "ඔබඩගොඩ"], ["133Bයටගම", "133/බී යටගම"], ["කැරැන්කැට්ය", "කැරැන්කැටිය"], ["Dengu maradhana වැඩසටහන yatathe wasame niwasa parikshawan sidu kirima ha danuwath kirima", "ඩෙංගු මර්ධන වැඩසටහන යටතේ වසමේ නිවාස පරීක්ෂාවන් සිදු කිරීම හා ජනතාව දැනුවත් කිරීම"], ["Pola wagawata balapana roda පිළිබඳව dදැනුවත්ව කිරීම ha pol wadawata pohohora damima ha nadathu karana ආකාරය pilibadawa danuwath kirime වැඩසටහනක් pawathvima", "පොල් වගාවට බලපාන රෝග පිළිබඳව දැනුවත් කිරීම හා පොල් වගාවට පොහොර දැමීම හා නඩත්තු කරන ආකාරය පිළිබඳව දැනුවත් කිරීමේ වැඩසටහනක් පැවැත්වීම"], ["Dendu මර්ධනය වැඩසටහන yatathe niwasa parikshwa ha දැනුවත් කිරීම sidu kirima", "ඩෙංගු මර්ධන වැඩසටහන යටතේ නිවාස පරීක්ෂාව හා ජනතාව දැනුවත් කිරීම සිදු කිරීම"], ["Boodi puujaavak pilika rogi set patha", "පිළිකා රෝගීන්ට සෙත් පතා බෝධි පූජා පින්කමක් පැවැත්වීම"], ["ඉටි පන්දම් සැ දීම", "ඉටිපන්දම් සෑදීමේ පුහුණු වැඩසටහන"], ["වෙසක් බැ ති ගී", "වෙසක් බැති ගී"], ["ඩෙංගු මදුරුවන්ටත් බොහොම ස්ථානය පිළිබඳව", "ඩෙංගු මදුරුවන් බෝවන ස්ථාන පිළිබඳව දැනුවත් කිරීම"], ["ඩෙන්ගු", "ඩෙංගු"], ["මර්දන", "මර්ධන"]]; for (const [w, r] of extraFixes) { s = s.split(w).join(r); } s = s.replace(/\s+/g, " ").trim(); return s; } formatSinhalaDate(dateStr) { if (!dateStr) return ""; const m = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return String(dateStr).trim(); const siM = {"01":"\u0DA2\u0DB1\u0DC0\u0DCF\u0DBB\u0DD2","02":"\u0DB4\u0DD9\u0DB6\u0DBB\u0DC0\u0DCF\u0DBB\u0DD2","03":"\u0DB8\u0DCF\u0DBB\u0DCA\u0DAD\u0DD4","04":"\u0D85\u0DB4\u0DCA\u200D\u0DBB\u0DDA\u0DBD\u0DCA","05":"\u0DB8\u0DD0\u0DBA\u0DD2","06":"\u0DA2\u0DD6\u0DB1\u0DD2","07":"\u0DA2\u0DD6\u0DBD\u0DD2","08":"\u0D85\u0D9C\u0DDD\u0DC3\u0DCA\u0DAD\u0DD4","09":"\u0DC3\u0DD0\u0DB4\u0DCA\u0DAD\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA","10":"\u0D94\u0D9A\u0DCA\u0DAD\u0DDD\u0DB6\u0DBB\u0DCA","11":"\u0DB1\u0DDC\u0DC0\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA","12":"\u0DAF\u0DD9\u0DC3\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA"}; return `${m[1]} ${siM[m[2]] || m[2]} ${parseInt(m[3], 10)}`; } buildBlogHeadline(act) { if (!act) return ""; const gn = this.cleanSinhalaText(act.gnNameSi || act.gnDivision || "").trim(); const sec = this.cleanSinhalaText(act.categoryNameSi || act.sectorSi || act.sector || "").trim(); let raw = this.cleanSinhalaText(act.fullDescription || act.description || act.details || act.titleSi || act.title || "").replace(/\[[^\]]*\]/g, " ").replace(/^.*?\u0DB8\u0DD9\u0DC4\u0DD9\u0DBA\u0DC0\u0DD3\u0DB8\u0DD9\u0DB1\u0DCA\s*/i, "").replace(/\s+/g, " ").trim(); if (!raw) { const fb = sec || "\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"; return (gn && gn !== "-") ? (gn + " \u2014 " + fb) : fb; } const firstLine = raw.split(String.fromCharCode(10))[0].trim(); const sentMatch = firstLine.match(/^(.+?[.!?])(?:\s+|$)/); let shortTitle = (sentMatch ? sentMatch[1] : firstLine).trim(); if (shortTitle.length > 65) { const types = [[/\u0DA9\u0DD9\u0D82\u0D9C\u0DD4/i, "\u0DA9\u0DD9\u0D82\u0D9C\u0DD4 \u0DB8\u0DBB\u0DCA\u0DAF\u0DB1 \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DBD\u0DDA\s*\u0DAF\u0DB1\u0DCA\u0DAF\u0DD3\u0DB8/i, "\u0DBD\u0DDA \u0DAF\u0DB1\u0DCA\u0DAF\u0DD3\u0DB8\u0DDA \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DC1\u0DCA\u200D?\u0DBB\u0DB8\u0DAF\u0DCF\u0DB1/i, "\u0DC1\u0DCA\u200D\u0DBB\u0DB8\u0DAF\u0DCF\u0DB1 \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DC0\u0DCA\u200D?\u0DBA\u0DCF\u0DB4\u0DCF\u0DBB|\u0DC3\u0DCA\u0DC0\u0DBA\u0D82\s*\u0DBB\u0DD0\u0D9A\u0DD2\u0DBA\u0DCF/i, "\u0DC0\u0DCA\u200D\u0DBA\u0DCF\u0DB4\u0DCF\u0DBB\u0DD2\u0D9A/\u0DC3\u0DCA\u0DC0\u0DBA\u0D82 \u0DBB\u0DD0\u0D9A\u0DD2\u0DBA\u0DCF \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DC0\u0DDB\u0DAF\u0DCA\u200D?\u0DBA\s*\u0DC3\u0DCF\u0DBA\u0DB1|\u0DC3\u0DDE\u0D9B\u0DCA\u200D?\u0DBA\s*\u0DC3\u0DCF\u0DBA\u0DB1/i, "\u0DC0\u0DDB\u0DAF\u0DCA\u200D\u0DBA \u0DC3\u0DCF\u0DBA\u0DB1\u0DBA"], [/\u0DB4\u0DD4\u0DC4\u0DD4\u0DAB\u0DD4/i, "\u0DB4\u0DD4\u0DC4\u0DD4\u0DAB\u0DD4 \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA\s*\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8/i, "\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA \u0D9A\u0DD2\u0DBB\u0DD3\u0DB8\u0DDA \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"]]; const matched = types.find(([re]) => re.test(shortTitle)); if (matched) { shortTitle = matched[1]; } else { const sp = shortTitle.lastIndexOf(" ", 65); shortTitle = (sp > 0 ? shortTitle.slice(0, sp) : shortTitle.slice(0, 65)).trim(); } } shortTitle = shortTitle.replace(/(?:[,\s]+(?:\u0DC4\u0DCF|\u0DC3\u0DC4|\u0DC0\u0DD2\u0DC3\u0DD2\u0DB1\u0DCA|\u0DB8\u0D9C\u0DD2\u0DB1\u0DCA)|,)+\s*$/u, "").trim(); if (!shortTitle) shortTitle = sec || "\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"; return (gn && gn !== "-" && !shortTitle.includes(gn)) ? (gn + " \u2014 " + shortTitle) : shortTitle; } async init() { const isAdmin = new URLSearchParams(window.location.search).get("admin") === "1"; this.isAdmin = isAdmin; if (isAdmin) { document.querySelectorAll(".admin-only").forEach((el) => { el.style.display = ""; }); } else { document.querySelectorAll('.nav-tab-btn[data-tab="status"], #view-status, .admin-only').forEach((el) => { el.remove(); }); } if (window.Chart) { Chart.defaults.animation = false; Chart.defaults.font.family = "'Noto Sans Sinhala', 'Plus Jakarta Sans', system-ui, sans-serif"; Chart.defaults.color = "#e2e8f0"; Chart.defaults.borderColor = "rgba(148, 163, 184, 0.18)"; }
     this.data = await window.pssSheetsService.getDashboardData();
     this.data.monthlyStats = this.data.monthlyStats || this.data.monthlyProgress || this.data.monthlySummary || [];
 
@@ -176,7 +176,7 @@ class PssApp {
     }
     try { this.initAnalyticsTab(); } catch (e) { console.error("initAnalyticsTab error:", e); }
     if (isAdmin) { try { this.renderStatusTab(); } catch (e) { console.error("renderStatusTab error:", e); } }
-    try { this.init3DTilt(); } catch (e) { console.error("init3DTilt error:", e); }
+    try { this.animateKpiCounters(); } catch (e) {} try { this.init3DTilt(); } catch (e) { console.error("init3DTilt error:", e); }
     try { this.initAutoDriveSyncWatcher(); } catch (e) { console.error("initAutoDriveSyncWatcher error:", e); }
     try { this.initGoogleOAuthIntegration(); } catch (e) { console.error("initGoogleOAuthIntegration error:", e); }
 
@@ -414,7 +414,7 @@ class PssApp {
     });
   }
 
-  switchTab(tabId) { if (tabId === "divisions") tabId = "activities"; if (tabId === "status" && !this.isAdmin) tabId = "overview";
+  switchTab(tabId) { if (tabId === "status" && !this.isAdmin) tabId = "overview"; if (tabId === "divisions") tabId = "activities"; 
     if (tabId === "monthly") { this.switchTab("analytics"); const mb = document.querySelector('#view-analytics .subtabs-bar[data-section="analytics"] .subtab-btn[data-subtab="monthly"]'); if (mb) mb.click(); return; } if (!this.tabTitles[tabId]) tabId = "overview";
     this.activeTab = tabId;
 
@@ -454,12 +454,12 @@ class PssApp {
     }
 
     // Window scroll to top of content
-    if (typeof window !== "undefined" && typeof window.scrollTo === "function") { window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") { window.scrollTo({ top: 0, behavior: "auto" }); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; document.querySelectorAll(".main-content, main, .content-wrapper").forEach(el => { el.scrollTop = 0; }); }
 
     // Trigger Chart.js canvas resize
     if (window.pssCharts) {
       window.pssCharts.resizeAll();
-    }
+    } setTimeout(() => { try { if (tabId === "analytics") { window.pssCharts?.renderAllAnalyticsCharts(); } if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } } catch (e) {} }, 60);
   }
 
   bindSubtabs() {
@@ -497,7 +497,7 @@ class PssApp {
         // Resize charts if switching to chart subtabs
         if (window.pssCharts) {
           window.pssCharts.resizeAll();
-        }
+        } setTimeout(() => { try { if (window.pssCharts) { if (target === "cumulative") window.pssCharts.renderAnCumulativeChart(); else if (target === "monthly") window.pssCharts.renderAnMonthlyTrendChart(); else if (target === "divisions") this.renderAnDivisionsSubtab(); else if (target === "sectors") window.pssCharts.renderAnSectorCharts(); else if (target === "timeline") window.pssCharts.renderAnTimelineCharts(); else if (target === "diversity") window.pssCharts.renderAnDiversityChart(); else if (target === "deepdive") window.pssCharts.renderAnDeepdiveFinChart(); } if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } } catch (e) {} }, 60);
       });
     });
   }
@@ -1190,7 +1190,8 @@ class PssApp {
         .filter(d => d && d !== "-" && d !== "N/A" && d !== "null" && d !== "undefined")
     ).size;
   }
-
+  getActivityPhotoCount(a) { if (!a) return 0; if (Array.isArray(a.photos) && a.photos.length) return a.photos.length; if (Array.isArray(a.images) && a.images.length) return a.images.length; if (Array.isArray(a.photoObjects) && a.photoObjects.length) return a.photoObjects.length; if (Array.isArray(a.photoThumbnails) && a.photoThumbnails.length) return a.photoThumbnails.length; return Number(a.photoCount) || 0; }
+  
   getFixedCategories() {
     return [
       { id: "religious", nameSi: "ආගමික හා සංස්කෘතික", icon: "bi-flower1" },
@@ -1212,14 +1213,14 @@ class PssApp {
     const txt = [a.titleSi, a.title, a.descriptionSi, a.description, a.actionsSi, a.purposeSi]
       .filter(Boolean).join(" ").toLowerCase();
     const has = (ks) => ks.some(k => txt.includes(k));
-    if (has(["දන්සැල්", "දන්සල", "භක්ති ගීත", "පොසොන්", "වෙසක්", "ඇසළ", "පෝය", "බෝධිපූජා", "පින්කම්", "ධර්ම", "විහාර", "පන්සල්", "දහම්පාසල", "සාහිත්‍ය", "අවුරුදු උත්සව", "සර්ව ආගමික", "ආශීර්වාද", "සීල", "බක්මහ", "කලා"])) return { id: cats[0].id, nameSi: cats[0].nameSi };
+    if (has(["දන්සැල්", "දන්සල", "භක්ති ගීත", "පොසොන්", "වෙසක්", "ඇසළ", "පෝය", "බෝධිපූජා", "පින්කම්", "ධර්ම දේශනා", "ධර්ම සාකච්ඡා", "විහාර", "පන්සල්", "දහම්පාසල", "සාහිත්‍ය", "අවුරුදු උත්සව", "සර්ව ආගමික", "ආශීර්වාද", "සීල", "බක්මහ", "කලා උළෙල", "කලා ප්‍රදර්ශන"])) return { id: cats[0].id, nameSi: cats[0].nameSi };
     if (has(["ඩෙංගු", "ඩෙන්ගු", "මදුරු", "ධූමායන"])) return { id: cats[1].id, nameSi: cats[1].nameSi };
-    const m2 = has(["ශ්‍රමදාන", "ශ්‍රම දාන", "පිරිසිදු", "කසළ", "කසල", "රුක් රෝපණ", "පැළ සිටුවීම", "පරිසර", "වායු දූෂණය"]);
+    const m2 = has(["ශ්‍රමදාන", "ශ්‍රම දාන", "පිරිසිදු", "කසළ", "කසල", "රුක් රෝපණ", "පැළ සිටුවීම", "පරිසර", "තණකොළ", "එළිකිරීම", "වායු දූෂණය"]);
     const m3 = !has(["දැනුවත්"]) && has(["වෛද්‍ය", "සායන", "ආයුර්වේද", "යෝග", "ඇරබික්", "ව්‍යායාම", "ඇස් කන්නාඩි", "බෝ නොවන රෝග", "සුවසෙත", "සෞඛ්‍ය", "දන්ත", "රුධිර"]);
     const m4 = has(["පාසල්", "පාසල", "පෙරපාසල්", "ළමා", "ලමා", "දරුවන්", "ශිෂ්‍යත්ව", "දෙමළ භාෂා", "සම්මන්ත්‍රණ", "පුස්තකාල", "අධ්‍යාපන", "ක්‍රීඩා", "වොලිබෝල්", "ක්‍රිකට්", "තරගාවලි"]);
     const m5 = has(["ගෙවතු", "කෘෂි", "වගා", "ගොවි", "පොල්", "තේ වගා", "තේ පැල", "තේ පැළ", "තේ දළු", "තේ කර්මාන්ත", "කුඩා තේ", "බුලත්", "ගම්මිරිස්", "කුරුඳු", "කරාබු", "බිම්මල්", "මී මැසි", "පැල බෙදා", "කටරොළු", "අපනයන පොකුරු"]);
     const m6 = has(["ස්වයං රැකියා", "පුහුණු", "ඉටිපන්දම්", "ඉදල්", "සබන්", "මහන මැෂින්", "මැස්මකින්", "මැහුම්", "බෑග්", "ආස්මි", "බයිට්", "අලෙවිපොළ", "සතිපොළ", "ව්‍යාපාර", "කර්මාන්ත", "රූපලාවණ්‍ය", "කොණ්ඩා", "ගෘහ ආර්ථික", "eco dry", "ජීවනෝපාය"]);
-    const m7 = !has(["පිරිසිදු"]) && (has(["කාපට්", "කොන්ක්‍රීට්", "කොන්ක්‍රිට්", "ගල්බැම්ම", "පාලම", "බෝක්කු", "පළල් කිරීම", "මාර්ග සංවර්ධන", "ඉදිකිරීම", "පිළිසකර", "මුල්ගල", "නිවාස සෑදීම", "නිවසක් සාදා", "ජල සැපයුම", "ජල අවශ්‍යතා", "විදුලි", "කාණු පද්ධති"]) || has(["පිලිසකර", "මර්ගය සන්වර්දනය", "ඇල මාර්ගය"]));
+    const m7 = !has(["පිරිසිදු"]) && (has(["කාපට්", "කොන්ක්‍රීට්", "කොන්ක්‍රිට්", "ගල්බැම්ම", "පාලම", "බෝක්කු", "පළල් කිරීම", "මාර්ග සංවර්ධන", "ඉදිකිරීම", "පිළිසකර", "මුල්ගල", "නිවාස සෑදීම", "නිවසක් සාදා", "ජල සැපයුම", "ජල අවශ්‍යතා", "විදුලි", "සෝලාර්", "සොල්ලා", "ලයිට්", "වීදි පහන්", "කාණු පද්ධති"]) || has(["පිලිසකර", "මර්ගය සන්වර්දනය", "ඇල මාර්ගය"]));
     const m8 = has(["සුළි කුණාටු", "ආධාර", "අවතැන්", "වැඩිහිටි", "සුභසාධන", "පරිත්‍යාග", "ප්‍රදානය", "ආබාධිත", "වියළි ආහාර", "අධි අවදානම්", "සමෘද්ධි", "දිවා ආහාර"]);
     const m9 = has(["දැනුවත් කිරීම", "මත්ද්‍රව්‍ය", "අපචාර", "ආරක්ෂාව", "උපදේශන", "වායු දූෂණය", "බෝ නොවන රෝග", "ගෘහ ආර්ථික"]);
     if (m5) return { id: cats[5].id, nameSi: cats[5].nameSi };
@@ -1318,7 +1319,7 @@ class PssApp {
     });
 
     if (Array.isArray(this.data.activities)) {
-      const rules = [
+      const rules = [ { k: "152j", fn: (g, t, d) => g.includes("තලහිටියාව") && d === "2026-08-13" && /ජෑම්|ජෑමි/i.test(t) },
         { k: "109c", fn: (g, t, d) => g.includes("ඇටඹගස්මුල්ල") && (d === "2026-04-12" || d === "2026-04-13") && /cricket|ක්‍රිකට්/i.test(t) },
         { k: "109b", fn: (g, t, d) => g.includes("ඇටඹගස්මුල්ල") && (d === "2026-04-26" || d === "2026-04-27") && /බක්මහ|bakmaha/i.test(t) },
         { k: "113d", fn: (g, t, d) => g.includes("බටදූව බටහිර") && d === "2026-07-17" && (t.includes("සුසාන") || t.includes("ඩෙංගු")) },
@@ -1329,7 +1330,7 @@ class PssApp {
         { k: "133n", fn: (g, t, d) => g.includes("නාගහවත්ත") && d === "2026-06-30" }
       ];
       const kept = {}, deduped = [];
-      this.data.activities.forEach(a => {
+      this.data.activities.forEach(a => { if (!(a.gnNameSi || a.gnDivision) && !(a.titleSi || a.title || a.description)) return;
         const g = (a.gnNameSi || a.gnDivision || a.gnName || "").toString();
         const t = (a.titleSi || a.title || a.descriptionSi || a.description || "").toString();
         const d = (a.date || a.activityDate || "").toString().trim().slice(0, 10);
@@ -1370,7 +1371,7 @@ class PssApp {
       const [yStr, mStr] = ym.split("-");
       const sinhalaMonth = siMonths[mStr] || mStr;
       const fullSi = `${yStr} ${sinhalaMonth}`;
-      const photos = mActs.reduce((acc, a) => acc + (Array.isArray(a.photoObjects) ? a.photoObjects.length : (Array.isArray(a.photos) ? a.photos.length : (Array.isArray(a.images) ? a.images.length : (Array.isArray(a.photoUrls) ? a.photoUrls.length : 0)))), 0);
+      const photos = mActs.reduce((acc, a) => acc + this.getActivityPhotoCount(a), 0);
       const gns = new Set(mActs.map(a => a.gnNameSi || a.gnDivision || a.gnName).filter(Boolean)).size;
       const activeDays = this.getUniqueActiveDays(mActs);
       const count = mActs.length;
@@ -1402,13 +1403,14 @@ class PssApp {
       this.data.monthlySummary = computedMonths;
     }
 
-    const uniqueDays = this.getUniqueActiveDays(acts);
-    const totalPhotos = this.data.photoGallery?.length || acts.reduce((acc, a) => acc + (a.images ? a.images.length : (a.photos ? a.photos.length : 0)), 0);
+    const uniqueDays = this.getUniqueActiveDays(acts); document.querySelectorAll(".kpi-subtext").forEach(el => { if (el.textContent && el.textContent.includes("දින 206 ක් පුරා සක්‍රියයි")) { el.textContent = el.textContent.replace("දින 206 ක් පුරා සක්‍රියයි", `දින ${uniqueDays} ක් පුරා සක්‍රියයි`); } });
+    const totalPhotos = acts.reduce((acc, a) => acc + this.getActivityPhotoCount(a), 0);
+    const _rebuiltGallery = []; acts.forEach(a => { a.photoCount = this.getActivityPhotoCount(a); const _pList = (Array.isArray(a.photos) && a.photos.length) ? a.photos : ((Array.isArray(a.images) && a.images.length) ? a.images : []); _pList.forEach(p => { if (typeof p === 'string') { _rebuiltGallery.push({ url: p, src: p, thumbnail: p, activityId: a.id, title: a.title || a.name || '', date: a.date || '', gnDivision: a.gnDivision || a.gnName || '' }); } else if (p && typeof p === 'object') { _rebuiltGallery.push({ ...p, activityId: p.activityId || a.id, title: p.title || a.title || a.name || '', date: p.date || a.date || '', gnDivision: p.gnDivision || a.gnDivision || a.gnName || '' }); } }); }); this.data.photoGallery = _rebuiltGallery; this.filteredGalleryItems = _rebuiltGallery;
 
     if (Array.isArray(this.data.gnDivisions)) {
       this.data.gnDivisions.forEach(g => {
         const gActs = acts.filter(a => (g.nameSi && a.gnNameSi === g.nameSi) || (g.name && (a.gnDivision === g.name || a.gnName === g.name)));
-        const gPhotos = gActs.reduce((acc, a) => acc + (a.images ? a.images.length : (a.photos ? a.photos.length : 0)), 0);
+        const gPhotos = gActs.reduce((acc, a) => acc + this.getActivityPhotoCount(a), 0);
         const catFreq = {};
         const catSet = new Set();
         const dateSet = new Set();
@@ -1493,6 +1495,21 @@ class PssApp {
         daySi: _siDays[new Date(d + "T00:00:00Z").getUTCDay()] || "",
         keyActivities: _dateGroups[d].slice(0, 2).map(x => x.titleSi || x.title || "").filter(Boolean).join(" • ")
       }));
+    const _wd = [0, 0, 0, 0, 0, 0, 0];
+    Object.keys(_dateGroups).forEach(d => { _wd[new Date(d + "T00:00:00Z").getUTCDay()] += _dateGroups[d].length; });
+    const _wdTotal = _wd[1] + _wd[2] + _wd[3] + _wd[4] + _wd[5];
+    const _weTotal = _wd[0] + _wd[6];
+    this.data.analytics.weekdaysTotal = _wdTotal;
+    this.data.analytics.weekendsTotal = _weTotal;
+    this.data.analytics.weekdaysPct = acts.length ? Math.round((_wdTotal / acts.length) * 1000) / 10 : 0;
+    this.data.analytics.weekendsPct = acts.length ? Math.round((_weTotal / acts.length) * 1000) / 10 : 0;
+    const _seenPhoto = new Set(); const _gallery = [];
+    acts.forEach(a => { (a.photos || []).forEach(ph => { const pid = (ph && typeof ph === "object") ? (ph.driveId || ph.id || ph.url || ph.thumbnailUrl || ph.fullUrl) : ph; if (pid && !_seenPhoto.has(pid)) { _seenPhoto.add(pid); _gallery.push(ph); } }); });
+    if (_gallery.length) this.data.photoGallery = _gallery;
+    const _dups = (this.data.dataAudits && this.data.dataAudits.duplicatesMerged) || 81;
+    this.data.dataAudits = { ...(this.data.dataAudits || {}), rawSlotsHarvested: acts.length + _dups, duplicatesMerged: _dups, authenticUniqueActivities: acts.length, totalFieldPhotos: totalPhotos, reportingDivisions: repGnsCount, totalDivisions: 63, activeFieldDays: uniqueDays, timestamp: (this.data.summary && this.data.summary.lastAuditDate) ? this.data.summary.lastAuditDate + "T00:00:00+05:30" : (this.data.dataAudits && this.data.dataAudits.timestamp) };
+    const _vd = document.getElementById("anDeepdiveVerifiedDate");
+    if (_vd && this.data.summary && this.data.summary.lastAuditDate) { _vd.textContent = "තහවුරු කළ දිනය: " + this.formatSinhalaDate(this.data.summary.lastAuditDate); }
     this.filteredActivities = [...(this.data.activities || [])];
   }
 
@@ -1553,7 +1570,7 @@ class PssApp {
   }
 
 renderOverviewTab() { this.renderLatestMonthProgress(); }
-renderLatestMonthProgress() { const container = document.getElementById("latestMonthProgressContainer") || document.getElementById("overviewRecentList"); if (!container) return; const acts = this.data.activities || []; const mSet = new Set(); acts.forEach(a => { const d = (a.date || "").trim(); if (/^\d{4}-\d{2}/.test(d)) mSet.add(d.slice(0, 7)); }); const months = Array.from(mSet).sort(); const latestKey = months.length ? months[months.length - 1] : null; if (!latestKey) { container.innerHTML = '<div style="color:#94A3B8;text-align:center;padding:1.5rem;">නවතම මාසයේ දත්ත හමු නොවීය...</div>'; return; } const siM = {"01":"ජනවාරි","02":"පෙබරවාරි","03":"මාර්තු","04":"අප්‍රේල්","05":"මැයි","06":"ජූනි","07":"ජූලි","08":"අගෝස්තු","09":"සැප්තැම්බර්","10":"ඔක්තෝම්බර්","11":"නොවැම්බර්","12":"දෙසැම්බර්"}; const parts = latestKey.split("-"); const monthLabel = parts[0] + " " + (siM[parts[1]] || parts[1]); const dynamicTabLabel = monthLabel + " ප්‍රගතිය"; if (this.tabTitles) this.tabTitles["latest-month"] = dynamicTabLabel; const sideLatestEl = document.getElementById("sideLatestMonthLabel"); if (sideLatestEl) sideLatestEl.textContent = "2. " + dynamicTabLabel; if (this.currentTab === "latest-month") { const topTitleEl = document.getElementById("currentViewTitle"); if (topTitleEl) topTitleEl.textContent = dynamicTabLabel; } const mActs = acts.filter(a => (a.date || "").trim().startsWith(latestKey)); const gnCounts = {}; const secCounts = {}; let photoCount = 0; mActs.forEach(a => { const gn = a.gnNameSi || a.gnDivision || "වෙනත්"; gnCounts[gn] = (gnCounts[gn] || 0) + 1; const sec = a.sectorSi || a.sector || a.categorySi || a.category || "වෙනත්"; secCounts[sec] = (secCounts[sec] || 0) + 1; if (Array.isArray(a.images)) photoCount += a.images.length; else if (Array.isArray(a.photos)) photoCount += a.photos.length; }); const actCount = mActs.length; const daysCount = this.getUniqueActiveDays(mActs); const gnCount = Object.keys(gnCounts).length; const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]); const sortedGn = Object.entries(gnCounts).sort((a, b) => b[1] - a[1]); const sortedActs = mActs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); const secHtml = sortedSec.map(([s, c]) => '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + s + '</span><span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></div>').join(""); const activeGn = this.selectedLatestMonthDivision || null; const resetBtnHtml = '<button type="button" class="latest-gn-filter-btn" data-gn-filter="__ALL__" style="cursor:pointer;background:' + (!activeGn ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.06)') + ';border:1px solid ' + (!activeGn ? '#38BDF8' : 'rgba(255,255,255,0.12)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;color:#FFFFFF;font-weight:600;">සියලුම වසම් <span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + actCount + '</span></button>'; const gnHtml = resetBtnHtml + sortedGn.map(([g, c]) => { const isSel = activeGn === g; return '<button type="button" class="latest-gn-filter-btn" data-gn-filter="' + String(g).replace(/"/g, '&quot;') + '" style="cursor:pointer;background:' + (isSel ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.04)') + ';border:1px solid ' + (isSel ? '#10B981' : 'rgba(255,255,255,0.08)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + g + '</span><span class="glass-badge green" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></button>'; }).join(""); const filteredActs = activeGn ? sortedActs.filter(a => (a.gnNameSi || a.gnDivision || "වෙනත්") === activeGn) : sortedActs; const actLightboxMap = []; const listHtml = filteredActs.map((a, idx) => { const rawP = a.photoObjects || a.photos || a.images || a.photoUrls || []; const photos = rawP.map((p, i) => { const u = this.resolveDriveImageUrl(p); return u ? { id: (p && typeof p === "object" && p.id) ? p.id : `${a.id || idx}-p${i}`, thumbnail: u, full: u, url: u, caption: a.titleSi || a.title || "", date: a.date || "", gn: a.gnNameSi || a.gnDivision || "" } : null; }).filter(Boolean); actLightboxMap[idx] = photos; const titleText = this.buildBlogHeadline(a); const descText = this.cleanSinhalaText([a.fullDescription, a.description, a.details, a.rawDescription, a.narrative, a.summary, a.actionsSi, a.titleSi, a.title].map((v) => this.cleanSinhalaText(v || "")).filter(Boolean).sort((x, y) => y.length - x.length)[0] || ""); const secText = this.cleanSinhalaText(a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"); const siDate = this.formatSinhalaDate(a.date || ""); const ribbonHtml = `<div class="news-blog-ribbon" style="background:linear-gradient(90deg,#0f294a,#1e3a8a);color:#ffffff;padding:0.45rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;"><span><i class="bi bi-tag-fill"></i> ${secText}</span><span><i class="bi bi-calendar3"></i> ${siDate || (a.date || "")}</span><span><i class="bi bi-images"></i> ${photos.length} \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4</span></div>`; const collageHtml = this.buildPhotoCollageHTML(photos, titleText); return `<div class="editorial-activity-card" data-latest-act-idx="${idx}">${ribbonHtml}<h3 class="editorial-card-title">${titleText}</h3>${collageHtml}<p class="editorial-card-description">${descText}</p><div class="editorial-card-meta"><span class="editorial-meta-badge division-pill"><i class="bi bi-geo-alt-fill"></i> ${a.gnNameSi || a.gnDivision || "-"}</span><span class="editorial-meta-badge date-pill"><i class="bi bi-calendar3"></i> ${a.date || ""}</span><span class="editorial-meta-badge sector-pill"><i class="bi bi-tag-fill"></i> ${a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"}</span></div></div>`; }).join(""); container.innerHTML = '<div style="background:rgba(15,23,44,0.7);border-radius:14px;padding:1.2rem;border:1px solid rgba(255,255,255,0.08);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><div><span style="font-size:0.8rem;color:#94A3B8;">නවතම සක්‍රීය මාසයේ ප්‍රගතිය</span><h3 style="font-size:1.35rem;font-weight:800;color:#FFFFFF;margin:0.2rem 0 0 0;"><span class="blue-text-gradient">' + monthLabel + '</span></h3></div><span class="glass-badge green" style="font-size:0.78rem;padding:0.35rem 0.8rem;"><i class="bi bi-check-circle-fill"></i> ස්වයංක්‍රීයව යාවත්කාලීන වේ</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.7rem;margin-bottom:1.1rem;" class="latest-month-mini-kpis"><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #38BDF8;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වැඩසටහන් ගණන</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + actCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #FBBF24;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">සක්‍රීය දින</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + daysCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #34D399;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වාර්තා කළ වසම්</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + gnCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #A78BFA;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">ඡායාරූප</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + photoCount + '</div></div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-pie-chart-fill text-info"></i> ක්ෂේත්‍ර අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + secHtml + '</div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-geo-alt-fill text-success"></i> වසම් අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + gnHtml + '</div></div><div><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-list-check text-gold"></i> ' + monthLabel + ' වැඩසටහන් ලැයිස්තුව (' + actCount + ')</div><div style="display:flex;flex-direction:column;gap:0.5rem;max-height:420px;overflow-y:auto;padding-right:0.25rem;">' + listHtml + '</div></div></div>'; }
+renderLatestMonthProgress() { const container = document.getElementById("latestMonthProgressContainer") || document.getElementById("overviewRecentList"); if (!container) return; const acts = this.data.activities || []; const mSet = new Set(); acts.forEach(a => { const d = (a.date || "").trim(); if (/^\d{4}-\d{2}/.test(d)) mSet.add(d.slice(0, 7)); }); const months = Array.from(mSet).sort(); const latestKey = months.length ? months[months.length - 1] : null; if (!latestKey) { container.innerHTML = '<div style="color:#94A3B8;text-align:center;padding:1.5rem;">නවතම මාසයේ දත්ත හමු නොවීය...</div>'; return; } const siM = {"01":"ජනවාරි","02":"පෙබරවාරි","03":"මාර්තු","04":"අප්‍රේල්","05":"මැයි","06":"ජූනි","07":"ජූලි","08":"අගෝස්තු","09":"සැප්තැම්බර්","10":"ඔක්තෝම්බර්","11":"නොවැම්බර්","12":"දෙසැම්බර්"}; const parts = latestKey.split("-"); const monthLabel = parts[0] + " " + (siM[parts[1]] || parts[1]); const dynamicTabLabel = monthLabel + " ප්‍රගතිය"; if (this.tabTitles) this.tabTitles["latest-month"] = dynamicTabLabel; const sideLatestEl = document.getElementById("sideLatestMonthLabel"); if (sideLatestEl) sideLatestEl.textContent = "2. " + dynamicTabLabel; if (this.currentTab === "latest-month") { const topTitleEl = document.getElementById("currentViewTitle"); if (topTitleEl) topTitleEl.textContent = dynamicTabLabel; } const mActs = acts.filter(a => (a.date || "").trim().startsWith(latestKey)); const gnCounts = {}; const secCounts = {}; let photoCount = 0; mActs.forEach(a => { const gn = a.gnNameSi || a.gnDivision || "වෙනත්"; gnCounts[gn] = (gnCounts[gn] || 0) + 1; const sec = a.sectorSi || a.sector || a.categorySi || a.category || "වෙනත්"; secCounts[sec] = (secCounts[sec] || 0) + 1; if (Array.isArray(a.images)) photoCount += a.images.length; else if (Array.isArray(a.photos)) photoCount += a.photos.length; }); const actCount = mActs.length; const daysCount = this.getUniqueActiveDays(mActs); const gnCount = Object.keys(gnCounts).length; const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]); const sortedGn = Object.entries(gnCounts).sort((a, b) => b[1] - a[1]); const sortedActs = mActs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); const secHtml = sortedSec.map(([s, c]) => '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + s + '</span><span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></div>').join(""); const activeGn = this.selectedLatestMonthDivision || "__ALL__"; const resetBtnHtml = '<button type="button" class="latest-gn-filter-btn" data-gn-filter="__ALL__" style="cursor:pointer;background:' + (activeGn === "__ALL__" ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.06)') + ';border:1px solid ' + (activeGn === "__ALL__" ? '#38BDF8' : 'rgba(255,255,255,0.12)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;color:#FFFFFF;font-weight:600;">සියලුම වසම් <span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + actCount + '</span></button>'; const gnHtml = resetBtnHtml + sortedGn.map(([g, c]) => { const isSel = activeGn === g; return '<button type="button" class="latest-gn-filter-btn" data-gn-filter="' + String(g).replace(/"/g, '&quot;') + '" style="cursor:pointer;background:' + (isSel ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.04)') + ';border:1px solid ' + (isSel ? '#10B981' : 'rgba(255,255,255,0.08)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + g + '</span><span class="glass-badge green" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></button>'; }).join(""); const filteredActs = (activeGn === "__ALL__") ? sortedActs : (activeGn ? sortedActs.filter(a => (a.gnNameSi || a.gnDivision || "වෙනත්") === activeGn) : []); const actLightboxMap = []; const listHtml = filteredActs.map((a, idx) => { const rawP = a.photoObjects || a.photos || a.images || a.photoUrls || []; const photos = rawP.map((p, i) => { const u = this.resolveDriveImageUrl(p); return u ? { id: (p && typeof p === "object" && p.id) ? p.id : `${a.id || idx}-p${i}`, thumbnail: u, full: u, url: u, caption: a.titleSi || a.title || "", date: a.date || "", gn: a.gnNameSi || a.gnDivision || "" } : null; }).filter(Boolean); actLightboxMap[idx] = photos; const titleText = this.buildBlogHeadline(a); const descText = this.cleanSinhalaText([a.fullDescription, a.description, a.details, a.rawDescription, a.narrative, a.summary, a.actionsSi, a.titleSi, a.title].map((v) => this.cleanSinhalaText(v || "")).filter(Boolean).sort((x, y) => y.length - x.length)[0] || ""); const secText = this.cleanSinhalaText(a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"); const siDate = this.formatSinhalaDate(a.date || ""); const ribbonHtml = `<div class="news-blog-ribbon" style="background:linear-gradient(90deg,#0f294a,#1e3a8a);color:#ffffff;padding:0.45rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;"><span><i class="bi bi-tag-fill"></i> ${secText}</span><span><i class="bi bi-calendar3"></i> ${siDate || (a.date || "")}</span><span><i class="bi bi-images"></i> ${photos.length} \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4</span></div>`; const collageHtml = this.buildPhotoCollageHTML(photos, titleText); return `<div class="editorial-activity-card" data-latest-act-idx="${idx}">${ribbonHtml}<h3 class="editorial-card-title">${titleText}</h3>${collageHtml}<p class="editorial-card-description">${descText}</p><div class="editorial-card-meta"><span class="editorial-meta-badge division-pill"><i class="bi bi-geo-alt-fill"></i> ${a.gnNameSi || a.gnDivision || "-"}</span><span class="editorial-meta-badge date-pill"><i class="bi bi-calendar3"></i> ${a.date || ""}</span><span class="editorial-meta-badge sector-pill"><i class="bi bi-tag-fill"></i> ${a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"}</span></div></div>`; }).join(""); container.innerHTML = '<div style="background:rgba(15,23,44,0.7);border-radius:14px;padding:1.2rem;border:1px solid rgba(255,255,255,0.08);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><div><span style="font-size:0.8rem;color:#94A3B8;">නවතම සක්‍රීය මාසයේ ප්‍රගතිය</span><h3 style="font-size:1.35rem;font-weight:800;color:#FFFFFF;margin:0.2rem 0 0 0;"><span class="blue-text-gradient">' + monthLabel + '</span></h3></div><span class="glass-badge green" style="font-size:0.78rem;padding:0.35rem 0.8rem;"><i class="bi bi-check-circle-fill"></i> ස්වයංක්‍රීයව යාවත්කාලීන වේ</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.7rem;margin-bottom:1.1rem;" class="latest-month-mini-kpis"><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #38BDF8;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වැඩසටහන් ගණන</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + actCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #FBBF24;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">සක්‍රීය දින</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + daysCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #34D399;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වාර්තා කළ වසම්</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + gnCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #A78BFA;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">ඡායාරූප</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + photoCount + '</div></div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-pie-chart-fill text-info"></i> ක්ෂේත්‍ර අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + secHtml + '</div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-geo-alt-fill text-success"></i> වසම් අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + gnHtml + '</div></div><div><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-list-check text-gold"></i> ' + monthLabel + ' වැඩසටහන් ලැයිස්තුව (' + actCount + ')</div><div style="display:flex;flex-direction:column;gap:0.5rem;max-height:420px;overflow-y:auto;padding-right:0.25rem;">' + (activeGn ? listHtml : '<div style="padding:1rem;text-align:center;color:#94A3B8;font-size:0.85rem;background:rgba(255,255,255,0.03);border-radius:10px;">\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1\u0DCA \u0DC0\u0DD2\u0DC3\u0DCA\u0DAD\u0DBB \u0DC4\u0DCF \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4 \u0DB6\u0DD0\u0DBD\u0DD3\u0DB8\u0DA7 \'\u0DC3\u0DD2\u0DBA\u0DBD\u0DD4\u0DB8 \u0DC0\u0DC3\u0DB8\u0DCA\' \u0DC4\u0DDD \u0D85\u0DAF\u0DCF\u0DC5 \u0D9C\u0DCA\u200D\u0DBB\u0DCF\u0DB8 \u0DB1\u0DD2\u0DBD\u0DB0\u0DCF\u0DBB\u0DD3 \u0DC0\u0DC3\u0DB8\u0D9A\u0DCA \u0DB8\u0DAD \u0DA7\u0DA0\u0DCA/\u0D9A\u0DCA\u0DBD\u0DD2\u0D9A\u0DCA \u0D9A\u0DBB\u0DB1\u0DCA\u0DB1.</div>') + '</div></div></div>'; container.querySelectorAll(".latest-gn-filter-btn").forEach(btn => { btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const gn = btn.getAttribute("data-gn-filter"); this.selectedLatestMonthDivision = (this.selectedLatestMonthDivision === gn) ? "__ALL__" : gn; this.renderLatestMonthProgress(); }); }); }
   
 
     // --- All 63 GN Divisions & Dedicated Division Activity View Engine ---
@@ -1765,7 +1782,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     if (allDivView) allDivView.style.display = "block";
 
     // Scroll to top of divisions tab
-    if (typeof window !== "undefined" && typeof window.scrollTo === "function") { window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") { window.scrollTo({ top: 0, behavior: "auto" }); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; document.querySelectorAll(".main-content, main, .content-wrapper").forEach(el => { el.scrollTop = 0; }); }
   }
 
   filter63GNDivisions(query) {
@@ -1911,7 +1928,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
   }
 
   // --- Activity Card Builder with Direct Photo Gallery on the Page ---
-  resolveDriveImageUrl(p) { if (!p) return ""; let raw = ""; let fid = ""; if (typeof p === "string") { raw = p.trim(); } else if (typeof p === "object") { raw = String(p.thumbnailUrl || p.fullUrl || p.url || p.thumbnail || p.full || p.driveUrl || p.src || p.webContentLink || p.link || "").trim(); if (p.driveFileId && typeof p.driveFileId === "string" && !/^ACT-/i.test(p.driveFileId.trim())) { fid = p.driveFileId.trim(); } } if (!fid && raw) { const m = raw.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || raw.match(/[?&]id=([a-zA-Z0-9_-]{20,})/); if (m && m[1]) fid = m[1]; else if (/^[a-zA-Z0-9_-]{25,}$/.test(raw) && !/^ACT-/i.test(raw) && !raw.includes("/") && !raw.includes(".")) fid = raw; } if (!fid && typeof p === "object" && p.id && typeof p.id === "string" && /^[a-zA-Z0-9_-]{25,}$/.test(p.id.trim()) && !/^ACT-/i.test(p.id.trim())) { fid = p.id.trim(); } if (fid) return `https://lh3.googleusercontent.com/d/${fid}=w1200-h800`; return raw; }
+  resolveDriveImageUrl(p) { if (!p) return ""; let raw = ""; let fid = ""; if (typeof p === "string") { raw = p.trim(); } else if (typeof p === "object") { raw = String(p.thumbnailUrl || p.fullUrl || p.url || p.thumbnail || p.full || p.driveUrl || p.src || p.webContentLink || p.link || "").trim(); if (p.driveFileId && typeof p.driveFileId === "string" && !/^ACT-/i.test(p.driveFileId.trim())) { fid = p.driveFileId.trim(); } } if (!fid && raw) { const m = raw.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || raw.match(/[?&]id=([a-zA-Z0-9_-]{20,})/); if (m && m[1]) fid = m[1]; else if (/^[a-zA-Z0-9_-]{25,}$/.test(raw) && !/^ACT-/i.test(raw) && !raw.includes("/") && !raw.includes(".")) fid = raw; } if (!fid && typeof p === "object" && p.id && typeof p.id === "string" && /^[a-zA-Z0-9_-]{25,}$/.test(p.id.trim()) && !/^ACT-/i.test(p.id.trim())) { fid = p.id.trim(); } if (fid) return `https://lh3.googleusercontent.com/d/${fid}=w800-h600`; return raw; }
    buildPhotoCollageHTML(photosOrAct, title = "") { const rawPhotos = Array.isArray(photosOrAct) ? photosOrAct : (photosOrAct && typeof photosOrAct === "object" ? (photosOrAct.photoObjects || photosOrAct.photos || photosOrAct.images || photosOrAct.photoUrls || []) : []); const photos = rawPhotos.map(p => this.resolveDriveImageUrl(p)).filter(Boolean);
     if (!Array.isArray(photos) || photos.length === 0) return "";
     const total = photos.length;
@@ -2034,6 +2051,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       { id: "152", name: "152 කලාපය", label: "152 කලාපය (වසම් 6)", badge: "6", test: g => g.nameSi.includes("152") },
       { id: "155", name: "155 කලාපය", label: "155 කලාපය (වසම් 8)", badge: "8", test: g => g.nameSi.includes("155") },
     ];
+    this.gnZones.forEach(z => { if (z.test) { const c = (this.data.gnDivisions || []).filter(z.test).length; z.badge = String(c); z.label = `${z.name} (වසම් ${c})`; } });
 
     // 3. Render Zone Filter Ribbon
     this.renderGnZoneBar();
@@ -3166,75 +3184,113 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     // REPORT TYPE 5: ඡායාරූප සහිත වැඩසටහන් වාර්තාව
     // -------------------------------------------------------------
     else if (reportType === "5") {
-      reportTitle = "ඡායාරූප සහිත ක්ෂේත්‍ර ප්‍රජා සංවර්ධන වැඩසටහන් වාර්තාව";
-      reportSubtitle = `බිම් මට්ටමේ සංවර්ධන සාක්ෂි හා ප්‍රගති ඡායාරූප එකතුව (${periodText})`;
+  reportTitle = "ඡායාරූප සහිත ක්ෂේත්‍ර ප්‍රජා සංවර්ධන වැඩසටහන් වාර්තාව";
+  reportSubtitle = `වැඩසටහන් අනුව වර්ගීකරණය කළ සම්පූර්ණ විස්තර, වසම් සාරාංශය හා ඡායාරූප එකතුව (${periodText})`;
 
-      const galleryItems = [];
-      const seenGal = new Set();
-      reportActs.forEach(a => {
-        (a.photos || []).forEach(p => {
-          const u = this.resolveDriveImageUrl(p);
-          const pk = (typeof p === "object" && (p.driveFileId || p.url)) || u;
-          if (u && !seenGal.has(pk)) {
-            seenGal.add(pk);
-            galleryItems.push({
-              url: u,
-              driveFileId: p?.driveFileId,
-              titleSi: a.titleSi || a.title,
-              gnDivision: a.gnNameSi || a.gnDivision,
-              date: a.date,
-              locationSi: a.locationSi || a.gnNameSi,
-              captionSi: p?.captionSi || a.description || a.titleSi,
-              progress: a.progress ?? 100
-            });
-          }
-        });
-      });
-      let photoCardsHtml = "";
+  const sortedActs = [...reportActs].sort((a, b) =>
+    String(a.gnNameSi || "").localeCompare(String(b.gnNameSi || ""), "si") ||
+    String(b.date || "").localeCompare(String(a.date || ""))
+  );
 
-      excelRows = [
-        ["අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - ඡායාරූප සහිත ප්‍රජා සංවර්ධන වාර්තාව"],
-        ["දිනය:", currentDate, "කාලසීමාව:", periodText],
-        [],
-        ["අංකය", "වැඩසටහනේ නම", "ග්‍රාම නිලධාරී වසම", "දිනය", "ස්ථානය", "විස්තරය", "ප්‍රගතිය (%)", "ඡායාරූප URL"]
-      ];
-      csvData = "අංකය,වැඩසටහනේ නම,ග්‍රාම නිලධාරී වසම,දිනය,ස්ථානය,විස්තරය,ප්‍රගතිය (%),ඡායාරූප URL\n";
+  const gnSummaryMap = {};
+  sortedActs.forEach(a => {
+    const gn = a.gnNameSi || a.gnDivision || "වෙනත්";
+    if (!gnSummaryMap[gn]) gnSummaryMap[gn] = { gn, acts: 0, photos: 0 };
+    gnSummaryMap[gn].acts++;
+    gnSummaryMap[gn].photos += Array.isArray(a.photos) ? a.photos.length : (a.photoCount || 0);
+  });
+  const gnSummaryList = Object.values(gnSummaryMap).sort((a, b) => b.acts - a.acts || a.gn.localeCompare(b.gn, "si"));
+  const totalRepPhotos = gnSummaryList.reduce((s, x) => s + x.photos, 0);
 
-      galleryItems.forEach((p, idx) => {
-        photoCardsHtml += `
-          <div class="report-photo-card">
-            <img src="${this.resolveDriveImageUrl(p)}" referrerpolicy="no-referrer" alt="${p.titleSi}" class="report-photo-img" />
-            <div class="report-photo-caption">
-              <div style="font-size: 0.74rem; color: #1D4ED8; font-weight: 700; margin-bottom: 2px;">
-                ${p.gnDivision} • ${p.date} • ප්‍රගතිය: ${p.progress || 100}%
-              </div>
-              <div style="font-size: 0.9rem; font-weight: 800; color: #0F172A; margin-bottom: 4px;">
-                ${idx + 1}. ${p.titleSi}
-              </div>
-              <div style="font-size: 0.78rem; color: #475569; line-height: 1.5;">
-                <strong>විස්තරය:</strong> ${p.captionSi}
-              </div>
-            </div>
-          </div>
-        `;
+  const gnSummaryRowsHtml = gnSummaryList.map((g, i) => `
+    <tr>
+      <td style="text-align:center;">${i + 1}</td>
+      <td style="font-weight:700;">${g.gn}</td>
+      <td style="text-align:center;font-weight:700;color:#1D4ED8;">${g.acts}</td>
+      <td style="text-align:center;">${g.photos}</td>
+    </tr>
+  `).join("");
 
-        excelRows.push([idx + 1, p.titleSi, p.gnDivision, p.date, p.locationSi || p.gnDivision, p.captionSi, `${p.progress || 100}%`, p.url]);
-        csvData += `${idx + 1},"${p.titleSi}","${p.gnDivision}","${p.date}","${p.locationSi || p.gnDivision}","${(p.captionSi || '').replace(/"/g, '""')}",${p.progress || 100}%,"${p.url}"\n`;
-      });
+  excelRows = [
+    ["අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - ඡායාරූප සහිත ප්‍රජා සංවර්ධන වාර්තාව"],
+    ["දිනය:", currentDate, "කාලසීමාව:", periodText],
+    [],
+    ["අංකය", "ග්‍රාම නිලධාරී වසම", "දිනය", "ක්ෂේත්‍රය", "වැඩසටහනේ නම", "විස්තරය", "ඡායාරූප ගණන", "ඡායාරූප URL"]
+  ];
+  csvData = "අංකය,ග්‍රාම නිලධාරී වසම,දිනය,ක්ෂේත්‍රය,වැඩසටහනේ නම,විස්තරය,ඡායාරූප ගණන,ඡායාරූප URL\n";
 
-      bodyHtml = `
-        <div style="margin-bottom: 1.2rem; background: #F8FAFC; border: 1px solid #CBD5E1; padding: 1rem; border-radius: 8px;">
-          <h4 style="font-size: 0.95rem; font-weight: 800; color: #0F172A; margin-bottom: 0.3rem;">ක්ෂේත්‍ර ඡායාරූප සත්‍යාපනය</h4>
-          <p style="font-size: 0.86rem; color: #475569; line-height: 1.6; margin: 0;">
-            මෙම වාර්තාවෙහි අන්තර්ගත සියලුම ඡායාරූප අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ අදාළ ග්‍රාම නිලධාරී වසම්වල ස්ථාපිත ප්‍රජා සංවර්ධන සභා මගින් සෘජුවම බිම් මට්ටමින් ක්‍රියාත්මක කරන ලද සංවර්ධන කාර්යයන්හි සත්‍යාපිත ඡායාරූප වේ.
-          </p>
+  let groupedBlocksHtml = "";
+  sortedActs.forEach((a, idx) => {
+    const rawPhotos = Array.isArray(a.photos) ? a.photos : [];
+    const uniqueUrls = [];
+    const seenU = new Set();
+    rawPhotos.forEach(p => {
+      const u = this.resolveDriveImageUrl(p);
+      if (u && !seenU.has(u)) { seenU.add(u); uniqueUrls.push(u); }
+    });
+
+    const imgsHtml = uniqueUrls.length > 0
+      ? `<div class="report-act-photo-strip" style="display:grid;grid-template-columns:repeat(${Math.min(3, uniqueUrls.length)}, 1fr);gap:8px;margin-top:8px;">${uniqueUrls.map((u, pi) => {
+          const mId = u.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || u.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
+          const fb = mId ? `https://drive.google.com/thumbnail?id=${mId[1]}&sz=w1000` : "";
+          const onErr = fb ? ` onerror="if(!this.dataset.fb){this.dataset.fb='1';setTimeout(()=>{this.src='${fb}';},400+Math.floor(Math.random()*1200));}else if(this.dataset.fb==='1'){this.dataset.fb='2';if(this.parentElement)this.parentElement.style.display='none';}"` : "";
+          return `<div style="border:1px solid #CBD5E1;border-radius:6px;overflow:hidden;background:#F8FAFC;aspect-ratio:4/3;"><img src="${u}" referrerpolicy="no-referrer"${onErr} loading="lazy" alt="${a.titleSi || ""} - ${pi + 1}" style="width:100%;height:100%;object-fit:cover;display:block;" /></div>`;
+        }).join("")}</div>`
+      : `<div style="font-size:0.78rem;color:#64748B;margin-top:6px;font-style:italic;">මෙම වැඩසටහන සඳහා ඡායාරූප අමුණා නොමැත.</div>`;
+
+    groupedBlocksHtml += `
+      <div class="report-program-block" style="border:1px solid #CBD5E1;border-radius:8px;padding:12px 14px;margin-bottom:14px;background:#FFFFFF;break-inside:avoid;page-break-inside:avoid;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:6px;border-bottom:1px solid #E2E8F0;padding-bottom:6px;margin-bottom:6px;">
+          <div style="font-size:0.95rem;font-weight:800;color:#0F172A;">${idx + 1}. ${a.titleSi || a.title || "ප්‍රජා සංවර්ධන වැඩසටහන"}</div>
+          <span style="font-size:0.74rem;font-weight:700;background:#EFF6FF;color:#1D4ED8;padding:2px 8px;border-radius:999px;border:1px solid #BFDBFE;">ඡායාරූප ${uniqueUrls.length}</span>
         </div>
-
-        <div class="report-photo-grid">
-          ${photoCardsHtml}
+        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.82rem;color:#0F172A !important;font-weight:700;margin-bottom:8px;background:#F1F5F9;padding:5px 9px;border-radius:6px;border-left:3px solid #1E3A8A;">
+          <span><strong>වසම:</strong> ${a.gnNameSi || a.gnDivision || "-"}</span>
+          <span>•</span>
+          <span><strong>දිනය:</strong> ${a.date || "-"}</span>
+          <span>•</span>
+          <span><strong>ක්ෂේත්‍රය:</strong> ${a.categoryNameSi || a.categoryName || "-"}</span>
         </div>
-      `;
-    }
+        <div style="font-size:0.84rem;color:#1E293B;line-height:1.6;">
+          ${a.description || a.titleSi || ""}
+        </div>
+        ${imgsHtml}
+      </div>
+    `;
+
+    const joinedUrls = uniqueUrls.join(" | ");
+    excelRows.push([idx + 1, a.gnNameSi || "", a.date || "", a.categoryNameSi || "", a.titleSi || "", a.description || "", uniqueUrls.length, joinedUrls]);
+    csvData += `${idx + 1},"${(a.gnNameSi || "").replace(/"/g, '""')}","${a.date || ""}","${(a.categoryNameSi || "").replace(/"/g, '""')}","${(a.titleSi || "").replace(/"/g, '""')}","${(a.description || "").replace(/"/g, '""')}",${uniqueUrls.length},"${joinedUrls}"\n`;
+  });
+
+  bodyHtml = `
+    <div style="margin-bottom:14px;background:#F8FAFC;border:1px solid #CBD5E1;padding:12px 14px;border-radius:8px;">
+      <h4 style="font-size:0.95rem;font-weight:800;color:#0F172A;margin:0 0 6px 0;">1. ග්‍රාම නිලධාරී වසම් අනුව සමස්ත වැඩසටහන් සාරාංශය (මුළු වැඩසටහන්: ${sortedActs.length} | වසම්: ${gnSummaryList.length} | ඡායාරූප: ${totalRepPhotos})</h4>
+      <table class="report-table" style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+        <thead>
+          <tr style="background:#EFF6FF;">
+            <th style="width:45px;text-align:center;">අංකය</th>
+            <th>ග්‍රාම නිලධාරී වසම</th>
+            <th style="width:110px;text-align:center;">වැඩසටහන් ගණන</th>
+            <th style="width:100px;text-align:center;">ඡායාරූප ගණන</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${gnSummaryRowsHtml}
+          <tr style="background:#F1F5F9;font-weight:800;">
+            <td colspan="2" style="text-align:right;">සමස්ත එකතුව</td>
+            <td style="text-align:center;color:#1D4ED8;">${sortedActs.length}</td>
+            <td style="text-align:center;">${totalRepPhotos}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <h4 style="font-size:0.98rem;font-weight:800;color:#0F172A;margin:14px 0 10px 0;border-bottom:2px solid #1D4ED8;padding-bottom:4px;">2. වැඩසටහන් අනුව සම්පූර්ණ විස්තර හා ඡායාරූප එකතුව (${sortedActs.length})</h4>
+    <div class="report-grouped-programs">
+      ${groupedBlocksHtml}
+    </div>
+  `;
+}
 
     // -------------------------------------------------------------
     // REPORT TYPE 6: වැඩසටහන් වර්ග අනුව වාර්තාව
@@ -3409,16 +3465,19 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         </div>
       </div>
 
+      <style>#printableReportDocument { background: #FFFFFF !important; color: #0F172A !important; } #printableReportDocument *:not(.glass-badge) { color: #0F172A !important; } #printableReportDocument h1, #printableReportDocument h2, #printableReportDocument h3, #printableReportDocument h4 { color: #1E3A8A !important; } #printableReportDocument thead th, #printableReportDocument table thead th { background-color: #1E3A8A !important; color: #FFFFFF !important; border-color: #1E3A8A !important; font-weight: 700 !important; } #printableReportDocument tbody td { background-color: #FFFFFF !important; color: #0F172A !important; border-color: #94A3B8 !important; font-weight: 600; } #printableReportDocument table { background: #FFFFFF !important; }</style>
       <!-- Core Report Body -->
       <div class="report-doc-body">
         ${bodyHtml}
       </div>
 
+      ${this.buildReportProgressChartsSVG(reportActs, reportMonthly)}
+
       <!-- Official Signatures -->
       <div class="report-signatures">
         <div>
           <div>..................................................................</div>
-          <div style="font-weight: 700; margin-top: 4px; color: #0F172A;">සංවර්ධන අංශ ප්‍රධානී</div>
+          <div style="font-weight: 700; margin-top: 4px; color: #0F172A;">නියෝජ්‍ය අධ්‍යක්ෂ (ක්‍රම සම්පාදන)</div>
           <div style="font-size: 0.8rem; color: #64748B;">ප්‍රජා සංවර්ධන සභා සම්බන්ධීකරණ අංශය</div>
           <div style="font-size: 0.8rem; color: #64748B;">අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</div>
         </div>
@@ -3436,7 +3495,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
           <strong>නිල සටහන:</strong> මෙම වාර්තාව අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලයේ ප්‍රජා සංවර්ධන සභා තොරතුරු පද්ධතිය මගින් සත්‍යාපනය කර නිකුත් කරන ලදී.
         </div>
         <div style="text-align: right; font-weight: 700;">
-          පිටුව: 01 / 01 • රහස්‍යතා ප්‍රමිතිය: සත්‍යාපිත නිල ලේඛනයකි
+          පිටුව: 01 / ${String(Math.max(1, Math.ceil((reportActs || []).length / 30))).padStart(2, "0")} • රහස්‍යතා ප්‍රමිතිය: සත්‍යාපිත නිල ලේඛනයකි
         </div>
       </div>
     `;
@@ -3468,62 +3527,204 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     };
   }
 
-  // --- DOWNLOAD FORMAT 1: PDF Download Engine ---
-  downloadReportPDF() {
-    let reportDoc = document.getElementById("printableReportDocument");
-    if (!reportDoc || !reportDoc.innerHTML.trim()) {
-      if (typeof this.generateReport === "function") this.generateReport();
-      reportDoc = document.getElementById("printableReportDocument");
-    }
-    if (!reportDoc || !reportDoc.innerHTML.trim()) return;
+  // --- PRINT-SAFE INLINE SVG PROGRESS CHARTS FOR FINAL PAGE OF REPORT ---
+buildReportProgressChartsSVG(reportActs = [], reportMonthly = []) {
+  const acts = Array.isArray(reportActs) ? reportActs : [];
+  if (!acts.length) return "";
 
-    const reportTitle = this.currentReportState?.reportTitle || "Akmeemana_Praja_Report";
-    const filename = reportTitle.replace(/[\\/\?%*:|"<>]/g, "_").replace(/\s+/g, "_") + "_" + new Date().toISOString().slice(0, 10) + ".pdf";
+  const mMap = {};
+  const siM = { "01": "ජන", "02": "පෙබ", "03": "මාර්", "04": "අප්‍රේ", "05": "මැයි", "06": "ජූනි", "07": "ජූලි", "08": "අගෝ", "09": "සැප්", "10": "ඔක්", "11": "නොවැ", "12": "දෙසැ" };
+  acts.forEach(a => {
+    const mk = String(a.date || "").slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(mk)) mMap[mk] = (mMap[mk] || 0) + 1;
+  });
+  const mEntries = Object.keys(mMap).sort().map(k => ({ key: k, label: `${k.slice(2,4)}/${siM[k.slice(5,7)] || k.slice(5,7)}`, count: mMap[k] }));
+  const maxM = Math.max(1, ...mEntries.map(x => x.count));
+  const barW = Math.max(22, Math.floor(620 / Math.max(1, mEntries.length)) - 10);
+  const mBarsSvg = mEntries.map((m, i) => {
+    const h = Math.round((m.count / maxM) * 120);
+    const x = 42 + i * (barW + 10);
+    const y = 140 - h;
+    return `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="#2563EB"/><text x="${x + barW/2}" y="${y - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="#0F172A">${m.count}</text><text x="${x + barW/2}" y="156" text-anchor="middle" font-size="9" fill="#334155">${m.label}</text>`;
+  }).join("");
+  const mSvgWidth = Math.max(680, 60 + mEntries.length * (barW + 10));
 
-    if (!window.html2pdf) {
+  const sMap = {};
+  acts.forEach(a => {
+    const s = a.categoryNameSi || a.categoryName || "වෙනත්";
+    sMap[s] = (sMap[s] || 0) + 1;
+  });
+  const sEntries = Object.entries(sMap).sort((a, b) => b[1] - a[1]);
+  const maxS = Math.max(1, ...sEntries.map(x => x[1]));
+  const sColors = ["#2563EB", "#059669", "#D97706", "#DC2626", "#7C3AED", "#0891B2", "#EA580C", "#4F46E5", "#14B8A6", "#DB2777"];
+  const sRowsSvg = sEntries.map(([name, cnt], i) => {
+    const w = Math.max(8, Math.round((cnt / maxS) * 340));
+    const y = 12 + i * 24;
+    const pct = ((cnt / acts.length) * 100).toFixed(1);
+    return `<text x="190" y="${y + 13}" text-anchor="end" font-size="10.5" font-weight="600" fill="#0F172A">${name.slice(0, 24)}</text><rect x="200" y="${y + 2}" width="${w}" height="15" rx="3" fill="${sColors[i % sColors.length]}"/><text x="${206 + w}" y="${y + 13}" font-size="10" font-weight="700" fill="#0F172A">${cnt} (${pct}%)</text>`;
+  }).join("");
+  const sSvgHeight = Math.max(60, 20 + sEntries.length * 24);
+
+  const gMap = {};
+  acts.forEach(a => {
+    const g = a.gnNameSi || a.gnDivision || "වෙනත්";
+    gMap[g] = (gMap[g] || 0) + 1;
+  });
+  const gEntries = Object.entries(gMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const maxG = Math.max(1, ...gEntries.map(x => x[1]));
+  const gRowsSvg = gEntries.map(([name, cnt], i) => {
+    const w = Math.max(8, Math.round((cnt / maxG) * 340));
+    const y = 12 + i * 24;
+    return `<text x="190" y="${y + 13}" text-anchor="end" font-size="10.5" font-weight="600" fill="#0F172A">${name.slice(0, 24)}</text><rect x="200" y="${y + 2}" width="${w}" height="15" rx="3" fill="#0D9488"/><text x="${206 + w}" y="${y + 13}" font-size="10" font-weight="700" fill="#0F172A">${cnt}</text>`;
+  }).join("");
+  const gSvgHeight = Math.max(60, 20 + gEntries.length * 24);
+
+  const activeGns = Object.keys(gMap).length;
+  const activeDays = new Set(acts.map(a => a.date).filter(Boolean)).size;
+  const totalPhotos = acts.reduce((s, a) => s + (Array.isArray(a.photos) ? a.photos.length : (a.photoCount || 0)), 0);
+
+  return `
+    <div class="report-final-charts-page" style="page-break-before:always;break-before:page;padding-top:8px;">
+      <h3 style="font-size:1.08rem;font-weight:800;color:#0F172A;border-bottom:2px solid #1D4ED8;padding-bottom:6px;margin:0 0 12px 0;">
+        සමස්ත ප්‍රගති සාරාංශය හා ප්‍රස්ථාර විශ්ලේෂණය (Progress Summary & Charts)
+      </h3>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;">
+        <div style="border:1px solid #BFDBFE;background:#EFF6FF;border-radius:8px;padding:10px;text-align:center;">
+          <div style="font-size:0.75rem;color:#334155;font-weight:600;">සමස්ත වැඩසටහන්</div>
+          <div style="font-size:1.35rem;font-weight:800;color:#1D4ED8;">${acts.length}</div>
+        </div>
+        <div style="border:1px solid #A7F3D0;background:#ECFDF5;border-radius:8px;padding:10px;text-align:center;">
+          <div style="font-size:0.75rem;color:#334155;font-weight:600;">වාර්තා කළ වසම්</div>
+          <div style="font-size:1.35rem;font-weight:800;color:#047857;">${activeGns}</div>
+        </div>
+        <div style="border:1px solid #FDE68A;background:#FFFBEB;border-radius:8px;padding:10px;text-align:center;">
+          <div style="font-size:0.75rem;color:#334155;font-weight:600;">ක්‍රියාකාරී දින</div>
+          <div style="font-size:1.35rem;font-weight:800;color:#B45309;">${activeDays}</div>
+        </div>
+        <div style="border:1px solid #DDD6FE;background:#F5F3FF;border-radius:8px;padding:10px;text-align:center;">
+          <div style="font-size:0.75rem;color:#334155;font-weight:600;">සත්‍යාපිත ඡායාරූප</div>
+          <div style="font-size:1.35rem;font-weight:800;color:#6D28D9;">${totalPhotos}</div>
+        </div>
+      </div>
+
+      <div style="border:1px solid #CBD5E1;border-radius:8px;padding:10px 12px;margin-bottom:12px;background:#FFFFFF;break-inside:avoid;">
+        <div style="font-size:0.86rem;font-weight:800;color:#0F172A;margin-bottom:6px;">1. මාසික වැඩසටහන් ප්‍රගතිය (Monthly Progress)</div>
+        <svg viewBox="0 0 ${mSvgWidth} 170" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+          <line x1="36" y1="140" x2="${mSvgWidth - 10}" y2="140" stroke="#94A3B8" stroke-width="1"/>
+          ${mBarsSvg}
+        </svg>
+      </div>
+
+      <div style="border:1px solid #CBD5E1;border-radius:8px;padding:10px 12px;margin-bottom:12px;background:#FFFFFF;break-inside:avoid;">
+        <div style="font-size:0.86rem;font-weight:800;color:#0F172A;margin-bottom:6px;">2. ක්ෂේත්‍ර අනුව වැඩසටහන් ව්‍යාප්තිය (Sector Breakdown)</div>
+        <svg viewBox="0 0 650 ${sSvgHeight}" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+          ${sRowsSvg}
+        </svg>
+      </div>
+
+      <div style="border:1px solid #CBD5E1;border-radius:8px;padding:10px 12px;margin-bottom:12px;background:#FFFFFF;break-inside:avoid;">
+        <div style="font-size:0.86rem;font-weight:800;color:#0F172A;margin-bottom:6px;">3. වැඩිම වැඩසටහන් ක්‍රියාත්මක කළ ග්‍රාම නිලධාරී වසම් (Top GN Divisions)</div>
+        <svg viewBox="0 0 650 ${gSvgHeight}" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+          ${gRowsSvg}
+        </svg>
+      </div>
+    </div>
+  `;
+}
+
+// --- DOWNLOAD FORMAT 1: Clean Zero-Blank-Page A4 PDF / Print Engine ---
+downloadReportPDF() {
+  let reportDoc = document.getElementById("printableReportDocument");
+  if (!reportDoc || !reportDoc.innerHTML.trim()) {
+    if (typeof this.generateReport === "function") this.generateReport();
+    reportDoc = document.getElementById("printableReportDocument");
+  }
+  if (!reportDoc || !reportDoc.innerHTML.trim()) return;
+
+  const reportTitle = this.currentReportState?.reportTitle || "Akmeemana_Praja_Report";
+  this.showToast("පිරිසිදු A4 PDF වාර්තාව සකසමින් පවතී...");
+
+  const oldFrame = document.getElementById("pssCleanPrintFrame");
+  if (oldFrame) oldFrame.remove();
+
+  const iframe = document.createElement("iframe");
+  iframe.id = "pssCleanPrintFrame";
+  iframe.style.cssText = "position:fixed;left:-9999px;top:0;width:794px;height:1px;opacity:0;pointer-events:none;border:0;";
+  document.body.appendChild(iframe);
+
+  const docHtml = `<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <title>${reportTitle}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: A4 portrait; margin: 10mm 10mm 12mm 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    html, body { margin: 0; padding: 0; background: #FFFFFF !important; color: #0F172A !important; font-family: 'Iskoola Pota', 'Noto Sans Sinhala', sans-serif; font-size: 11.5px; line-height: 1.5; }
+    .report-doc-header { border-bottom: 2px solid #1D4ED8; padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .report-doc-title { font-size: 16px; font-weight: 800; color: #0F172A; margin: 0 0 3px 0; }
+    .report-doc-subtitle { font-size: 11.5px; color: #334155; margin: 0; }
+    .report-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; }
+    .report-meta-item-label { font-size: 10px; color: #64748B; font-weight: 600; }
+    .report-meta-item-val { font-size: 11.5px; color: #0F172A; font-weight: 700; }
+    table, .report-table { width: 100%; border-collapse: collapse; margin: 8px 0 12px 0; font-size: 10.5px; }
+    th, td { border: 1px solid #CBD5E1; padding: 5px 7px; text-align: left; color: #0F172A; }
+    thead th, th { background: #1E3A8A !important; color: #FFFFFF !important; font-weight: 700; border-color: #1E3A8A !important; } tbody td { background: #FFFFFF !important; color: #0F172A !important; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; page-break-inside: avoid; }
+    .report-program-block { break-inside: avoid; page-break-inside: avoid; }
+    .report-final-charts-page { page-break-before: always; break-before: page; }
+    .report-signatures { display: flex; justify-content: space-between; margin-top: 22px; padding-top: 12px; border-top: 1px dashed #94A3B8; break-inside: avoid; page-break-inside: avoid; }
+    .report-footer-info { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 8px; border-top: 1px solid #E2E8F0; font-size: 9.5px; color: #475569; break-inside: avoid; }
+    img { max-width: 100%; }
+  </style>
+</head>
+<body>
+  ${reportDoc.innerHTML}
+</body>
+</html>`;
+
+  const fDoc = iframe.contentWindow.document;
+  fDoc.open();
+  fDoc.write(docHtml);
+  fDoc.close();
+
+  const triggerPrint = () => {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch (e) {
       window.print();
-      return;
     }
+  };
 
-    const wrapper = document.createElement("div");
-    wrapper.style.cssText = "position: absolute; left: 0; top: 0; width: 760px; background: #ffffff; color: #0f172a; padding: 14px; z-index: -9999; pointer-events: none;";
-    const styleEl = document.createElement("style");
-    styleEl.textContent = "* { color: #0f172a !important; background-color: transparent !important; box-shadow: none !important; } table { width: 100%; border-collapse: collapse; background: #ffffff !important; } th, td { border: 1px solid #cbd5e1 !important; padding: 6px 8px !important; color: #0f172a !important; } th { background-color: #f1f5f9 !important; }";
-    const clone = reportDoc.cloneNode(true);
-    clone.removeAttribute("id");
-    clone.style.display = "block";
-    clone.style.visibility = "visible";
-    clone.style.opacity = "1";
-    clone.style.background = "#ffffff";
-    clone.style.color = "#0f172a";
-    wrapper.appendChild(styleEl);
-    wrapper.appendChild(clone);
-    document.body.appendChild(wrapper);
-
-    const cloneHeight = Math.max(wrapper.scrollHeight || 0, clone.scrollHeight || 0, wrapper.offsetHeight || 0);
-    if (cloneHeight > 11000) {
-      wrapper.remove();
-      window.print();
-      return;
-    }
-
-    this.showToast("PDF (A4 Layout)...");
-    window.html2pdf().set({
-      margin: [8, 8, 10, 8],
-      filename,
-      image: { type: "jpeg", quality: 0.95 },
-      html2canvas: { scale: 1.5, useCORS: true, allowTaint: true, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0, windowWidth: 794, logging: false },
-      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      pagebreak: { mode: ["css", "legacy"] }
-    }).from(wrapper).save().then(() => {
-      wrapper.remove();
-      this.showToast("PDF downloaded.");
-    }).catch(err => {
-      wrapper.remove();
-      console.warn("html2pdf processing failed, falling back to clean print", err);
-      window.print();
+  const imgs = Array.from(fDoc.querySelectorAll("img"));
+  imgs.forEach(im => { im.loading = "eager"; });
+  if (imgs.length === 0) {
+    setTimeout(triggerPrint, 350);
+  } else {
+    const loadBatch = async () => {
+      const batchSize = 18;
+      for (let i = 0; i < imgs.length; i += batchSize) {
+        const chunk = imgs.slice(i, i + batchSize);
+        await Promise.race([
+          Promise.all(chunk.map(im => new Promise(res => {
+            if (im.complete && im.naturalWidth > 0) return res();
+            const done = () => res();
+            im.addEventListener("load", done, { once: true });
+            im.addEventListener("error", done, { once: true });
+            if (!im.complete) { const s = im.getAttribute("src"); if (s) im.src = s; }
+          }))),
+          new Promise(res => setTimeout(res, 2200))
+        ]);
+      }
+    };
+    Promise.race([loadBatch(), new Promise(res => setTimeout(res, 15000))]).then(() => {
+      setTimeout(triggerPrint, 300);
     });
   }
+}
 
   // --- DOWNLOAD FORMAT 2: Excel (XLSX) Download Engine ---
   downloadReportExcel() {
@@ -3564,7 +3765,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
   // --- DOWNLOAD FORMAT 4: Direct Printing Engine ---
   printReportDirect() {
-    window.print();
+    this.downloadReportPDF();
   }
 
   renderStatusTab() {
@@ -3581,6 +3782,10 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
     const dupEl = document.getElementById("statusDuplicatesCount");
     if (dupEl) dupEl.textContent = `අනුපිටපත් ${dupsCount}ක් ඉවත් කරන ලදී (Raw: ${rawCount} → Unique: ${uniqueCount})`;
+    const narrEl = document.getElementById("statusDedupNarrative");
+    if (narrEl) narrEl.textContent = `තහවුරු කළ අනුපිටපත් ${dupsCount}ක් ඉවත් කර අනන්‍ය වැඩසටහන් ${uniqueCount}ක් ගණනය කර ඇත.`;
+    const photoNarrEl = document.getElementById("statusPhotoNarrative");
+    if (photoNarrEl) photoNarrEl.textContent = `ප්‍රදර්ශනය වන සියලුම ඡායාරූප ${(this.data.overview?.totalPhotographs || this.data.photoGallery?.length || 0).toLocaleString()}ම`;
 
     const dupTabBadge = document.getElementById("statusDupTabCount");
     if (dupTabBadge) dupTabBadge.textContent = dupsCount;
@@ -4014,7 +4219,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         <title>ග්‍රාම නිලධාරී වසම් ප්‍රගති වාර්තාව - ${gn.nameSi}</title>
         <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700;800&display=swap" rel="stylesheet">
         <style>
-          body { font-family: 'Noto Sans Sinhala', sans-serif; padding: 35px; color: #111; line-height: 1.6; }
+          body { font-family: 'Iskoola Pota', 'Noto Sans Sinhala', sans-serif; padding: 35px; color: #111; line-height: 1.6; }
           .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
           .meta-box { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; border: 1px solid #999; padding: 12px; border-radius: 6px; margin-bottom: 20px; }
           table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
@@ -4056,7 +4261,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         <div class="signatures">
           <div>
             <div>..................................................................</div>
-            <div style="font-weight: 700; margin-top: 4px;">සංවර්ධන අංශ ප්‍රධානී</div>
+            <div style="font-weight: 700; margin-top: 4px;">නියෝජ්‍ය අධ්‍යක්ෂ (ක්‍රම සම්පාදන)</div>
             <div>අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</div>
           </div>
           <div style="text-align: right;">
@@ -4091,7 +4296,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         <title>වැඩසටහන් ප්‍රගති වාර්තාව - ${act.titleSi || act.title || act.description || "වැඩසටහන"}</title>
         <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700;800&display=swap" rel="stylesheet">
         <style>
-          body { font-family: 'Noto Sans Sinhala', sans-serif; padding: 35px; color: #111; line-height: 1.6; }
+          body { font-family: 'Iskoola Pota', 'Noto Sans Sinhala', sans-serif; padding: 35px; color: #111; line-height: 1.6; }
           .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px; }
           .field-block { margin-bottom: 14px; }
           .field-label { font-size: 11px; text-transform: uppercase; color: #555; font-weight: 700; margin-bottom: 2px; }
@@ -4176,7 +4381,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         <div class="signatures">
           <div>
             <div>..................................................................</div>
-            <div style="font-weight: 700; margin-top: 4px;">සංවර්ධන අංශ ප්‍රධානී</div>
+            <div style="font-weight: 700; margin-top: 4px;">නියෝජ්‍ය අධ්‍යක්ෂ (ක්‍රම සම්පාදන)</div>
             <div>අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</div>
           </div>
           <div style="text-align: right;">
@@ -4202,6 +4407,30 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
   }
 
   // --- 3D Tilt Effect on Glass Cards ---
+
+  animateKpiCounters() { return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    ["kpiTotalActivities", "kpiActiveDays", "kpiTotalPhotos"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const raw = String(el.textContent || "").replace(/,/g, "").trim();
+      const target = parseInt(raw, 10);
+      if (!Number.isFinite(target) || target <= 0) return;
+      const useComma = el.textContent.includes(",");
+      const start = performance.now();
+      const dur = 950;
+      const step = (now) => {
+        const t = Math.max(0, Math.min(1, (now - start) / dur));
+        const eased = 1 - Math.pow(1 - t, 3);
+        const val = Math.max(0, Math.round(target * eased));
+        el.textContent = useComma ? val.toLocaleString() : String(val);
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
   init3DTilt() {
     if (typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches) return;
 
@@ -4439,7 +4668,7 @@ try { this.renderAnMonthlySubtab(e.target.value); } catch (e) { console.error(e)
       if (a.date) _monthMap[mk].days.add(a.date);
       const dk = a.gnId || a.gnNameSi || a.gnCode;
       if (dk) _monthMap[mk].divs.add(dk);
-      _monthMap[mk].photos += (Array.isArray(a.images) ? a.images.length : (Array.isArray(a.photos) ? a.photos.length : (a.photoCount || 0)));
+      _monthMap[mk].photos += this.getActivityPhotoCount(a);
     });
     let _runCum = 0;
     const monthlyStats = Object.keys(_monthMap).sort().map(mk => {
@@ -4478,7 +4707,7 @@ try { this.renderAnMonthlySubtab(e.target.value); } catch (e) { console.error(e)
       _divMap[_k].count++;
       if (a.date) _divMap[_k].days.add(a.date);
       if (a.category) _divMap[_k].cats.add(a.category);
-      _divMap[_k].photos += (Array.isArray(a.images) ? a.images.length : (Array.isArray(a.photos) ? a.photos.length : (a.photoCount || 0)));
+      _divMap[_k].photos += this.getActivityPhotoCount(a);
     });
     let divisions = [...(this.data.gnDivisions || [])];
     if (f.gn !== "all") divisions = divisions.filter(d => d.nameSi === f.gn || String(d.id) === f.gn);
@@ -4803,7 +5032,7 @@ try {
     });
 
     if (window.pssCharts) {
-      window.pssCharts.renderAnTopDivisionsChart(chartDivs);
+      window.pssCharts.renderAnTopDivisionsChart(divs);
     }
   }
 
@@ -5280,10 +5509,10 @@ try {
     }
 const acts = (filtered && Array.isArray(filtered.activities)) ? filtered.activities : (this.data.activities || []);
     const activeDaysSet = new Set();
-    let totalPhotos = 0;
+    const totalPhotos = (filtered && Array.isArray(filtered.activities)) ? acts.reduce((s, a) => s + this.getActivityPhotoCount(a), 0) : (this.data.overview?.totalPhotographs || this.data.summary?.totalPhotographs || 0);
     acts.forEach(a => {
       if (a.date) activeDaysSet.add(a.date);
-      if (Array.isArray(a.photos)) totalPhotos += a.photos.length;
+      
     });
     const elCompleted = document.getElementById("anDeepdiveCompletedText");
     if (elCompleted) elCompleted.textContent = `වැඩසටහන් ${acts.length} ම ක්ෂේත්‍ර මට්ටමින් සම්පූර්ණයි`;
