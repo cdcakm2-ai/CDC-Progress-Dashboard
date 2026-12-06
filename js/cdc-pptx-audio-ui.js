@@ -1160,6 +1160,13 @@
           loaded++;
         } catch (_) {}
       }
+      for (const grp of groups) {
+        const a = getDivisionAudio(grp);
+        if (a && a.generatedAt && !a._fromDrive && a.bytes) {
+          try { await CdcDriveWork.pushAudio(_grpYm(grp), grp.info && grp.info.key, a.bytes, { generatedAt: a.generatedAt, slideDurations: a.slideDurations || null, name: a.name || "voiceover.wav" }); } catch (_) {}
+        }
+      }
+      renderDriveConnectState();
       if (loaded) refreshTabUI();
       return loaded;
     }
@@ -1218,6 +1225,25 @@
 
 
 
+    function renderDriveConnectState() {
+      const btn = document.getElementById("cdcDriveConnectBtn");
+      if (!btn) return;
+      if (window.CdcDriveWork && !CdcDriveWork.isConnected() && CdcDriveWork.trySilentConnect) {
+        CdcDriveWork.trySilentConnect().then((ok) => { if (ok) { renderDriveConnectState(); restoreFromDrive(getActiveGroups()); } });
+      }
+      if (window.CdcDriveWork && CdcDriveWork.isConnected()) {
+        btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Drive Connect වෙලා ✓`;
+        btn.style.color = "#6ee7b7";
+        btn.style.borderColor = "rgba(52,211,153,0.7)";
+        btn.style.background = "rgba(16,185,129,0.18)";
+      } else {
+        btn.innerHTML = `<i class="bi bi-google"></i> Drive එකට Connect කරන්න`;
+        btn.style.color = "";
+        btn.style.borderColor = "";
+        btn.style.background = "";
+      }
+    }
+
     async function renderDriveInProgress() {
       const box = document.getElementById("cdcDriveInProgress");
       if (!box) return;
@@ -1247,6 +1273,8 @@
     }
 
     function renderAudioMappingTable(groups) {
+
+      renderDriveConnectState();
 
       renderDriveInProgress();
 
