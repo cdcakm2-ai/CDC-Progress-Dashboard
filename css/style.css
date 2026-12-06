@@ -279,9 +279,22 @@ body {
   flex: 1 1 auto;
   min-width: 0;
   line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.nav-tab-btn[data-tab="status"] {
+  gap: 0.6rem;
+}
+
+.nav-tab-btn[data-tab="status"] .nav-label {
+  font-size: 0.84rem;
 }
 
 .nav-tab-btn .admin-badge {
+  flex: 0 0 auto;
+  margin-left: 0.35rem;
+  padding: 0.14rem 0.45rem;
+  font-size: 0.68rem;
   background: rgba(217, 119, 6, 0.22);
   border-color: rgba(251, 191, 36, 0.45);
   color: #FDE68A;
