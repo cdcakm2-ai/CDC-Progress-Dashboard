@@ -90,6 +90,10 @@
     const _IDB_NAME = "cdc-voiceovers";
     const _IDB_STORE = "audios";
     const _restoredKeys = new Set();
+    function _grpYm(grp) {
+      const d = (grp.items && grp.items[0] && (grp.items[0].date || grp.items[0].activityDate)) || "";
+      return String(d).slice(0, 7);
+    }
     function _persistKey(grp) {
       const ids = (grp.items || []).map((i) => i.id || i.activityId || "").filter(Boolean).sort().join(",");
       return `${grp.info && grp.info.key ? grp.info.key : grp.groupKey}::${ids}`;
@@ -187,6 +191,7 @@
       if (!entry) {
 
         _idbDeleteDivision(grp);
+        if (window.CdcDriveWork && CdcDriveWork.isConnected()) CdcDriveWork.removeAudio(_grpYm(grp), divKey).catch(() => {});
 
       } else {
 
@@ -199,6 +204,9 @@
         if (entry.bytes) {
           const b = entry.bytes;
           _idbDeleteDivision(grp).then(() => _idbPut({ key: _persistKey(grp), name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "", bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), savedAt: Date.now(), generatedAt: entry.generatedAt || 0 }));
+          if (entry.generatedAt && !entry._fromDrive && window.CdcDriveWork && CdcDriveWork.isConnected()) {
+            CdcDriveWork.pushAudio(_grpYm(grp), divKey, b, { generatedAt: entry.generatedAt, slideDurations: entry.slideDurations || null, name: entry.name || "voiceover.wav" }).catch(() => {});
+          }
         }
 
       }
@@ -1127,9 +1135,38 @@
 
 
 
+    async function restoreFromDrive(groups) {
+      if (!window.CdcDriveWork || !CdcDriveWork.isConnected() || !groups || !groups.length) return 0;
+      let loaded = 0;
+      try {
+        const driveScripts = await CdcDriveWork.pullScripts();
+        if (driveScripts && typeof driveScripts === "object") {
+          state.scriptOverrides = Object.assign({}, state.scriptOverrides || {}, driveScripts);
+          try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides)); } catch (_) {}
+          CdcDriveWork.queueScriptsSync(state.scriptOverrides);
+        }
+      } catch (_) {}
+      for (const grp of groups) {
+        if (getDivisionAudio(grp)) continue;
+        try {
+          const got = await CdcDriveWork.pullAudio(_grpYm(grp), grp.info && grp.info.key);
+          if (!got || !got.bytes) continue;
+          const analyzed = await AudioEngine.decodeAndAnalyzeAudio(got.bytes.slice(0), (got.meta && got.meta.name) || "voiceover.wav", grp.sentences, grp.items.length, "auto");
+          analyzed.matchReason = "Drive එකෙන් Load කළ Audio";
+          analyzed.generatedAt = (got.meta && got.meta.generatedAt) || Date.now();
+          if (got.meta && Array.isArray(got.meta.slideDurations)) analyzed.slideDurations = got.meta.slideDurations;
+          analyzed._fromDrive = true;
+          setDivisionAudio(grp, analyzed);
+          loaded++;
+        } catch (_) {}
+      }
+      if (loaded) refreshTabUI();
+      return loaded;
+    }
+
     function maybeAutoLoadServerAudios(groups) {
 
-      restorePersistedAudios(groups).then(() => loadServerPublishedAudios(groups, { silent: true, force: false }));
+      restorePersistedAudios(groups).then(() => restoreFromDrive(groups)).then(() => loadServerPublishedAudios(groups, { silent: true, force: false }));
 
     }
 
@@ -1181,7 +1218,37 @@
 
 
 
+    async function renderDriveInProgress() {
+      const box = document.getElementById("cdcDriveInProgress");
+      if (!box) return;
+      if (!window.CdcDriveWork || !CdcDriveWork.isConnected()) {
+        box.innerHTML = `<span>Drive connect කළාම කරගෙන යන PPT ටික මෙතන පේනවා.</span>`;
+        return;
+      }
+      try {
+        const files = await CdcDriveWork.listFiles(false);
+        const counts = {};
+        (files || []).forEach((f) => {
+          const m = String(f.name || "").match(/^audio__(\d{4}-\d{2})__.*\.wav$/);
+          if (m) counts[m[1]] = (counts[m[1]] || 0) + 1;
+        });
+        const yms = Object.keys(counts).sort();
+        if (!yms.length) { box.innerHTML = `<span>Drive එකේ කරගෙන යන PPT නැහැ.</span>`; return; }
+        box.innerHTML = `<span style="font-weight:700;color:#cbd5e1;">කරගෙන යන PPT:</span>` + yms.map((ym) =>
+          `<button type="button" class="cdc-sec-btn cdc-drive-ym-btn" data-ym="${ym}" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);">${ym} (Audio ${counts[ym]})</button>`).join("");
+        box.querySelectorAll(".cdc-drive-ym-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            state.selectedMonths.clear();
+            state.selectedMonths.add(b.getAttribute("data-ym"));
+            refreshTabUI();
+          });
+        });
+      } catch (_) {}
+    }
+
     function renderAudioMappingTable(groups) {
+
+      renderDriveInProgress();
 
       renderUnmatched(groups);
 
@@ -2096,6 +2163,46 @@
       }
 
 
+
+      const driveConnectBtn = sec.querySelector("#cdcDriveConnectBtn");
+      if (driveConnectBtn) {
+        driveConnectBtn.addEventListener("click", async () => {
+          if (!window.CdcDriveWork) return;
+          driveConnectBtn.disabled = true;
+          try {
+            await CdcDriveWork.connect();
+            await CdcDriveWork.listFiles(true);
+            await restoreFromDrive(getActiveGroups());
+            CdcDriveWork.queueScriptsSync(state.scriptOverrides || {});
+            refreshTabUI();
+          } catch (err) {
+            alert("Drive connect වුණේ නැහැ: " + (err && err.message ? err.message : err));
+          } finally { driveConnectBtn.disabled = false; }
+        });
+      }
+
+      const driveFinishBtn = sec.querySelector("#cdcDriveFinishBtn");
+      if (driveFinishBtn) {
+        driveFinishBtn.addEventListener("click", async () => {
+          if (!window.CdcDriveWork || !CdcDriveWork.isConnected()) { alert("මුලින් Drive එකට Connect කරන්න."); return; }
+          if (!confirm("මේ මාසයේ audio සහ script Drive එකෙන් delete කරන්නද? PPT එක හදලා ඉවර නම් විතරක් කරන්න.")) return;
+          driveFinishBtn.disabled = true;
+          try {
+            const groups = getActiveGroups();
+            const yms = Array.from(new Set(groups.map((g) => _grpYm(g)).filter(Boolean)));
+            for (const ym of yms) await CdcDriveWork.removeByPrefix("audio__" + ym + "__");
+            groups.forEach((g) => {
+              setDivisionAudio(g, null);
+              if (state.scriptOverrides) { delete state.scriptOverrides[g.scriptKey]; delete state.scriptOverrides[g.groupKey]; }
+            });
+            try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides || {})); } catch (_) {}
+            await CdcDriveWork.syncScriptsNow(state.scriptOverrides || {});
+            refreshTabUI();
+          } catch (err) {
+            alert("Delete වුණේ නැහැ: " + (err && err.message ? err.message : err));
+          } finally { driveFinishBtn.disabled = false; }
+        });
+      }
 
       const clearAllBtn = sec.querySelector("#cdcAudioClearAllBtn");
 
