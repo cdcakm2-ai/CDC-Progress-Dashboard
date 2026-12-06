@@ -2185,7 +2185,8 @@
       if (driveFinishBtn) {
         driveFinishBtn.addEventListener("click", async () => {
           if (!window.CdcDriveWork || !CdcDriveWork.isConnected()) { alert("මුලින් Drive එකට Connect කරන්න."); return; }
-          if (!confirm("මේ මාසයේ audio සහ script Drive එකෙන් delete කරන්නද? PPT එක හදලා ඉවර නම් විතරක් කරන්න.")) return;
+          if (!window.__cdcDriveFinishConfirmed && !confirm("මේ මාසයේ audio සහ script Drive එකෙන් delete කරන්නද? PPT එක හදලා ඉවර නම් විතරක් කරන්න.")) return;
+          window.__cdcDriveFinishConfirmed = false;
           driveFinishBtn.disabled = true;
           try {
             const groups = getActiveGroups();
