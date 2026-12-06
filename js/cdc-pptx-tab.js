@@ -748,7 +748,8 @@
 
     const dayNum = parseInt(m[3], 10);
 
-    const dayStr = dayNum === 1 ? "පළමුවනදා" : `${dayNum} වනදා`;
+    const DAY_ORDINAL_SI = ["පළමුවනදා","දෙවනදා","තුන්වනදා","හතරවනදා","පස්වනදා","හයවනදා","හත්වනදා","අටවනදා","නවවනදා","දසවනදා","එකොලොස්වනදා","දොළොස්වනදා","දහතුන්වනදා","දාහතරවනදා","පසළොස්වනදා","දහසයවනදා","දාහත්වනදා","දහඅටවනදා","දහනවවනදා","විසිවනදා","විසිඑක්වනදා","විසිදෙවනදා","විසිතුන්වනදා","විසිහතරවනදා","විසිපස්වනදා","විසිහයවනදා","විසිහත්වනදා","විසිඅටවනදා","විසිනවවනදා","තිස්වනදා","තිස්එක්වනදා"];
+    const dayStr = DAY_ORDINAL_SI[dayNum - 1] || `${dayNum} වනදා`;
 
     return omitMonth ? dayStr : `${monthName} ${dayStr}`;
 
@@ -1142,7 +1143,8 @@
 
       const defaultVoiceover = sentences.join(" ");
 
-      const override = state.scriptOverrides && state.scriptOverrides[groupKey];
+      const scriptKey = `${info.key}::${sortedItems.map((i) => i.id || "").filter(Boolean).sort().join(",")}`;
+      const override = state.scriptOverrides && (state.scriptOverrides[scriptKey] !== undefined ? state.scriptOverrides[scriptKey] : state.scriptOverrides[groupKey]);
 
       const suggestedFile = window.CDCPptxAudio
 
@@ -1155,6 +1157,8 @@
         num: gIdx + 1,
 
         groupKey,
+
+        scriptKey,
 
         info,
 
@@ -1484,7 +1488,7 @@
 
     edits: {}, // { [actId]: { subheading, newsline } }
 
-    scriptOverrides: {}, // { [groupKey]: customVoiceoverText }
+    scriptOverrides: (() => { try { return JSON.parse(localStorage.getItem("cdc_script_overrides_v1") || "{}"); } catch (_) { return {}; } })(), // { [scriptKey]: customVoiceoverText }
 
     audioMode: "upload", // "upload" | "auto"
 
@@ -2404,7 +2408,8 @@
 
           _currentScriptItems[i].voiceover = ta.value;
 
-          state.scriptOverrides[_currentScriptItems[i].groupKey] = ta.value;
+          state.scriptOverrides[_currentScriptItems[i].scriptKey || _currentScriptItems[i].groupKey] = ta.value;
+          try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides)); } catch (_) {}
 
         }
 
