@@ -2874,20 +2874,6 @@
 
             </div>
 
-            <div id="cdcTtsProgressWrap" style="display:none;margin-top:0.7rem;">
-
-              <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#e2e8f0;">
-
-                <span id="cdcTtsStatusText">සූදානම් වෙමින්...</span>
-
-                <span id="cdcTtsPctText" style="font-weight:700;color:#38bdf8;">0%</span>
-
-              </div>
-
-              <div class="cdc-tts-bar-track"><div class="cdc-tts-bar-fill" id="cdcTtsBarFill"></div></div>
-
-            </div>
-
           </div>
 
         </div>
@@ -2917,6 +2903,20 @@
         </div>
 
         <div id="cdcDriveInProgress" style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;margin-bottom:0.55rem;font-size:0.78rem;color:#94a3b8;"></div>
+
+        <div id="cdcTtsProgressWrap" style="display:none;margin:0 0 0.55rem;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.4);border-radius:12px;padding:0.6rem 0.75rem;">
+
+          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#e2e8f0;">
+
+            <span id="cdcTtsStatusText">සූදානම් වෙමින්...</span>
+
+            <span id="cdcTtsPctText" style="font-weight:700;color:#38bdf8;">0%</span>
+
+          </div>
+
+          <div class="cdc-tts-bar-track"><div class="cdc-tts-bar-fill" id="cdcTtsBarFill"></div></div>
+
+        </div>
 
         <div class="cdc-table-wrap" style="max-height:310px;">
 
