@@ -1254,9 +1254,6 @@
     function renderDriveConnectState() {
       const btn = document.getElementById("cdcDriveConnectBtn");
       if (!btn) return;
-      if (window.CdcDriveWork && !CdcDriveWork.isConnected() && CdcDriveWork.trySilentConnect) {
-        CdcDriveWork.trySilentConnect().then((ok) => { if (ok) { renderDriveConnectState(); restoreFromDrive(getActiveGroups()); } });
-      }
       if (window.CdcDriveWork && CdcDriveWork.isConnected()) {
         btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Drive Connect වෙලා ✓`;
         btn.style.color = "#6ee7b7";
