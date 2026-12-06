@@ -90,6 +90,28 @@
     const _IDB_NAME = "cdc-voiceovers";
     const _IDB_STORE = "audios";
     const _restoredKeys = new Set();
+    function _driveSaveMonths() {
+      try { return new Set(JSON.parse(localStorage.getItem("cdc_drive_save_months") || "[]")); } catch (_) { return new Set(); }
+    }
+    function _isDriveSaveOn(ym) { return !!ym && _driveSaveMonths().has(ym); }
+    function _setDriveSave(ym, on) {
+      const s = _driveSaveMonths();
+      if (on) s.add(ym); else s.delete(ym);
+      try { localStorage.setItem("cdc_drive_save_months", JSON.stringify(Array.from(s))); } catch (_) {}
+    }
+    function _monthScriptOverrides(ym, groups) {
+      const out = {};
+      const ov = state.scriptOverrides || {};
+      let map = {};
+      try { map = JSON.parse(localStorage.getItem("cdc_script_months") || "{}"); } catch (_) {}
+      Object.keys(ov).forEach((k) => { if (map[k] === ym) out[k] = ov[k]; });
+      (groups || []).forEach((g) => {
+        if (_grpYm(g) !== ym) return;
+        if (ov[g.scriptKey] !== undefined) out[g.scriptKey] = ov[g.scriptKey];
+        if (ov[g.groupKey] !== undefined) out[g.groupKey] = ov[g.groupKey];
+      });
+      return out;
+    }
     function _grpYm(grp) {
       const d = (grp.items && grp.items[0] && (grp.items[0].date || grp.items[0].activityDate)) || "";
       return String(d).slice(0, 7);
@@ -204,7 +226,7 @@
         if (entry.bytes) {
           const b = entry.bytes;
           _idbDeleteDivision(grp).then(() => _idbPut({ key: _persistKey(grp), name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "", bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), savedAt: Date.now(), generatedAt: entry.generatedAt || 0 }));
-          if (entry.generatedAt && !entry._fromDrive && window.CdcDriveWork && CdcDriveWork.isConnected()) {
+          if (entry.generatedAt && !entry._fromDrive && _isDriveSaveOn(_grpYm(grp)) && window.CdcDriveWork && CdcDriveWork.isConnected()) {
             CdcDriveWork.pushAudio(_grpYm(grp), divKey, b, { generatedAt: entry.generatedAt, slideDurations: entry.slideDurations || null, name: entry.name || "voiceover.wav" }).catch(() => {});
           }
         }
@@ -1139,14 +1161,17 @@
       if (!window.CdcDriveWork || !CdcDriveWork.isConnected() || !groups || !groups.length) return 0;
       let loaded = 0;
       try {
-        const driveScripts = await CdcDriveWork.pullScripts();
-        if (driveScripts && typeof driveScripts === "object") {
-          state.scriptOverrides = Object.assign({}, state.scriptOverrides || {}, driveScripts);
-          try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides)); } catch (_) {}
-          CdcDriveWork.queueScriptsSync(state.scriptOverrides);
+        const yms = Array.from(new Set(groups.map((g) => _grpYm(g)).filter((ym) => _isDriveSaveOn(ym))));
+        for (const ym of yms) {
+          const driveScripts = await CdcDriveWork.pullScriptsMonth(ym);
+          if (driveScripts && typeof driveScripts === "object") {
+            state.scriptOverrides = Object.assign({}, state.scriptOverrides || {}, driveScripts);
+            try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides)); } catch (_) {}
+          }
         }
       } catch (_) {}
       for (const grp of groups) {
+        if (!_isDriveSaveOn(_grpYm(grp))) continue;
         if (getDivisionAudio(grp)) continue;
         try {
           const got = await CdcDriveWork.pullAudio(_grpYm(grp), grp.info && grp.info.key);
@@ -1162,7 +1187,7 @@
       }
       for (const grp of groups) {
         const a = getDivisionAudio(grp);
-        if (a && a.generatedAt && !a._fromDrive && a.bytes) {
+        if (a && a.generatedAt && !a._fromDrive && a.bytes && _isDriveSaveOn(_grpYm(grp))) {
           try { await CdcDriveWork.pushAudio(_grpYm(grp), grp.info && grp.info.key, a.bytes, { generatedAt: a.generatedAt, slideDurations: a.slideDurations || null, name: a.name || "voiceover.wav" }); } catch (_) {}
         }
       }
@@ -1244,6 +1269,25 @@
       }
     }
 
+    function renderDriveSaveState() {
+      const btn = document.getElementById("cdcDriveSaveBtn");
+      if (!btn) return;
+      let yms = [];
+      try { yms = Array.from(new Set(getActiveGroups().map((g) => _grpYm(g)).filter(Boolean))); } catch (_) {}
+      const on = yms.length > 0 && yms.every((ym) => _isDriveSaveOn(ym)) && window.CdcDriveWork && CdcDriveWork.isConnected();
+      if (on) {
+        btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Drive එකේ Save වෙනවා ✓`;
+        btn.style.color = "#6ee7b7";
+        btn.style.borderColor = "rgba(52,211,153,0.7)";
+        btn.style.background = "rgba(16,185,129,0.18)";
+      } else {
+        btn.innerHTML = `<i class="bi bi-cloud-arrow-up"></i> Drive එකේ Save කරන්න`;
+        btn.style.color = "";
+        btn.style.borderColor = "";
+        btn.style.background = "";
+      }
+    }
+
     async function renderDriveInProgress() {
       const box = document.getElementById("cdcDriveInProgress");
       if (!box) return;
@@ -1264,8 +1308,10 @@
           `<button type="button" class="cdc-sec-btn cdc-drive-ym-btn" data-ym="${ym}" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);">${ym} (Audio ${counts[ym]})</button>`).join("");
         box.querySelectorAll(".cdc-drive-ym-btn").forEach((b) => {
           b.addEventListener("click", () => {
+            const ym = b.getAttribute("data-ym");
+            _setDriveSave(ym, true);
             state.selectedMonths.clear();
-            state.selectedMonths.add(b.getAttribute("data-ym"));
+            state.selectedMonths.add(ym);
             refreshTabUI();
           });
         });
@@ -1275,6 +1321,8 @@
     function renderAudioMappingTable(groups) {
 
       renderDriveConnectState();
+
+      renderDriveSaveState();
 
       renderDriveInProgress();
 
@@ -2192,6 +2240,12 @@
 
 
 
+      sec.addEventListener("click", () => {
+        if (window.CdcDriveWork && !CdcDriveWork.isConnected() && CdcDriveWork.trySilentConnect) {
+          CdcDriveWork.trySilentConnect(true).then((ok) => { if (ok) { renderDriveConnectState(); renderDriveSaveState(); restoreFromDrive(getActiveGroups()); } });
+        }
+      }, { once: true });
+
       const driveConnectBtn = sec.querySelector("#cdcDriveConnectBtn");
       if (driveConnectBtn) {
         driveConnectBtn.addEventListener("click", async () => {
@@ -2201,11 +2255,34 @@
             await CdcDriveWork.connect();
             await CdcDriveWork.listFiles(true);
             await restoreFromDrive(getActiveGroups());
-            CdcDriveWork.queueScriptsSync(state.scriptOverrides || {});
             refreshTabUI();
           } catch (err) {
             alert("Drive connect වුණේ නැහැ: " + (err && err.message ? err.message : err));
           } finally { driveConnectBtn.disabled = false; }
+        });
+      }
+
+      const driveSaveBtn = sec.querySelector("#cdcDriveSaveBtn");
+      if (driveSaveBtn) {
+        driveSaveBtn.addEventListener("click", async () => {
+          if (!window.CdcDriveWork) return;
+          driveSaveBtn.disabled = true;
+          try {
+            if (!CdcDriveWork.isConnected()) await CdcDriveWork.connect();
+            const groups = getActiveGroups();
+            const yms = Array.from(new Set(groups.map((g) => _grpYm(g)).filter(Boolean)));
+            const allOn = yms.length > 0 && yms.every((ym) => _isDriveSaveOn(ym));
+            if (allOn) {
+              yms.forEach((ym) => _setDriveSave(ym, false));
+            } else {
+              yms.forEach((ym) => _setDriveSave(ym, true));
+              await restoreFromDrive(groups);
+              for (const ym of yms) await CdcDriveWork.syncScriptsMonthNow(ym, _monthScriptOverrides(ym, groups));
+            }
+            refreshTabUI();
+          } catch (err) {
+            alert("Drive save වුණේ නැහැ: " + (err && err.message ? err.message : err));
+          } finally { driveSaveBtn.disabled = false; }
         });
       }
 
@@ -2219,13 +2296,13 @@
           try {
             const groups = getActiveGroups();
             const yms = Array.from(new Set(groups.map((g) => _grpYm(g)).filter(Boolean)));
-            for (const ym of yms) await CdcDriveWork.removeByPrefix("audio__" + ym + "__");
+            for (const ym of yms) { await CdcDriveWork.removeByPrefix("audio__" + ym + "__"); await CdcDriveWork.removeScriptsMonth(ym); _setDriveSave(ym, false); }
             groups.forEach((g) => {
               setDivisionAudio(g, null);
               if (state.scriptOverrides) { delete state.scriptOverrides[g.scriptKey]; delete state.scriptOverrides[g.groupKey]; }
             });
             try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides || {})); } catch (_) {}
-            await CdcDriveWork.syncScriptsNow(state.scriptOverrides || {});
+            await CdcDriveWork.remove("scripts.json");
             refreshTabUI();
           } catch (err) {
             alert("Delete වුණේ නැහැ: " + (err && err.message ? err.message : err));
