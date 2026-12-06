@@ -738,6 +738,21 @@
 
 
 
+  function sinhalaCardinalSi(n) {
+    const ones = ["බින්දුව", "එක", "දෙක", "තුන", "හතර", "පහ", "හය", "හත", "අට", "නවය", "දහය", "එකොළහ", "දොළහ", "දහතුන", "දාහතර", "පහළොව", "දාසය", "දාහත", "දහඅට", "දහනවය"];
+    const tensWord = { 2: "විස්ස", 3: "තිහ", 4: "හතළිහ", 5: "පනහ", 6: "හැට", 7: "හැත්තෑව", 8: "අසූව", 9: "අනූව" };
+    const tensPrefix = { 2: "විසි", 3: "තිස්", 4: "හතළිස්", 5: "පනස්", 6: "හැට", 7: "හැත්තෑ", 8: "අසූ", 9: "අනූ" };
+    if (!Number.isFinite(n) || n < 0) return String(n);
+    if (n < 20) return ones[n];
+    if (n < 100) { const tt = Math.floor(n / 10), r = n % 10; return r === 0 ? tensWord[tt] : tensPrefix[tt] + ones[r]; }
+    if (n < 1000) { const h = Math.floor(n / 100), r = n % 100; const hw = h === 1 ? "එකසිය" : ones[h] + "සිය"; return r === 0 ? hw + "ය" : hw + " " + sinhalaCardinalSi(r); }
+    return String(n);
+  }
+
+  function spokenDivisionSi(name) {
+    return String(name || "").replace(/\//g, " ").replace(/\d+/g, (m) => sinhalaCardinalSi(parseInt(m, 10))).replace(/\s+/g, " ").trim();
+  }
+
   function formatDateSiSpoken(dateStr, omitMonth) {
 
     const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -1075,7 +1090,7 @@
 
         const cleanGn = grp.gn.replace(/\s*\/\s*/g, "/");
 
-        const divDisplay = cleanGn.endsWith("වසම") ? cleanGn : `${cleanGn} වසම`;
+        const divDisplay = spokenDivisionSi(cleanGn.endsWith("වසම") ? cleanGn : `${cleanGn} වසම`);
 
 
 
