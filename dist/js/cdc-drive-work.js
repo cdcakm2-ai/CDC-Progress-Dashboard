@@ -66,9 +66,11 @@
   }
 
   function scheduleRefresh(expiresInSec) {
+    // No automatic token requests: they pop up the Google account chooser.
+    // The stored token keeps working until it expires; after that the user
+    // presses the Connect button once.
     try { if (refreshTimer) clearTimeout(refreshTimer); } catch (_) {}
-    const delay = Math.max(15000, (Number(expiresInSec || 3600) - 300) * 1000);
-    refreshTimer = setTimeout(() => { trySilentConnect(true).catch(() => {}); }, delay);
+    refreshTimer = null;
   }
 
   function trySilentConnect(force) {
