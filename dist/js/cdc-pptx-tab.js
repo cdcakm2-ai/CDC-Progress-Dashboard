@@ -2425,7 +2425,22 @@
 
           state.scriptOverrides[_currentScriptItems[i].scriptKey || _currentScriptItems[i].groupKey] = ta.value;
           try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides)); } catch (_) {}
-          if (window.CdcDriveWork) CdcDriveWork.queueScriptsSync(state.scriptOverrides);
+          if (window.CdcDriveWork) {
+            const _it = _currentScriptItems[i];
+            const _d = (_it.items && _it.items[0] && (_it.items[0].date || _it.items[0].activityDate)) || "";
+            const _ym = String(_d).slice(0, 7);
+            const _key = _it.scriptKey || _it.groupKey;
+            try {
+              const _map = JSON.parse(localStorage.getItem("cdc_script_months") || "{}");
+              if (_ym && _key) { _map[_key] = _ym; localStorage.setItem("cdc_script_months", JSON.stringify(_map)); }
+              const _months = JSON.parse(localStorage.getItem("cdc_drive_save_months") || "[]");
+              if (_ym && _months.indexOf(_ym) !== -1) {
+                const _out = {};
+                Object.keys(state.scriptOverrides).forEach((k) => { if (_map[k] === _ym) _out[k] = state.scriptOverrides[k]; });
+                CdcDriveWork.queueScriptsMonthSync(_ym, _out);
+              }
+            } catch (_) {}
+          }
 
         }
 
@@ -2888,6 +2903,8 @@
             <button type="button" class="cdc-sec-btn" id="cdcAudioLoadServerBtn" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);"><i class="bi bi-cloud-arrow-down-fill"></i> සූදානම් Audio Load කරන්න</button>
 
             <button type="button" class="cdc-sec-btn" id="cdcDriveConnectBtn"><i class="bi bi-google"></i> Drive එකට Connect කරන්න</button>
+
+            <button type="button" class="cdc-sec-btn" id="cdcDriveSaveBtn"><i class="bi bi-cloud-arrow-up"></i> Drive එකේ Save කරන්න</button>
 
             <button type="button" class="cdc-sec-btn" id="cdcDriveFinishBtn" style="color:#fca5a5;"><i class="bi bi-trash"></i> වැඩ ඉවරයි — Drive එකෙන් Delete කරන්න</button>
 
