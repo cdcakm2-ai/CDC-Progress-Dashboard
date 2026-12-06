@@ -782,7 +782,7 @@
 
     { text: "ක්‍රියාත්මක කෙරුණා.", tag: "kriyak" },
 
-    { text: "පැවැත්විණි.", tag: "pawathwini" },
+    { text: "සිදු වුණා.", tag: "siduwuna" },
 
     { text: "සංවිධානය වුණා.", tag: "sanwidhana_w" }
 
@@ -798,7 +798,7 @@
 
     { text: "ක්‍රියාත්මක කෙරුණා.", tag: "kriyak" },
 
-    { text: "පැවැත්විණි.", tag: "pawathwini" }
+    { text: "සාර්ථකව ඉවර වුණා.", tag: "iwarawuna" }
 
   ];
 
@@ -820,6 +820,50 @@
 
 
 
+  function spokenRegisterSi(text) {
+
+    let t = String(text || "");
+
+    const rules = [
+
+      [/සංවිධානය\s*කරන\s*ලදී/g, "සංවිධානය කළා"],
+
+      [/පවත්වන\s*ලදී/g, "පැවැත්වුවා"],
+
+      [/සිදු\s*කරන\s*ලදී/g, "කළා"],
+
+      [/ලබා\s*දෙන\s*ලදී/g, "ලබා දුන්නා"],
+
+      [/බෙදා\s*දෙන\s*ලදී/g, "බෙදා දුන්නා"],
+
+      [/කරන\s*ලදී/g, "කළා"],
+
+      [/දෙන\s*ලදී/g, "දුන්නා"],
+
+      [/පැවැත්විණි/g, "පැවැත්වුණා"],
+
+      [/කෙරුණි/g, "කෙරුණා"],
+
+      [/සිදු\s*විය/g, "සිදු වුණා"],
+
+      [/අවසන්\s*විය/g, "අවසන් වුණා"],
+
+      [/කළේය/g, "කළා"],
+
+      [/(^|\s)විය(?=[\s.,]|$)/g, "$1වුණා"],
+
+      [/ලදී(?=[\s.,]|$)/g, "දුන්නා"]
+
+    ];
+
+    for (const [re, rep] of rules) t = t.replace(re, rep);
+
+    return t;
+
+  }
+
+
+
   function polishBroadcastClause(rawText, seedIdx, lastTag) {
 
     let txt = stripEmojis(String(rawText || ""))
@@ -833,6 +877,8 @@
       .replace(/[.!?]+$/, "")
 
       .trim();
+
+    txt = spokenRegisterSi(txt);
 
     if (!txt) {
 
@@ -990,7 +1036,7 @@
 
 
 
-    const connectors = ["එමෙන්ම", "ඊට අමතරව", "තවද"];
+    const connectors = ["ඊට අමතරව", "ඒ වගේම", "ඊළඟට", "තවත් වැඩසටහනක් විදිහට"];
 
     let lastEndingTag = "";
 
