@@ -1070,6 +1070,12 @@
 
         }
 
+        if (!userEdited) {
+
+          body = stripDivisionDatePrefix(body, grp.gn).replace(/^මෙහිදී\s+/, "").trim();
+
+        }
+
         if (body.length > 220) {
 
           const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
