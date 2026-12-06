@@ -12,15 +12,15 @@
   let scriptsTimer = null;
   let silentTried = false;
 
-  function token() { return sessionStorage.getItem(TOKEN_KEY) || ""; }
+  function token() { return localStorage.getItem(TOKEN_KEY) || ""; }
   function isConnected() {
     const t = token();
     if (!t) return false;
-    const exp = Number(sessionStorage.getItem(EXP_KEY) || 0);
+    const exp = Number(localStorage.getItem(EXP_KEY) || 0);
     return !exp || Date.now() < exp;
   }
 
-  function connect() {
+  function connect(promptMode) {
     return new Promise((resolve, reject) => {
       if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) {
         reject(new Error("Google sign-in library not loaded yet"));
@@ -32,9 +32,9 @@
           scope: "https://www.googleapis.com/auth/drive.file",
           callback: (resp) => {
             if (resp && resp.access_token) {
-              sessionStorage.setItem(TOKEN_KEY, resp.access_token);
+              localStorage.setItem(TOKEN_KEY, resp.access_token);
               try { localStorage.setItem("cdc_drive_work_ever", "1"); } catch (_) {}
-              if (resp.expires_in) sessionStorage.setItem(EXP_KEY, String(Date.now() + Number(resp.expires_in) * 1000));
+              if (resp.expires_in) localStorage.setItem(EXP_KEY, String(Date.now() + Number(resp.expires_in) * 1000));
               fileCache = null; folderId = null;
               resolve(true);
             } else {
@@ -44,22 +44,23 @@
           error_callback: (err) => reject(new Error((err && err.message) || "Google sign-in failed"))
         });
       }
-      tokenClient.requestAccessToken({ prompt: isConnected() ? "" : "consent" });
+      tokenClient.requestAccessToken({ prompt: promptMode !== undefined ? promptMode : (isConnected() ? "" : "consent") });
     });
   }
 
-  function trySilentConnect() {
-    if (silentTried || isConnected()) return Promise.resolve(isConnected());
+  function trySilentConnect(force) {
+    if (isConnected()) return Promise.resolve(true);
+    if (silentTried && !force) return Promise.resolve(false);
     try { if (!localStorage.getItem("cdc_drive_work_ever")) return Promise.resolve(false); } catch (_) { return Promise.resolve(false); }
     silentTried = true;
-    return connect().then(() => true).catch(() => false);
+    return connect("").then(() => true).catch(() => false);
   }
 
   async function api(url, opts) {
     const resp = await fetch(url, Object.assign({}, opts || {}, {
       headers: Object.assign({ Authorization: "Bearer " + token() }, (opts && opts.headers) || {})
     }));
-    if (resp.status === 401) { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(EXP_KEY); }
+    if (resp.status === 401) { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(EXP_KEY); }
     return resp;
   }
 
