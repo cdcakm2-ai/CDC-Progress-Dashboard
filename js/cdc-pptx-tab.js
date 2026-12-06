@@ -948,6 +948,14 @@
 
       const stem = txt.replace(monoTailRe, "").trim();
 
+      if (!stem) {
+
+        const pick = pickVariedEnding(VARIED_ENDINGS_INDEF, seedIdx, lastTag);
+
+        return { text: `ප්‍රජා සංවර්ධන වැඩසටහනක් ${pick.text}`, tag: pick.tag };
+
+      }
+
       const isDefinite = /(?:වැඩසටහන|ශ්‍රමදානය|සායනය|පුහුණුව|රැස්වීම|සැමරුම|පිංකම|පින්කම|තරගාවලිය|වැඩමුළුව)$/.test(stem);
 
       const isIndef = /(?:වැඩසටහනක්|ශ්‍රමදානයක්|සායනයක්|පුහුණුවක්|රැස්වීමක්|සැමරුමක්|පිංකමක්|පින්කමක්|තරගාවලියක්|වැඩමුළුවක්|වැඩසටහන්|ශ්‍රමදාන)$/.test(stem);
@@ -980,7 +988,7 @@
 
     // 3. Keep other genuinely distinct natural Sinhala finite verbs (දුන්නා, පිරිනැමුණා, විවෘත කෙරුණා, කළා, විය, etc.)
 
-    const distinctFinite = /(පිරිනැමුණා|බෙදා\s*දුන්නා|ලබා\s*දුන්නා|විවෘත\s*කෙරුණා|ආරම්භ\s*කෙරුණා|ස්ථාපිත\s*කෙරුණා|සම්පූර්ණ\s*කෙරුණා|පැවැත්වුවා|වුණා|කළා|දුන්නා|ගත්තා|තැබුවා)$/;
+    const distinctFinite = /(පිරිනැමුණා|බෙදා\s*දුන්නා|ලබා\s*දුන්නා|කෙරුණා|පැවැත්වුවා|වුණා|කළා|දුන්නා|ගත්තා|තැබුවා)$/;
 
     if (distinctFinite.test(txt)) {
 
