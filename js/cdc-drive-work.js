@@ -10,7 +10,10 @@
   let folderId = null;
   let fileCache = null;
   let scriptsTimer = null;
-  let silentTried = false;
+  let lastSilentAt = 0;
+  let pendingResolve = null;
+  let pendingReject = null;
+  let refreshTimer = null;
 
   function token() { return localStorage.getItem(TOKEN_KEY) || ""; }
   function isConnected() {
@@ -26,33 +29,51 @@
         reject(new Error("Google sign-in library not loaded yet"));
         return;
       }
+      pendingResolve = resolve;
+      pendingReject = reject;
       if (!tokenClient) {
         tokenClient = google.accounts.oauth2.initTokenClient({
           client_id: CLIENT_ID,
           scope: "https://www.googleapis.com/auth/drive.file",
           callback: (resp) => {
+            const res = pendingResolve; const rej = pendingReject;
+            pendingResolve = null; pendingReject = null;
             if (resp && resp.access_token) {
               localStorage.setItem(TOKEN_KEY, resp.access_token);
               try { localStorage.setItem("cdc_drive_work_ever", "1"); } catch (_) {}
-              if (resp.expires_in) localStorage.setItem(EXP_KEY, String(Date.now() + Number(resp.expires_in) * 1000));
+              if (resp.expires_in) {
+                localStorage.setItem(EXP_KEY, String(Date.now() + Number(resp.expires_in) * 1000));
+                scheduleRefresh(Number(resp.expires_in));
+              }
               fileCache = null; folderId = null;
-              resolve(true);
-            } else {
-              reject(new Error((resp && resp.error) || "Google sign-in failed"));
+              if (res) res(true);
+            } else if (rej) {
+              rej(new Error((resp && resp.error) || "Google sign-in failed"));
             }
           },
-          error_callback: (err) => reject(new Error((err && err.message) || "Google sign-in failed"))
+          error_callback: (err) => {
+            const rej = pendingReject;
+            pendingResolve = null; pendingReject = null;
+            if (rej) rej(new Error((err && err.message) || "Google sign-in failed"));
+          }
         });
       }
       tokenClient.requestAccessToken({ prompt: promptMode !== undefined ? promptMode : (isConnected() ? "" : "consent") });
     });
   }
 
+  function scheduleRefresh(expiresInSec) {
+    try { if (refreshTimer) clearTimeout(refreshTimer); } catch (_) {}
+    const delay = Math.max(15000, (Number(expiresInSec || 3600) - 300) * 1000);
+    refreshTimer = setTimeout(() => { trySilentConnect(true).catch(() => {}); }, delay);
+  }
+
   function trySilentConnect(force) {
     if (isConnected()) return Promise.resolve(true);
-    if (silentTried && !force) return Promise.resolve(false);
     try { if (!localStorage.getItem("cdc_drive_work_ever")) return Promise.resolve(false); } catch (_) { return Promise.resolve(false); }
-    silentTried = true;
+    const now = Date.now();
+    if (!force && now - lastSilentAt < 60000) return Promise.resolve(false);
+    lastSilentAt = now;
     return connect("").then(() => true).catch(() => false);
   }
 
