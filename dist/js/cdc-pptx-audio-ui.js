@@ -185,7 +185,7 @@
 
       if (!grp) return null;
 
-      return state.divisionAudios[grp.groupKey] || state.divisionAudios[grp.info.key] || null;
+      return state.divisionAudios[_persistKey(grp)] || null;
 
     }
 
@@ -195,15 +195,13 @@
 
       const divKey = grp.info && grp.info.key ? grp.info.key : "";
 
-      Object.keys(state.divisionAudios).forEach((k) => {
-        if (k === grp.groupKey || (divKey && (k === divKey || k.startsWith(divKey + "__")))) {
-          const old = state.divisionAudios[k];
-          if (old && old.objectUrl && old.objectUrl !== (entry && entry.objectUrl)) {
-            try { URL.revokeObjectURL(old.objectUrl); } catch (_) {}
-          }
-          delete state.divisionAudios[k];
-        }
-      });
+      const pk = _persistKey(grp);
+
+      const oldEntry = state.divisionAudios[pk];
+      if (oldEntry && oldEntry.objectUrl && oldEntry.objectUrl !== (entry && entry.objectUrl)) {
+        try { URL.revokeObjectURL(oldEntry.objectUrl); } catch (_) {}
+      }
+      delete state.divisionAudios[pk];
 
       if (state.excludedAudioKeys) {
         state.excludedAudioKeys.delete(grp.groupKey);
@@ -212,20 +210,18 @@
 
       if (!entry) {
 
-        _idbDeleteDivision(grp);
+        _idbDelete(pk);
         if (window.CdcDriveWork && CdcDriveWork.isConnected()) CdcDriveWork.removeAudio(_grpYm(grp), divKey).catch(() => {});
 
       } else {
 
-        state.divisionAudios[grp.groupKey] = entry;
-
-        if (grp.info && grp.info.key) state.divisionAudios[grp.info.key] = entry;
+        state.divisionAudios[pk] = entry;
 
         if (state.excludedAudioKeys) state.excludedAudioKeys.delete(grp.groupKey);
 
         if (entry.bytes) {
           const b = entry.bytes;
-          _idbDeleteDivision(grp).then(() => _idbPut({ key: _persistKey(grp), name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "", bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), savedAt: Date.now(), generatedAt: entry.generatedAt || 0 }));
+          _idbPut({ key: pk, name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "", bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), savedAt: Date.now(), generatedAt: entry.generatedAt || 0 });
           if (entry.generatedAt && !entry._fromDrive && _isDriveSaveOn(_grpYm(grp)) && window.CdcDriveWork && CdcDriveWork.isConnected()) {
             CdcDriveWork.pushAudio(_grpYm(grp), divKey, b, { generatedAt: entry.generatedAt, slideDurations: entry.slideDurations || null, name: entry.name || "voiceover.wav" }).catch(() => {});
           }
@@ -1077,6 +1073,9 @@
 
             if (!item) continue;
 
+            const grpMonths = new Set((grp.items || []).map((i) => String(i.date || i.activityDate || "").slice(0, 7)).filter(Boolean));
+            if (grpMonths.size !== 1 || !grpMonths.has(ym)) continue;
+
             try {
 
               const aUrl = `assets/voiceovers/${encodeURIComponent(ym)}/${encodeURIComponent(item.file)}?t=${Date.now()}`;
@@ -1172,6 +1171,8 @@
       } catch (_) {}
       for (const grp of groups) {
         if (!_isDriveSaveOn(_grpYm(grp))) continue;
+        const grpMonths = new Set((grp.items || []).map((i) => String(i.date || i.activityDate || "").slice(0, 7)).filter(Boolean));
+        if (grpMonths.size !== 1 || !grpMonths.has(_grpYm(grp))) continue;
         if (getDivisionAudio(grp)) continue;
         try {
           const got = await CdcDriveWork.pullAudio(_grpYm(grp), grp.info && grp.info.key);
