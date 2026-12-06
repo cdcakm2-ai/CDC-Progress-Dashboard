@@ -10,6 +10,7 @@
   let folderId = null;
   let fileCache = null;
   let scriptsTimer = null;
+  let silentTried = false;
 
   function token() { return sessionStorage.getItem(TOKEN_KEY) || ""; }
   function isConnected() {
@@ -32,6 +33,7 @@
           callback: (resp) => {
             if (resp && resp.access_token) {
               sessionStorage.setItem(TOKEN_KEY, resp.access_token);
+              try { localStorage.setItem("cdc_drive_work_ever", "1"); } catch (_) {}
               if (resp.expires_in) sessionStorage.setItem(EXP_KEY, String(Date.now() + Number(resp.expires_in) * 1000));
               fileCache = null; folderId = null;
               resolve(true);
@@ -44,6 +46,13 @@
       }
       tokenClient.requestAccessToken({ prompt: isConnected() ? "" : "consent" });
     });
+  }
+
+  function trySilentConnect() {
+    if (silentTried || isConnected()) return Promise.resolve(isConnected());
+    try { if (!localStorage.getItem("cdc_drive_work_ever")) return Promise.resolve(false); } catch (_) { return Promise.resolve(false); }
+    silentTried = true;
+    return connect().then(() => true).catch(() => false);
   }
 
   async function api(url, opts) {
@@ -184,7 +193,7 @@
   }
 
   window.CdcDriveWork = {
-    isConnected, connect, listFiles, upload, download, remove, removeByPrefix,
+    isConnected, connect, trySilentConnect, listFiles, upload, download, remove, removeByPrefix,
     queueScriptsSync, syncScriptsNow, pullScripts, pushAudio, pullAudio, removeAudio
   };
 })();
