@@ -828,7 +828,7 @@
 
       [/සංවිධානය\s*කරන\s*ලදී/g, "සංවිධානය කළා"],
 
-      [/පවත්වන\s*ලදී/g, "පැවැත්වුවා"],
+      [/පවත්වන\s*ලදී/g, "පැවැත්වුණා"],
 
       [/සිදු\s*කරන\s*ලදී/g, "කළා"],
 
@@ -879,6 +879,14 @@
       .trim();
 
     txt = spokenRegisterSi(txt);
+
+    txt = txt
+
+      .replace(/\s*\d{4}\s+(?:ජනවාරි|පෙබරවාරි|මාර්තු|අප්‍රේල්|මැයි|ජූනි|ජූලි|අගෝස්තු|සැප්තැම්බර්|ඔක්තෝබර්|ඔක්තෝම්බර්|නොවැම්බර්|දෙසැම්බර්)\s+\d{1,2}\s+වන\s+දින\s*/g, " ")
+
+      .replace(/\s+/g, " ")
+
+      .trim();
 
     if (!txt) {
 
@@ -972,7 +980,7 @@
 
     // 3. Keep other genuinely distinct natural Sinhala finite verbs (දුන්නා, පිරිනැමුණා, විවෘත කෙරුණා, කළා, විය, etc.)
 
-    const distinctFinite = /(පිරිනැමුණා|බෙදා\s*දුන්නා|ලබා\s*දුන්නා|විවෘත\s*කෙරුණා|ආරම්භ\s*කෙරුණා|ස්ථාපිත\s*කෙරුණා|අවසන්\s*විය|සම්පූර්ණ\s*කෙරුණා|සිදු\s*විය|විය|වුණා|කළා|දුන්නා|ගත්තා|තැබුවා|කළේය|ලදී)$/;
+    const distinctFinite = /(පිරිනැමුණා|බෙදා\s*දුන්නා|ලබා\s*දුන්නා|විවෘත\s*කෙරුණා|ආරම්භ\s*කෙරුණා|ස්ථාපිත\s*කෙරුණා|සම්පූර්ණ\s*කෙරුණා|පැවැත්වුවා|වුණා|කළා|දුන්නා|ගත්තා|තැබුවා)$/;
 
     if (distinctFinite.test(txt)) {
 
@@ -1122,7 +1130,21 @@
 
         }
 
-        if (body.length > 220) {
+        if (!userEdited) {
+
+          const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
+
+          if (sents.length > 1 && sents[0].length >= 25) {
+
+            body = sents[0];
+
+          } else if (body.length > 220) {
+
+            body = sents[0] && sents[0].length >= 25 ? sents[0] : body.slice(0, 210).replace(/\s+\S*$/, "").trim();
+
+          }
+
+        } else if (body.length > 220) {
 
           const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
 
