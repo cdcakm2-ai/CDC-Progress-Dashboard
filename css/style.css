@@ -275,6 +275,18 @@ body {
   color: #E0F2FE;
 }
 
+.nav-tab-btn .nav-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.nav-tab-btn .admin-badge {
+  background: rgba(217, 119, 6, 0.22);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #FDE68A;
+}
+
 /* Sidebar Footer Box */
 .sidebar-footer {
   padding: 1.1rem;
