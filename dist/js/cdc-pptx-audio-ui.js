@@ -2245,12 +2245,6 @@
 
 
 
-      sec.addEventListener("click", () => {
-        if (window.CdcDriveWork && !CdcDriveWork.isConnected() && CdcDriveWork.trySilentConnect) {
-          CdcDriveWork.trySilentConnect(true).then((ok) => { if (ok) { renderDriveConnectState(); renderDriveSaveState(); restoreFromDrive(getActiveGroups()); } });
-        }
-      }, { once: true });
-
       const driveConnectBtn = sec.querySelector("#cdcDriveConnectBtn");
       if (driveConnectBtn) {
         driveConnectBtn.addEventListener("click", async () => {
