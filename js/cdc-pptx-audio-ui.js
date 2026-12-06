@@ -109,6 +109,19 @@
     async function _idbDelete(key) {
       try { const db = await _idbOpen(); await new Promise((res, rej) => { const tx = db.transaction(_IDB_STORE, "readwrite"); tx.objectStore(_IDB_STORE).delete(key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close(); } catch (_) {}
     }
+    async function _idbDeleteDivision(grp) {
+      const prefix = `${grp.info && grp.info.key ? grp.info.key : grp.groupKey}::`;
+      try {
+        const db = await _idbOpen();
+        await new Promise((res, rej) => {
+          const tx = db.transaction(_IDB_STORE, "readwrite");
+          const rq = tx.objectStore(_IDB_STORE).getAllKeys();
+          rq.onsuccess = () => { (rq.result || []).forEach((k) => { if (String(k).startsWith(prefix)) tx.objectStore(_IDB_STORE).delete(k); }); };
+          tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+        });
+        db.close();
+      } catch (_) {}
+    }
     async function _idbClear() {
       try { const db = await _idbOpen(); await new Promise((res, rej) => { const tx = db.transaction(_IDB_STORE, "readwrite"); tx.objectStore(_IDB_STORE).clear(); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close(); } catch (_) {}
     }
@@ -133,6 +146,7 @@
           const buf = rec.bytes instanceof ArrayBuffer ? rec.bytes : new Uint8Array(rec.bytes).buffer;
           const analyzed = await AudioEngine.decodeAndAnalyzeAudio(buf.slice(0), rec.name || "voiceover.wav", grp.sentences, grp.items.length, "auto");
           analyzed.matchReason = rec.matchReason || "Save කළ Audio";
+          if (rec.generatedAt) analyzed.generatedAt = rec.generatedAt;
           setDivisionAudio(grp, analyzed);
           loaded++;
         } catch (_) {}
@@ -153,31 +167,38 @@
 
     function setDivisionAudio(grp, entry) {
 
-      const prev = state.divisionAudios[grp.groupKey];
+      const divKey = grp.info && grp.info.key ? grp.info.key : "";
 
-      if (prev && prev.objectUrl && prev.objectUrl !== (entry && entry.objectUrl)) {
+      Object.keys(state.divisionAudios).forEach((k) => {
+        if (k === grp.groupKey || (divKey && (k === divKey || k.startsWith(divKey + "__")))) {
+          const old = state.divisionAudios[k];
+          if (old && old.objectUrl && old.objectUrl !== (entry && entry.objectUrl)) {
+            try { URL.revokeObjectURL(old.objectUrl); } catch (_) {}
+          }
+          delete state.divisionAudios[k];
+        }
+      });
 
-        try { URL.revokeObjectURL(prev.objectUrl); } catch (_) {}
-
+      if (state.excludedAudioKeys) {
+        state.excludedAudioKeys.delete(grp.groupKey);
+        if (divKey) state.excludedAudioKeys.delete(divKey);
       }
 
       if (!entry) {
 
-        delete state.divisionAudios[grp.groupKey];
-
-        if (state.sortBy === "division") delete state.divisionAudios[grp.info.key];
-
-        _idbDelete(_persistKey(grp));
+        _idbDeleteDivision(grp);
 
       } else {
 
         state.divisionAudios[grp.groupKey] = entry;
 
+        if (grp.info && grp.info.key) state.divisionAudios[grp.info.key] = entry;
+
         if (state.excludedAudioKeys) state.excludedAudioKeys.delete(grp.groupKey);
 
         if (entry.bytes) {
           const b = entry.bytes;
-          _idbPut({ key: _persistKey(grp), name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "", bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), savedAt: Date.now() });
+          _idbDeleteDivision(grp).then(() => _idbPut({ key: _persistKey(grp), name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "", bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), savedAt: Date.now(), generatedAt: entry.generatedAt || 0 }));
         }
 
       }
@@ -745,6 +766,8 @@
         ? `Gemini TTS (${state.ttsVoice})`
         : `Cloud AI Proxy (${state.ttsVoice} • Key අවශ්‍ය නැත)`;
 
+      analyzed.generatedAt = Date.now();
+
       setDivisionAudio(grp, analyzed);
 
       return analyzed;
@@ -1014,7 +1037,9 @@
 
           for (const grp of groups) {
 
-            if (!force && getDivisionAudio(grp)) continue;
+            const existingAudio = getDivisionAudio(grp);
+            if (existingAudio && existingAudio.generatedAt) continue;
+            if (!force && existingAudio) continue;
 
             const slug = grp.info && grp.info.key ? String(grp.info.key).toLowerCase() : "";
 
@@ -1247,6 +1272,7 @@
                 <div style="font-size:0.71rem;color:#cbd5e1;margin-top:0.2rem;word-break:break-all;">${esc(audio.name)}</div>
 
                 ${audio.matchReason ? `<div style="font-size:0.67rem;color:#94a3b8;">${esc(audio.matchReason)}</div>` : ""}
+                ${audio.generatedAt ? `<div style="font-size:0.67rem;color:#34d399;font-weight:700;">අලුත් එක ✓ ${new Date(audio.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>` : ""}
 
               </div>
 
