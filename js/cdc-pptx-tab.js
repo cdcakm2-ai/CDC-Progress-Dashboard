@@ -2425,6 +2425,7 @@
 
           state.scriptOverrides[_currentScriptItems[i].scriptKey || _currentScriptItems[i].groupKey] = ta.value;
           try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides)); } catch (_) {}
+          if (window.CdcDriveWork) CdcDriveWork.queueScriptsSync(state.scriptOverrides);
 
         }
 
@@ -2886,6 +2887,10 @@
 
             <button type="button" class="cdc-sec-btn" id="cdcAudioLoadServerBtn" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);"><i class="bi bi-cloud-arrow-down-fill"></i> සූදානම් Audio Load කරන්න</button>
 
+            <button type="button" class="cdc-sec-btn" id="cdcDriveConnectBtn"><i class="bi bi-google"></i> Drive එකට Connect කරන්න</button>
+
+            <button type="button" class="cdc-sec-btn" id="cdcDriveFinishBtn" style="color:#fca5a5;"><i class="bi bi-trash"></i> වැඩ ඉවරයි — Drive එකෙන් Delete කරන්න</button>
+
             <button type="button" class="cdc-sec-btn" id="cdcAudioDownloadZipBtn" disabled><i class="bi bi-file-zip"></i> සියලුම Audio (.ZIP) බාගත කරන්න</button>
 
             <button type="button" class="cdc-sec-btn" id="cdcAudioClearAllBtn" style="color:#fca5a5;"><i class="bi bi-x-circle"></i> සියලු Audio ඉවත් කරන්න</button>
@@ -2893,6 +2898,8 @@
           </div>
 
         </div>
+
+        <div id="cdcDriveInProgress" style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;margin-bottom:0.55rem;font-size:0.78rem;color:#94a3b8;"></div>
 
         <div class="cdc-table-wrap" style="max-height:310px;">
 
@@ -4327,6 +4334,14 @@
         modal.classList.remove("open");
 
       }, 1100);
+
+      setTimeout(() => {
+        if (window.CdcDriveWork && CdcDriveWork.isConnected() && confirm("PPT එක හදලා ඉවරද? Drive එකේ audio සහ script delete කරන්නද?")) {
+          window.__cdcDriveFinishConfirmed = true;
+          const fb = document.getElementById("cdcDriveFinishBtn");
+          if (fb) fb.click();
+        }
+      }, 1600);
 
     } catch (err) {
 
