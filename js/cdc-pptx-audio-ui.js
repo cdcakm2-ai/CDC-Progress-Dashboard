@@ -1277,14 +1277,18 @@
       const on = yms.length > 0 && yms.every((ym) => _isDriveSaveOn(ym)) && window.CdcDriveWork && CdcDriveWork.isConnected();
       if (on) {
         btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Drive එකේ Save වෙනවා ✓`;
-        btn.style.color = "#6ee7b7";
-        btn.style.borderColor = "rgba(52,211,153,0.7)";
-        btn.style.background = "rgba(16,185,129,0.18)";
+        btn.style.color = "#ffffff";
+        btn.style.borderColor = "#22c55e";
+        btn.style.background = "#16a34a";
+        btn.style.fontWeight = "800";
+        btn.style.boxShadow = "0 0 0 2px rgba(34,197,94,0.5), 0 4px 14px rgba(22,163,74,0.5)";
       } else {
         btn.innerHTML = `<i class="bi bi-cloud-arrow-up"></i> Drive එකේ Save කරන්න`;
         btn.style.color = "";
         btn.style.borderColor = "";
         btn.style.background = "";
+        btn.style.fontWeight = "";
+        btn.style.boxShadow = "";
       }
     }
 
@@ -2274,8 +2278,10 @@
             const allOn = yms.length > 0 && yms.every((ym) => _isDriveSaveOn(ym));
             if (allOn) {
               yms.forEach((ym) => _setDriveSave(ym, false));
+              renderDriveSaveState();
             } else {
               yms.forEach((ym) => _setDriveSave(ym, true));
+              renderDriveSaveState();
               await restoreFromDrive(groups);
               for (const ym of yms) await CdcDriveWork.syncScriptsMonthNow(ym, _monthScriptOverrides(ym, groups));
             }
