@@ -275,6 +275,35 @@ body {
   color: #E0F2FE;
 }
 
+.nav-tab-btn .nav-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.nav-tab-btn[data-tab="status"] {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 0.6rem;
+}
+
+.nav-tab-btn[data-tab="status"] .nav-label {
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.nav-tab-btn .admin-badge {
+  flex: 0 0 auto;
+  margin-left: 0.35rem;
+  padding: 0.14rem 0.45rem;
+  font-size: 0.68rem;
+  background: rgba(217, 119, 6, 0.22);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #FDE68A;
+}
+
 /* Sidebar Footer Box */
 .sidebar-footer {
   padding: 1.1rem;

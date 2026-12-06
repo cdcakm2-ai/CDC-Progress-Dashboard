@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
 
   <!-- Application Stylesheets -->
-  <link rel="stylesheet" href="css/style.css?v=20261205fix4" />
+  <link rel="stylesheet" href="css/style.css?v=20261206sidebar3" />
   <link rel="stylesheet" href="css/glassmorphism.css?v=21" />
   <link rel="stylesheet" href="css/responsive.css?v=20261204v5" />
   <link rel="stylesheet" href="css/premium-3d-glass.css?v=7" />
@@ -113,27 +113,27 @@
         <!-- 1. සමස්ත ප්‍රගතිය -->
         <button class="nav-tab-btn active" data-tab="overview">
           <span class="nav-icon-badge"><i class="bi bi-speedometer2"></i></span>
-          <span>1. සමස්ත ප්‍රගතිය</span>
+          <span class="nav-label">සමස්ත ප්‍රගතිය</span>
         </button>
 
         <!-- 2. අලුත්ම මාසයේ ප්‍රගතිය -->
         <button class="nav-tab-btn" data-tab="latest-month">
           <span class="nav-icon-badge"><i class="bi bi-calendar-check"></i></span>
-          <span id="sideLatestMonthLabel">2. අලුත්ම මාසයේ ප්‍රගතිය</span>
+          <span class="nav-label" id="sideLatestMonthLabel">අලුත්ම මාසයේ ප්‍රගතිය</span>
         </button>
 
 
         <!-- 3. වැඩසටහන් විස්තර -->
         <button class="nav-tab-btn" data-tab="activities">
           <span class="nav-icon-badge"><i class="bi bi-card-checklist"></i></span>
-          <span>3. වැඩසටහන් විස්තර</span>
+          <span class="nav-label">වැඩසටහන් විස්තර</span>
           <span class="tab-badge" id="sideActivitiesBadge">488</span>
         </button>
 
         <!-- 4. ප්‍රගති විශ්ලේෂණය -->
         <button class="nav-tab-btn" data-tab="analytics">
           <span class="nav-icon-badge"><i class="bi bi-bar-chart-steps"></i></span>
-          <span>4. ප්‍රගති විශ්ලේෂණය</span>
+          <span class="nav-label">ප්‍රගති විශ්ලේෂණය</span>
         </button>
 
         <div class="sidebar-nav-label" style="margin-top: 0.8rem;">ලේඛන හා පද්ධතිය</div>
@@ -141,13 +141,14 @@
         <!-- 5. වාර්තා හා බාගත කිරීම් -->
         <button class="nav-tab-btn" data-tab="reports">
           <span class="nav-icon-badge"><i class="bi bi-file-earmark-arrow-down"></i></span>
-          <span>5. වාර්තා හා බාගත කිරීම්</span>
+          <span class="nav-label">වාර්තා හා බාගත කිරීම්</span>
         </button>
 
         <!-- 6. දත්ත යාවත්කාලීන තත්ත්වය -->
         <button class="nav-tab-btn admin-only" data-tab="status" style="display: none;">
           <span class="nav-icon-badge"><i class="bi bi-arrow-repeat"></i></span>
-          <span>6. දත්ත යාවත්කාලීන තත්ත්වය</span>
+          <span class="nav-label">දත්ත යාවත්කාලීන තත්ත්වය</span>
+          <span class="tab-badge admin-badge">Admin</span>
         </button>
       </nav>
 
@@ -2001,7 +2002,7 @@
   <script>var _v=(window.location.search.indexOf('refresh=')!==-1)?Date.now():Math.floor(Date.now()/60000);document.write('<script src="js/data.js?v='+_v+'"><\/script>');</script>
   <script src="js/sheets-service.js?v=20261125v2"></script>
   <script src="js/charts.js?v=20261205fix4"></script>
-  <script src="js/app.js?v=20261205fix5"></script>
+  <script src="js/app.js?v=20261206sidebar1"></script>
   <script src="js/pptx-export.js?v=6"></script>
 <script id="cdc-topbar-util-js">(function(){function syncAllTabs(){const d=window.PSS_DATA||window.CDC_DATA;if(!d||!Array.isArray(d.activities))return;const total=d.activities.length;const days=new Set(d.activities.map(a=>a.date).filter(Boolean)).size;const ms=Array.isArray(d.monthlyStats)&&d.monthlyStats.length?d.monthlyStats:[];const lastM=ms.length?ms[ms.length-1]:null;const firstM=ms.length?ms[0]:null;const setTxt=(id,val)=>{const el=document.getElementById(id);if(el)el.textContent=val;};setTxt("sideActivitiesBadge",String(total));setTxt("hpCompletedCount",total+" වැඩසටහන්");setTxt("kpiTotalActivities",String(total));setTxt("anKpiTotalActs",String(total));setTxt("anMomFooterTotal",String(total));setTxt("anDeepdiveCompletedText","වැඩසටහන් "+total+" ම ක්ෂේත්‍ර මට්ටමින් සම්පූර්ණයි");const execEl=document.getElementById("anExecSummaryDailyText");if(execEl){const avg=(days?(total/days).toFixed(2):"0");execEl.textContent="දින "+days+" ක් පුරා වැඩසටහන් "+total+" ක් පවත්වා ඇති අතර සාමාන්‍යයක් ලෙස එක් සක්‍රිය දිනයකදී වැඩසටහන් "+avg+" ක් ක්‍රියාත්මක වී ඇත.";}if(firstM&&lastM){const range=(firstM.monthSi||firstM.monthName)+" – "+(lastM.monthSi||lastM.monthName);document.querySelectorAll(".dynamic-period-range").forEach(el=>el.textContent=range);document.querySelectorAll(".dynamic-month-count").forEach(el=>el.textContent="මාස "+ms.length);setTxt("anMomCurrLabel",(lastM.sinhalaMonth||"")+" "+(lastM.month||"").slice(0,4)+" (වත්මන් මාසය)");}const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false);let n;while((n=w.nextNode())){if(!n.nodeValue)continue;if(n.nodeValue.includes("(488)"))n.nodeValue=n.nodeValue.replace("(488)","("+total+")");if(n.nodeValue.includes("වැඩසටහන් 488 දක්වා"))n.nodeValue=n.nodeValue.replace("වැඩසටහන් 488 දක්වා","වැඩසටහන් "+total+" දක්වා");if(n.nodeValue.trim()==="488 වැඩසටහන්")n.nodeValue=n.nodeValue.replace("488 වැඩසටහන්",total+" වැඩසටහන්");}}document.addEventListener("DOMContentLoaded",function(){const rBtn=document.getElementById("topbarRefreshBtn");if(rBtn){rBtn.addEventListener("click",function(){rBtn.classList.add("spinning");const base=window.location.origin+window.location.pathname;window.location.replace(base+"?refresh="+Date.now()+window.location.hash);});}syncAllTabs();setTimeout(syncAllTabs,600);setTimeout(syncAllTabs,1800);});})();</script>
 <script id="cdc-visual-anim-js">(function(){if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;function animBars(root){(root||document).querySelectorAll(".progress-fill,.table-progress-fill").forEach(function(el){if(el.dataset.cdcBarAnim)return;var w=el.style.width;if(!w||w==="0%")return;el.dataset.cdcBarAnim="1";el.style.width="0%";requestAnimationFrame(function(){requestAnimationFrame(function(){el.style.width=w;});});setTimeout(function(){el.style.width=w;},650);});}function animCounters(){["kpiTotalActivities","kpiTotalDivisions","kpiTotalActiveDays","kpiTotalPhotos"].forEach(function(id){var el=document.getElementById(id);if(!el||el.dataset.cdcCntAnim)return;var raw=(el.textContent||"").replace(/,/g,"").trim();var target=parseInt(raw,10);if(!target||target<=0)return;el.dataset.cdcCntAnim="1";var start=performance.now(),dur=900;function step(t){var p=Math.min(1,(t-start)/dur);var e=1-Math.pow(1-p,3);el.textContent=Math.round(target*e).toLocaleString("en-US");if(p<1)requestAnimationFrame(step);else el.textContent=target.toLocaleString("en-US");}requestAnimationFrame(step);});}document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){animBars();animCounters();},350);document.querySelectorAll(".nav-tab-btn,.subtab-btn").forEach(function(b){b.addEventListener("click",function(){setTimeout(function(){animBars();},180);});});});})();</script>
