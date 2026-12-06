@@ -11,6 +11,7 @@
   let fileCache = null;
   let scriptsTimer = null;
   let lastSilentAt = 0;
+  let silentTried = false;
   let pendingResolve = null;
   let pendingReject = null;
   let refreshTimer = null;
@@ -58,7 +59,9 @@
           }
         });
       }
-      tokenClient.requestAccessToken({ prompt: promptMode !== undefined ? promptMode : (isConnected() ? "" : "consent") });
+      let everConnected = false;
+      try { everConnected = !!localStorage.getItem("cdc_drive_work_ever"); } catch (_) {}
+      tokenClient.requestAccessToken({ prompt: promptMode !== undefined ? promptMode : (isConnected() || everConnected ? "" : "consent") });
     });
   }
 
@@ -71,6 +74,8 @@
   function trySilentConnect(force) {
     if (isConnected()) return Promise.resolve(true);
     try { if (!localStorage.getItem("cdc_drive_work_ever")) return Promise.resolve(false); } catch (_) { return Promise.resolve(false); }
+    if (!force && silentTried) return Promise.resolve(false);
+    silentTried = true;
     const now = Date.now();
     if (!force && now - lastSilentAt < 60000) return Promise.resolve(false);
     lastSilentAt = now;
