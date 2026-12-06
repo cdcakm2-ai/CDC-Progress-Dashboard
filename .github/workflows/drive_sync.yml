@@ -54,7 +54,7 @@ jobs:
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
           AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
-          AI_BATCH: ${{ github.event.inputs.ai_batch || '40' }}
+          AI_BATCH: ${{ github.event.inputs.ai_batch || '5' }}
         run: |
           cat << 'PYEOF' > scripts/incremental_drive_sync_v11.py
           """
@@ -277,7 +277,7 @@ jobs:
                       "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                       "generationConfig": {"temperature": 0.25},
                   }
-                  max_tries = max(3, len(keys) * 2)
+                  max_tries = max(1, len(keys))
                   for attempt in range(max_tries):
                       now = time.time()
                       chosen = -1
@@ -463,7 +463,7 @@ jobs:
               print(f"AI Polish config: gemini_keys={len(_parse_gemini_keys(gemini_key))}, has_ai_api_key={bool(api_key)}, model={model}")
               base_url = os.environ.get("AI_BASE_URL", "").strip() or "https://api.openai.com/v1"
               try:
-                  batch = max(1, min(200, int(os.environ.get("AI_BATCH", "40"))))
+                  batch = max(1, min(200, int(os.environ.get("AI_BATCH", "5"))))
               except Exception:
                   batch = 40
               def _sort_key(a):
@@ -485,6 +485,9 @@ jobs:
                           changed = True
                   except Exception as e:
                       print(f" - AI polish skipped for {act.get('id')}: {e}")
+                      if "429" in str(e):
+                          print("AI polish rate-limited; stopping this run and retrying next sync.")
+                          break
               if done:
                   remaining = sum(1 for a in all_acts if a.get("aiPolishVersion") != AI_POLISH_VERSION)
                   print(f"AI-polished {done} activities to v{AI_POLISH_VERSION} (remaining unpolished: {remaining}).")
