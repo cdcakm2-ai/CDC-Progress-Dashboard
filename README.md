@@ -14,6 +14,14 @@
 * **අතුරුමුහුණත (UI):** 100% Responsive (Mobile, Tablet, Desktop)
 * **වාර්තා සම්පාදනය:** PDF (A4), Excel (XLSX), CSV ආකෘතිවලින් වැඩසටහන් අනුව ගොනු කළ ඡායාරූප සහ අවසන් පිටු ප්‍රගති ප්‍රස්ථාර සමඟ නිල වාර්තා බාගත කිරීමේ හැකියාව
 
+### ⚡ Live updates (2026-12-08)
+
+අලුත් form submission එකක් dashboard එකේ පේන්නේ විනාඩියකින් විතර —
+Master Sheet එක dashboard එකෙන්ම කෙලින්ම බලනවා
+(`js/sheets-service.js` live merge), GitHub sync එක විනාඩි 5කට වරක්
+දුවනවා. විස්තර සහ Apps Script trigger එක සකසන විදිහ:
+[`scripts/LIVE_UPDATE_SETUP.md`](scripts/LIVE_UPDATE_SETUP.md).
+
 ### 🚀 සජීවීව ධාවනය කිරීම (Quick Start)
 
 වෙබ් බ්‍රවුසරයකින් `index.html` ගොනුව විවෘත කිරීමෙන් හෝ ඕනෑම Local HTTP සේවාදායකයක් මගින් ධාවනය කළ හැ:
