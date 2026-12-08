@@ -292,10 +292,10 @@ pending_10 = [
     {"nameSi": "118 ගනේගොඩ", "series": 118},
     {"nameSi": "130 හාලිවල", "series": 130},
     {"nameSi": "130 කැරැන්විල ජනපදය", "series": 130},
-    {"nameSi": "135 මීගොඩ", "series": 135},
-    {"nameSi": "135 මැලෑගොඩ", "series": 135},
-    {"nameSi": "135 ගල්ගමුව", "series": 135},
-    {"nameSi": "135 දිවුලාන", "series": 135}
+    {"nameSi": "135/ඒ මීගොඩ", "series": 135},
+    {"nameSi": "135/බී මැලෑගොඩ", "series": 135},
+    {"nameSi": "135/සී ගල්ගමුව", "series": 135},
+    {"nameSi": "135/ඩී දිවුලාන", "series": 135}
 ]
 
 gn_acts_map = defaultdict(list)
