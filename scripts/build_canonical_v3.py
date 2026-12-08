@@ -286,12 +286,12 @@ for idx, a in enumerate(canonical_acts, 1):
 # Master 63 GN Divisions
 # 53 active from sheets + 10 pending
 pending_10 = [
-    {"nameSi": "109 බදුන්ගොඩ", "series": 109},
-    {"nameSi": "112 වලහන්දූව", "series": 112},
-    {"nameSi": "112 යග්ගහ", "series": 112},
+    {"nameSi": "109/සී බදුන්ගොඩ", "series": 109},
+    {"nameSi": "112/ඒ වලහන්දූව", "series": 112},
+    {"nameSi": "112/බී යග්ගහ", "series": 112},
     {"nameSi": "118 ගනේගොඩ", "series": 118},
-    {"nameSi": "130 හාලිවල", "series": 130},
-    {"nameSi": "130 කැරැන්විල ජනපදය", "series": 130},
+    {"nameSi": "130/බී හාලිවල", "series": 130},
+    {"nameSi": "130/එෆ් කැරැන්විල ජනපදය", "series": 130},
     {"nameSi": "135/ඒ මීගොඩ", "series": 135},
     {"nameSi": "135/බී මැලෑගොඩ", "series": 135},
     {"nameSi": "135/සී ගල්ගමුව", "series": 135},
