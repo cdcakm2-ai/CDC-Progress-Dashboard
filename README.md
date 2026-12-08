@@ -14,12 +14,12 @@
 * **අතුරුමුහුණත (UI):** 100% Responsive (Mobile, Tablet, Desktop)
 * **වාර්තා සම්පාදනය:** PDF (A4), Excel (XLSX), CSV ආකෘතිවලින් වැඩසටහන් අනුව ගොනු කළ ඡායාරූප සහ අවසන් පිටු ප්‍රගති ප්‍රස්ථාර සමඟ නිල වාර්තා බාගත කිරීමේ හැකියාව
 
-### ⚡ Live updates (2026-12-08)
+### ⚡ Polished-only updates (2026-12-08)
 
-අලුත් form submission එකක් dashboard එකේ පේන්නේ විනාඩියකින් විතර —
-Master Sheet එක dashboard එකෙන්ම කෙලින්ම බලනවා
-(`js/sheets-service.js` live merge), GitHub sync එක විනාඩි 5කට වරක්
-දුවනවා. විස්තර සහ Apps Script trigger එක සකසන විදිහ:
+අලුත් form submission එකක් dashboard එකේ පේන්නේ AI-polish කරලා
+විතරයි — GitHub sync එක විනාඩි 5කට වරක් දුවනවා (Apps Script instant
+trigger එකෙන් විනාඩි 2-3ක් ඇතුළත). Unpolished live preview එක ඉවත්
+කළා. විස්තර සහ Apps Script trigger එක සකසන විදිහ:
 [`scripts/LIVE_UPDATE_SETUP.md`](scripts/LIVE_UPDATE_SETUP.md).
 
 ### 🚀 සජීවීව ධාවනය කිරීම (Quick Start)
