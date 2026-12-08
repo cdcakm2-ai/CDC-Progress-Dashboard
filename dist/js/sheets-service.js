@@ -9,6 +9,13 @@
  * - Primary Drive Folder: 1jBY0y_QWiinEPXEpEU6OwesPmlIna33C
  * - Sheet 1 (Phase 1): 1JGjlJxPri48nzVyRgZS1hd8_VMF2t7rU0_KU-xEnYkk (GID: 887985457)
  * - Sheet 2 (Phase 2): 1H_bwTOUUGj_cpIZKfBxs74Omt0xIgtTVeWhaRA3G7WI (GID: 1451087822)
+ * - LIVE Master Responses (submit form writes here):
+ *   1KzDHDiARe-3JAPKrOxJditq4MJjT4J9_OUY2g1wAK9w, tab "Form responses 1".
+ *   The dashboard fetches this sheet's public CSV on load and every 30 s
+ *   (see mergeLiveMasterData / hasLiveMasterUpdates) so a new form
+ *   submission appears within about a minute, without waiting for the
+ *   GitHub Drive sync. Only rows that are NOT already in the canonical
+ *   data are added; existing rows add zero activities.
  */
 
 class PssSheetsService {
@@ -40,6 +47,17 @@ class PssSheetsService {
         defaultMonth: "2026-08"
       }
     ];
+
+    // LIVE source: the submit form (submit.html) writes here via Apps Script.
+    // Public CSV, no login needed. One row per submission; each row can hold
+    // up to 8 programmes in repeating 4-column slots:
+    //   programme date | description | photos | "more?" (x8),
+    // after Timestamp | officer name | GN division | programme count.
+    this.liveMasterSheet = {
+      id: "1KzDHDiARe-3JAPKrOxJditq4MJjT4J9_OUY2g1wAK9w",
+      sheetName: "Form responses 1",
+      name: "Master Responses (submit form)"
+    };
 
     // Attempt lazy init if Google Identity Services is already in DOM
     this.tryInitGoogleAuth();
@@ -203,6 +221,11 @@ class PssSheetsService {
   /**
    * Main fetch method. Returns data promise.
    * If live fetch fails (e.g. CORS or offline), seamlessly falls back to pre-compiled canonical master data.
+   * LIVE (2026-12-08): after picking the base data (cached or canonical),
+   * new rows from the Master Responses sheet are merged in (see
+   * mergeLiveMasterData). If that live fetch/parse fails for any reason,
+   * the base data is returned exactly as before — the dashboard never
+   * breaks because of the live check.
    */
   async getDashboardData(forceRefresh = false) {
     if (forceRefresh) {
@@ -210,13 +233,339 @@ class PssSheetsService {
     }
 
     const cached = this.getCachedData();
+    let base = null;
     if (cached && Array.isArray(cached.activities) && cached.activities.length > 50) {
       console.log("📦 Using cached CDC dataset from localStorage");
-      return cached;
+      base = cached;
+    } else {
+      base = (typeof window !== "undefined" && window.PSS_DATA) ? window.PSS_DATA : this.masterData;
     }
 
-    const currentMaster = (typeof window !== "undefined" && window.PSS_DATA) ? window.PSS_DATA : this.masterData;
-    return currentMaster;
+    try {
+      return await this.mergeLiveMasterData(base);
+    } catch (e) {
+      console.warn("Live Master Sheet merge failed, using base data:", e);
+      return base;
+    }
+  }
+
+  // =========================================================================
+  // LIVE Master Responses merge (2026-12-08)
+  // A new submit-form row must show on the dashboard within about a minute,
+  // not after the next GitHub Drive sync (up to 15 min, now 5 min).
+  // Strategy: fetch the Master Sheet's public CSV, parse each programme
+  // slot exactly the way the GitHub sync script does (same GN matching,
+  // same date parsing, same category rules, same photo-ID extraction),
+  // and add ONLY rows the canonical data does not already contain.
+  // Deduplication mirrors scripts/incremental_drive_sync_v11.py:
+  //   fingerprint GN|date|description + any shared Drive photo ID +
+  //   GN+date text overlap >= 0.42. Existing rows therefore add 0.
+  // Nothing already in the dashboard is changed: no existing dates,
+  // titles, totals or photos are touched, and no fact is invented —
+  // every field of a live activity comes from the sheet row itself.
+  // =========================================================================
+
+  // Sector table copied from scripts/incremental_drive_sync_v11.py
+  // (id, Sinhala name, colour, keywords). Keep in sync with that file.
+  static LIVE_SECTORS = [
+    ["religious", "ආගමික හා සංස්කෘතික", "#f59e0b", ["පූජා", "බෝධි", "සිල්", "දාන", "පන්සල", "පෙරහැර", "පොසොන්", "වෙසක්", "කඨින", "ධර්ම", "පිරිත්", "ආගමික", "සංස්කෘතික", "බෞද්ධ", "දහම්"]],
+    ["dengue", "ඩෙංගු මර්ධන", "#ef4444", ["ඩෙංගු", "මදුරු", "ධූමායන", "නිවාස පරීක්ෂා", "පරිශ්‍ර පරීක්ෂා"]],
+    ["environment", "පරිසර හා ශ්‍රමදාන", "#10b981", ["ශ්‍රමදාන", "පිරිසිදු", "පරිසර", "කසළ", "කැලි", "තණකොළ", "රුක් රෝපණ", "පැල සිටුවීම", "ඇළ", "කාණු", "පවිත්‍ර"]],
+    ["health", "සෞඛ්‍ය සායන", "#ec4899", ["සෞඛ්‍ය", "සායන", "වෛද්‍ය", "පිළිකා", "අක්ෂි", "දන්ත", "ලේ දන්", "පෝෂණ", "මව්වරු", "ප්‍රතිශක්ති"]],
+    ["education", "අධ්‍යාපන/ළමා/ක්‍රීඩා", "#159C91", ["පාසල්", "ළමා", "පුස්තකාල", "ක්‍රීඩා", "පෙරපාසල්", "ශිෂ්‍ය", "පොත්", "අධ්‍යාපන", "තරග", "බක්මහ", "අවුරුදු"]],
+    ["agriculture", "කෘෂිකාර්මික/ගෙවතු", "#84cc16", ["ගෙවතු", "කෘෂි", "වගා", "කරාබු", "පැල බෙදා", "පොහොර", "බීජ", "ගොවි", "කුඹුරු"]],
+    ["livelihood", "ස්වයං රැකියා/ජීවනෝපාය", "#8b5cf6", ["ස්වයං රැකියා", "ජීවනෝපාය", "ව්‍යවසාය", "අත්කම්", "මැහුම්", "පුහුණු", "වෙළඳ", "ප්‍රදර්ශන"]],
+    ["infrastructure", "යටිතල පහසුකම්", "#3b82f6", ["මාර්ග", "පාර", "සෝලාර්", "විදුලි පහන", "පාලම", "බෝක්කු", "ජල", "ගොඩනැගිලි", "බැකෝ", "කොන්ක්‍රීට්", "ඉදිකිරීම්"]],
+    ["welfare", "සමාජ සුභසාධන", "#06b6d4", ["සුභසාධන", "වැඩිහිටි", "වියළි ආහාර", "ආධාර", "පරිත්‍යාග", "නිවාස ආධාර", "ආබාධිත", "විශේෂ කෙයාර්"]],
+    ["awareness", "ප්‍රජා දැනුවත් කිරීම්", "#6366f1", ["දැනුවත්", "රැස්වීම", "සභාව", "සම්මන්ත්‍රණ", "වැඩමුළු", "සාකච්ඡා"]]
+  ];
+
+  static LIVE_SINHALA_MONTHS = { "01": "ජනවාරි", "02": "පෙබරවාරි", "03": "මාර්තු", "04": "අප්‍රේල්", "05": "මැයි", "06": "ජූනි", "07": "ජූලි", "08": "අගෝස්තු", "09": "සැප්තැම්බර්", "10": "ඔක්තෝම්බර්", "11": "නොවැම්බර්", "12": "දෙසැම්බර්" };
+
+  _liveNormKey(text) {
+    return String(text || "").toLowerCase().replace(/[^\da-zA-Z\u0D80-\u0DFF]+/g, "");
+  }
+
+  _liveParseSheetDate(val) {
+    const s = String(val || "").trim().slice(0, 10);
+    if (!s) return "";
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return s;
+    const dmy = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+    if (dmy) {
+      const dd = dmy[1].padStart(2, "0"), mm = dmy[2].padStart(2, "0"), yyyy = dmy[3];
+      // Sheet dates are DD/MM/YYYY (same as the sync script's first format).
+      const iso = `${yyyy}-${mm}-${dd}`;
+      const d = new Date(iso + "T00:00:00Z");
+      if (!isNaN(d.getTime()) && d.getUTCFullYear() === Number(yyyy) && d.getUTCMonth() + 1 === Number(mm) && d.getUTCDate() === Number(dd)) return iso;
+      return "";
+    }
+    return "";
+  }
+
+  _liveParseTimestamp(val) {
+    const s = String(val || "").trim();
+    if (!s) return "";
+    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}T${m[4].padStart(2, "0")}:${m[5]}:${m[6] || "00"}`;
+    return s;
+  }
+
+  _liveExtractDriveIds(cellVal) {
+    const s = String(cellVal || "");
+    const ids = [];
+    for (const pat of [/[?&]id=([a-zA-Z0-9_-]{25,})/g, /\/file\/d\/([a-zA-Z0-9_-]{25,})/g, /\/d\/([a-zA-Z0-9_-]{25,})/g]) {
+      for (const m of s.matchAll(pat)) {
+        if (!ids.includes(m[1])) ids.push(m[1]);
+      }
+    }
+    return ids;
+  }
+
+  _liveClassifySector(text) {
+    const t = String(text || "");
+    const mCat = t.match(/^\s*\[([^\]]+)\]/);
+    if (mCat) {
+      const explicit = mCat[1].trim();
+      for (const [sid, nameSi, color] of PssSheetsService.LIVE_SECTORS) {
+        if (explicit === nameSi || explicit.includes(nameSi) || nameSi.includes(explicit)) return { id: sid, nameSi, color };
+      }
+    }
+    const lowered = t.toLowerCase().replace(/ශ්‍රමදාන\S*/g, "");
+    for (const [sid, nameSi, color, keywords] of PssSheetsService.LIVE_SECTORS) {
+      if (keywords.some(k => lowered.includes(k))) return { id: sid, nameSi, color };
+    }
+    return { id: "awareness", nameSi: "ප්‍රජා දැනුවත් කිරීම්", color: "#6366f1" };
+  }
+
+  _liveTokenOverlap(a, b) {
+    const toks = (x) => new Set((String(x || "").toLowerCase().match(/[\da-zA-Z\u0D80-\u0DFF]{2,}/g) || []));
+    const ta = toks(a), tb = toks(b);
+    if (!ta.size || !tb.size) return 0;
+    let common = 0;
+    ta.forEach(v => { if (tb.has(v)) common++; });
+    return common / Math.max(1, Math.min(ta.size, tb.size));
+  }
+
+  _liveMatchGn(rawGn, gnMap) {
+    const rn = this._liveNormKey(rawGn);
+    if (!rn) return "";
+    if (gnMap[rn]) return gnMap[rn];
+    for (const k of Object.keys(gnMap)) {
+      if (rn.includes(k) || k.includes(rn)) return gnMap[k];
+    }
+    return "";
+  }
+
+  // Title core: description with the [category] bracket stripped, whitespace
+  // collapsed, truncated tail tidied — same idea as the sync script's
+  // clean_display_fields(). Never invents text.
+  _liveCoreTitle(cleanedDesc) {
+    let t = String(cleanedDesc || "").replace(/^\s*\[[^\]]+\]\s*/, "").replace(/\s+/g, " ").trim();
+    const parts = t.split(" ");
+    while (parts.length > 3 && parts[parts.length - 1].replace(/[.,🌸]/g, "").length <= 2) parts.pop();
+    t = parts.join(" ").replace(/[,\s]+$/, "");
+    if (t.length > 110) {
+      const cut = t.slice(0, 110);
+      const sp = cut.lastIndexOf(" ");
+      t = (sp > 40 ? cut.slice(0, sp) : cut).trim().replace(/[.,\s]+$/, "");
+    }
+    return t;
+  }
+
+  /**
+   * Parse Master Responses CSV text into activities that are NOT already in
+   * baseData. Pure function (no network) so it can be unit-tested.
+   * Returns { activities, scannedRows, scannedSlots, skippedDuplicates }.
+   */
+  parseMasterSheetCsv(csvText, baseData) {
+    const base = baseData || {};
+    const existing = Array.isArray(base.activities) ? base.activities : [];
+    const gnDivs = Array.isArray(base.gnDivisions) ? base.gnDivisions : [];
+    const gnMap = {};
+    gnDivs.forEach(g => { if (g && g.nameSi) gnMap[this._liveNormKey(g.nameSi)] = g.nameSi; });
+
+    // Dedup indexes from canonical data (mirror the sync script).
+    const seenFps = new Set();
+    const seenPhotoIds = new Set();
+    const existingByGnDate = {};
+    let maxNum = 0;
+    existing.forEach(act => {
+      const mId = String(act.id || "").match(/ACT-\d{4}-(\d+)/);
+      if (mId) maxNum = Math.max(maxNum, parseInt(mId[1], 10));
+      (act.photos || []).forEach(p => { if (p && p.driveFileId) seenPhotoIds.add(p.driveFileId); });
+      const key = this._liveNormKey(act.gnDivision || act.gnNameSi || "") + "|" + String(act.date || "");
+      (existingByGnDate[key] = existingByGnDate[key] || []).push(act);
+      // Fingerprint of the canonical activity, from its own text.
+      const fpText = (act.title || "") + " " + (act.description || "");
+      seenFps.add(this._liveNormKey(act.gnDivision || "") + "|" + String(act.date || "") + "|" + this._liveNormKey(fpText).slice(0, 120));
+    });
+
+    const rows = this.parseCSV(csvText || "");
+    if (rows.length < 2) return { activities: [], scannedRows: 0, scannedSlots: 0, skippedDuplicates: 0 };
+    const headers = rows[0].map(h => String(h || ""));
+    const lower = headers.map(h => h.toLowerCase());
+    const gnCol = headers.findIndex(h => /වසම|ග්‍රාම|division/i.test(h));
+    const tsCol = lower.findIndex(h => h.includes("timestamp"));
+    if (gnCol < 0) return { activities: [], scannedRows: 0, scannedSlots: 0, skippedDuplicates: 0 };
+    const dateCols = headers.map((h, i) => ({ h, i })).filter(x => /දිනය|date/i.test(x.h) && !/timestamp/i.test(x.h.toLowerCase())).map(x => x.i);
+    const descCols = headers.map((h, i) => ({ h, i })).filter(x => /විස්තර|description/i.test(x.h) && !/දිනය|date|ගණන|count|තවත්|ඡායාරූප|photo/i.test(x.h)).map(x => x.i);
+    const photoCols = headers.map((h, i) => ({ h, i })).filter(x => /ඡායාරූප|photo|image|පින්තූර/i.test(x.h)).map(x => x.i);
+    if (!descCols.length) return { activities: [], scannedRows: 0, scannedSlots: 0, skippedDuplicates: 0 };
+
+    const out = [];
+    let scannedRows = 0, scannedSlots = 0, skippedDuplicates = 0;
+    const localFps = new Set();
+    for (let r = 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row || row.every(c => !String(c || "").trim())) continue;
+      const canonicalGn = this._liveMatchGn(String(row[gnCol] || "").trim(), gnMap);
+      if (!canonicalGn) continue;
+      const submittedAt = tsCol >= 0 ? this._liveParseTimestamp(row[tsCol]) : "";
+      for (let slot = 0; slot < descCols.length; slot++) {
+        const rawDesc = row[descCols[slot]];
+        if (rawDesc === undefined || rawDesc === null) continue;
+        const cleanedDesc = String(rawDesc).replace(/\s+/g, " ").trim();
+        if (cleanedDesc.length < 3 || /^[\d.,\s-]+$/.test(cleanedDesc)) continue;
+        const dateVal = slot < dateCols.length ? row[dateCols[slot]] : row[dateCols[0]];
+        const actDate = this._liveParseSheetDate(dateVal);
+        if (!actDate || actDate < "2025-11-01") continue;
+        scannedRows++;
+        scannedSlots++;
+        const photoIds = this._liveExtractDriveIds(slot < photoCols.length ? row[photoCols[slot]] : row[photoCols[0]]);
+        const fp = this._liveNormKey(canonicalGn) + "|" + actDate + "|" + this._liveNormKey(cleanedDesc).slice(0, 120);
+        if (seenFps.has(fp) || localFps.has(fp)) { skippedDuplicates++; continue; }
+        if (photoIds.length && photoIds.some(id => seenPhotoIds.has(id))) { skippedDuplicates++; continue; }
+        const gnDateKey = this._liveNormKey(canonicalGn) + "|" + actDate;
+        const rivals = existingByGnDate[gnDateKey] || [];
+        // Canonical titles/descriptions are AI-polished paraphrases of the
+        // raw sheet text, so compare against the raw text too: photo
+        // captions keep the original sheet description verbatim.
+        const rivalText = (ex) => [ex.title, ex.description, ...((ex.photos || []).map(p => (p && (p.caption || p.titleSi)) || ""))].join(" ");
+        const normCleaned = this._liveNormKey(cleanedDesc);
+        if (rivals.some(ex => {
+          if (this._liveTokenOverlap(cleanedDesc, rivalText(ex)) >= 0.42) return true;
+          const normRival = this._liveNormKey(rivalText(ex));
+          return normCleaned.length > 20 && normRival.length > 20 &&
+            (normRival.includes(normCleaned.slice(0, 60)) || normCleaned.includes(normRival.slice(0, 60)));
+        })) { skippedDuplicates++; continue; }
+
+        seenFps.add(fp);
+        localFps.add(fp);
+        photoIds.forEach(id => seenPhotoIds.add(id));
+        maxNum += 1;
+        const yearStr = actDate.slice(0, 4), ymStr = actDate.slice(0, 7), monthNum = actDate.slice(5, 7);
+        const monthSi = `${yearStr} ${PssSheetsService.LIVE_SINHALA_MONTHS[monthNum] || monthNum}`.trim();
+        const cat = this._liveClassifySector(cleanedDesc);
+        const core = this._liveCoreTitle(cleanedDesc);
+        const actId = `LIVE-${submittedAt ? submittedAt.replace(/[-:T]/g, "") : actDate.replace(/-/g, "")}-${r}-${slot + 1}`;
+        const fullTitle = core ? `${canonicalGn} — ${core}` : canonicalGn;
+        const descNoBracket = cleanedDesc.replace(/^\s*\[[^\]]+\]\s*/, "").trim();
+        const photosList = photoIds.map((fid, pIdx) => {
+          const u = `https://lh3.googleusercontent.com/d/${fid}=w800-h600`;
+          return { id: `${actId}-P${String(pIdx + 1).padStart(2, "0")}`, activityId: actId, caption: fullTitle, captionSi: fullTitle, titleSi: fullTitle, date: actDate, category: cat.id, categoryNameSi: cat.nameSi, gnDivision: canonicalGn, url: u, thumbnail: u, full: u, thumbnailUrl: u, fullUrl: u, driveUrl: `https://drive.google.com/file/d/${fid}/view?usp=sharing`, driveFileId: fid, monthSi, year: yearStr };
+        });
+        const thumbs = photosList.map(p => p.thumbnailUrl);
+        const act = {
+          id: actId, title: fullTitle, description: descNoBracket || cleanedDesc, submittedAt,
+          gnDivision: canonicalGn, gnNameSi: canonicalGn,
+          gnCode: (canonicalGn.split(/\s+/)[0] || ""),
+          date: actDate, categoryColor: cat.color, status: "සම්පූර්ණයි",
+          isVerified: true, isLiveMasterRow: true,
+          sourceSheet: "Live: Master Responses (Form responses 1)",
+          sourceRow: r + 1, sourceSlot: slot + 1,
+          photos: photosList, photoThumbnails: thumbs, photoCount: photosList.length,
+          month: ymStr, titleSi: fullTitle, sabhaNameSi: `${canonicalGn} ප්‍රජා සංවර්ධන සභාව`,
+          activityDate: actDate, year: yearStr, yearMonth: ymStr, images: thumbs,
+          descriptionSi: descNoBracket || cleanedDesc, monthSi, progress: 100,
+          category: cat.id, categoryNameSi: cat.nameSi, categoryName: cat.nameSi, categorySi: cat.nameSi,
+          sector: cat.nameSi, sectorSi: cat.nameSi, analyticalCategory: cat.nameSi,
+          statusLabelSi: "සම්පූර්ණයි", locationSi: `${canonicalGn} වසම`,
+          purposeSi: core || descNoBracket, actionsSi: core || descNoBracket,
+          resultsSi: `${cat.nameSi} අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී.`
+        };
+        out.push(act);
+        (existingByGnDate[gnDateKey] = existingByGnDate[gnDateKey] || []).push(act);
+      }
+    }
+    return { activities: out, scannedRows, scannedSlots, skippedDuplicates };
+  }
+
+  _liveMasterCsvUrls() {
+    const id = this.liveMasterSheet.id;
+    const sheet = encodeURIComponent(this.liveMasterSheet.sheetName);
+    const bust = Date.now();
+    return [
+      `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${sheet}&t=${bust}`,
+      `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=0&t=${bust}`
+    ];
+  }
+
+  async _fetchWithTimeout(url, ms) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const resp = await fetch(url, { signal: ctrl.signal });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      return await resp.text();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Fetch the Master Sheet CSV and return genuinely-new activities (or []). */
+  async fetchLiveMasterActivities(baseData) {
+    const urls = this._liveMasterCsvUrls();
+    let lastErr = null;
+    for (const url of urls) {
+      try {
+        const csvText = await this._fetchWithTimeout(url, 10000);
+        if (!csvText || csvText.length < 20) throw new Error("Empty Master Sheet CSV");
+        const parsed = this.parseMasterSheetCsv(csvText, baseData);
+        return parsed.activities;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error("Master Sheet CSV fetch failed");
+  }
+
+  /**
+   * Merge genuinely-new Master Sheet rows into a COPY of baseData.
+   * Returns baseData unchanged (same object) when there is nothing new
+   * or when the live fetch fails — callers must never break on this.
+   */
+  async mergeLiveMasterData(baseData) {
+    if (!baseData || !Array.isArray(baseData.activities)) return baseData;
+    let fresh = [];
+    try {
+      fresh = await this.fetchLiveMasterActivities(baseData);
+    } catch (e) {
+      console.warn("Live Master Sheet unavailable, showing synced data:", e && e.message ? e.message : e);
+      return baseData;
+    }
+    if (!fresh.length) return baseData;
+    const merged = { ...baseData, activities: [...baseData.activities, ...fresh] };
+    console.log(`⚡ Live: ${fresh.length} new programme(s) from Master Sheet (not yet in synced data).`);
+    return merged;
+  }
+
+  /**
+   * Used by the 30-second watcher in app.js: true when the Master Sheet
+   * currently holds a programme that is not in currentActivities.
+   * Never throws; returns false on any fetch/parse problem.
+   */
+  async hasLiveMasterUpdates(currentActivities) {
+    try {
+      const base = {
+        activities: Array.isArray(currentActivities) ? currentActivities : [],
+        gnDivisions: (typeof window !== "undefined" && window.PSS_DATA && window.PSS_DATA.gnDivisions) || this.masterData.gnDivisions || []
+      };
+      const fresh = await this.fetchLiveMasterActivities(base);
+      return fresh.length > 0;
+    } catch (e) {
+      return false;
+    }
   }
 
   /**
@@ -247,33 +596,44 @@ class PssSheetsService {
   }
 
   /**
-   * Simple CSV parser for Google Sheet export strings
+   * CSV parser for Google Sheet export strings.
+   * Handles quoted fields that span multiple lines and "" escapes —
+   * the old line-split version broke on programme descriptions that
+   * contain newlines (every Master Sheet row does).
    */
   parseCSV(text) {
-    const lines = text.split(/\r\n|\n/);
-    const result = [];
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      // Regex parsing for quoted CSV fields
-      const row = [];
-      let inQuotes = false;
-      let field = "";
-      for (let c = 0; c < line.length; c++) {
-        const char = line[c];
-        if (char === '"' || char === "'") {
-          inQuotes = !inQuotes;
-        } else if (char === ',' && !inQuotes) {
-          row.push(field.trim());
-          field = "";
+    const rows = [];
+    let row = [], field = "", inQuotes = false;
+    const src = String(text || "");
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (src[i + 1] === '"') { field += '"'; i++; }
+          else { inQuotes = false; }
         } else {
-          field += char;
+          field += ch;
         }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ",") {
+        row.push(field.trim());
+        field = "";
+      } else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && src[i + 1] === "\n") i++;
+        row.push(field.trim());
+        field = "";
+        if (row.some(c => c !== "")) rows.push(row);
+        row = [];
+      } else {
+        field += ch;
       }
-      row.push(field.trim());
-      result.push(row);
     }
-    return result;
+    if (field !== "" || row.length) {
+      row.push(field.trim());
+      if (row.some(c => c !== "")) rows.push(row);
+    }
+    return rows;
   }
 
   /**
