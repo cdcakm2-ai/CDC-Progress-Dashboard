@@ -440,17 +440,6 @@ def sync_incremental():
     activities = data.get("activities", [])
     gn_divs = data.get("gnDivisions", [])
     gn_map = {norm_key(g.get("nameSi", "")): g.get("nameSi", "") for g in gn_divs if g.get("nameSi")}
-    # GN-135 bare-form aliases: the submit form used to send e.g. "135 ගල්ගමුව"
-    # without the suffix letter; map those to the full suffixed canonical names
-    # so old-style submissions still match (norm_key strips "/" and spaces,
-    # so the bare form is not a substring of the suffixed form).
-    for _bare, _full in {
-        "135 ගල්ගමුව": "135/සී ගල්ගමුව",
-        "135 මීගොඩ": "135/ඒ මීගොඩ",
-        "135 දිවුලාන": "135/ඩී දිවුලාන",
-        "135 මැලෑගොඩ": "135/බී මැලෑගොඩ",
-    }.items():
-        gn_map.setdefault(norm_key(_bare), _full)
 
     bootstrap_mode = not FINGERPRINT_PATH.exists()
     if bootstrap_mode:
