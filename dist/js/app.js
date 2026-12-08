@@ -202,30 +202,12 @@ class PssApp {
 
   initAutoDriveSyncWatcher() {
     let lastVersion = null;
-    // LIVE (2026-12-08): also watch the Master Responses sheet directly.
-    // A form submission lands in the sheet immediately; the GitHub sync
-    // only picks it up every 5 minutes, but the dashboard itself can see
-    // it on the next 30-second check and reload to show it.
-    let liveCheckInFlight = false;
-    const checkLiveMaster = async () => {
-      if (liveCheckInFlight || !window.pssSheetsService || typeof window.pssSheetsService.hasLiveMasterUpdates !== "function") return;
-      if (!this.data || !Array.isArray(this.data.activities)) return;
-      liveCheckInFlight = true;
-      try {
-        const hasNew = await window.pssSheetsService.hasLiveMasterUpdates(this.data.activities);
-        if (hasNew) {
-          console.log("⚡ New programme in Master Sheet! Updating dashboard...");
-          this.showToast("Master Sheet එකට නව වැඩසටහනක් ලැබුණා! පද්ධතිය නැවුම් කෙරේ...", "info");
-          setTimeout(() => {
-            window.location.reload();
-          }, 1200);
-        }
-      } catch (err) {
-        // Silently skip if offline — the synced data stays visible.
-      } finally {
-        liveCheckInFlight = false;
-      }
-    };
+    // POLISHED-ONLY (2026-12-08): watch data_version.json ONLY.
+    // The Master Sheet live check was removed at the user's request:
+    // an unpolished programme must never trigger a reload/display.
+    // A new programme appears only after the GitHub Drive sync has
+    // AI-polished it and bumped data_version.json (within 5 minutes on
+    // schedule, or ~2-3 minutes if the Apps Script instant trigger fires).
     const checkVersion = async () => {
       try {
         const resp = await fetch('data_version.json?t=' + Date.now());
@@ -243,8 +225,6 @@ class PssApp {
       } catch (err) {
         // Silently skip if offline
       }
-      // Check the live sheet on the same 30-second rhythm.
-      checkLiveMaster();
     };
     checkVersion();
     setInterval(checkVersion, 30000);
