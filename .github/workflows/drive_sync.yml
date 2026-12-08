@@ -2,8 +2,11 @@ name: Automatic Google Drive Sync
 
 on:
   schedule:
-    # Runs automatically every 15 minutes (UTC)
-    - cron: '*/15 * * * *'
+    # Runs automatically every 5 minutes (UTC) — GitHub Actions minimum.
+    # The dashboard itself also picks up new Master Sheet rows live
+    # (js/sheets-service.js), so this sync is the backup that writes the
+    # polished canonical data.js; the live path shows rows in ~1 minute.
+    - cron: '*/5 * * * *'
   repository_dispatch:
   # Allows instant trigger from Google Apps Script on new Drive file or Form submit
     types: [drive_updated]
