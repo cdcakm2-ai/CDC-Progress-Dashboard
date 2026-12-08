@@ -9,13 +9,15 @@
  * - Primary Drive Folder: 1jBY0y_QWiinEPXEpEU6OwesPmlIna33C
  * - Sheet 1 (Phase 1): 1JGjlJxPri48nzVyRgZS1hd8_VMF2t7rU0_KU-xEnYkk (GID: 887985457)
  * - Sheet 2 (Phase 2): 1H_bwTOUUGj_cpIZKfBxs74Omt0xIgtTVeWhaRA3G7WI (GID: 1451087822)
- * - LIVE Master Responses (submit form writes here):
+ * - Master Responses sheet (submit form writes here):
  *   1KzDHDiARe-3JAPKrOxJditq4MJjT4J9_OUY2g1wAK9w, tab "Form responses 1".
- *   The dashboard fetches this sheet's public CSV on load and every 30 s
- *   (see mergeLiveMasterData / hasLiveMasterUpdates) so a new form
- *   submission appears within about a minute, without waiting for the
- *   GitHub Drive sync. Only rows that are NOT already in the canonical
- *   data are added; existing rows add zero activities.
+ *   POLISHED-ONLY (2026-12-08): the dashboard does NOT fetch or merge
+ *   this sheet live. Only the canonical, AI-polished data written by the
+ *   GitHub Drive sync (scripts/incremental_drive_sync_v11.py, AI polish
+ *   v7) is ever displayed. A new submission therefore appears only after
+ *   a sync has polished it (within 5 minutes on schedule, or ~2-3 minutes
+ *   if the Apps Script instant trigger fires). The parsing helpers below
+ *   are kept for tests/reference only and are never used for display.
  */
 
 class PssSheetsService {
@@ -48,11 +50,11 @@ class PssSheetsService {
       }
     ];
 
-    // LIVE source: the submit form (submit.html) writes here via Apps Script.
-    // Public CSV, no login needed. One row per submission; each row can hold
-    // up to 8 programmes in repeating 4-column slots:
-    //   programme date | description | photos | "more?" (x8),
-    // after Timestamp | officer name | GN division | programme count.
+    // Master Responses sheet reference (submit form writes here via Apps
+    // Script). POLISHED-ONLY: retained for reference/tests only — the
+    // dashboard never fetches this sheet for display (see getDashboardData
+    // and mergeLiveMasterData below). One row per submission; each row can
+    // hold up to 8 programmes in repeating 4-column slots.
     this.liveMasterSheet = {
       id: "1KzDHDiARe-3JAPKrOxJditq4MJjT4J9_OUY2g1wAK9w",
       sheetName: "Form responses 1",
@@ -220,12 +222,12 @@ class PssSheetsService {
 
   /**
    * Main fetch method. Returns data promise.
-   * If live fetch fails (e.g. CORS or offline), seamlessly falls back to pre-compiled canonical master data.
-   * LIVE (2026-12-08): after picking the base data (cached or canonical),
-   * new rows from the Master Responses sheet are merged in (see
-   * mergeLiveMasterData). If that live fetch/parse fails for any reason,
-   * the base data is returned exactly as before — the dashboard never
-   * breaks because of the live check.
+   * POLISHED-ONLY (2026-12-08): returns the canonical, AI-polished
+   * data (cached, or window.PSS_DATA written by the GitHub Drive sync)
+   * and NOTHING else. Unpolished Master Sheet rows are never merged in,
+   * so a programme is only ever displayed after the sync has polished
+   * it (title, description, purpose/actions/results, PPTX subheading,
+   * PPTX news line and news script clause).
    */
   async getDashboardData(forceRefresh = false) {
     if (forceRefresh) {
@@ -241,28 +243,23 @@ class PssSheetsService {
       base = (typeof window !== "undefined" && window.PSS_DATA) ? window.PSS_DATA : this.masterData;
     }
 
-    try {
-      return await this.mergeLiveMasterData(base);
-    } catch (e) {
-      console.warn("Live Master Sheet merge failed, using base data:", e);
-      return base;
-    }
+    // POLISHED-ONLY: no live merge. mergeLiveMasterData() is disabled
+    // and always returns baseData unchanged; do not call it here.
+    return base;
   }
 
   // =========================================================================
-  // LIVE Master Responses merge (2026-12-08)
-  // A new submit-form row must show on the dashboard within about a minute,
-  // not after the next GitHub Drive sync (up to 15 min, now 5 min).
-  // Strategy: fetch the Master Sheet's public CSV, parse each programme
-  // slot exactly the way the GitHub sync script does (same GN matching,
-  // same date parsing, same category rules, same photo-ID extraction),
-  // and add ONLY rows the canonical data does not already contain.
-  // Deduplication mirrors scripts/incremental_drive_sync_v11.py:
-  //   fingerprint GN|date|description + any shared Drive photo ID +
-  //   GN+date text overlap >= 0.42. Existing rows therefore add 0.
-  // Nothing already in the dashboard is changed: no existing dates,
-  // titles, totals or photos are touched, and no fact is invented —
-  // every field of a live activity comes from the sheet row itself.
+  // Master Responses parsing helpers — DISABLED FOR DISPLAY (2026-12-08,
+  // polished-only, at the user's request).
+  // These helpers parse the Master Sheet CSV exactly the way the GitHub
+  // sync script does, and were used by the ~1-minute unpolished live
+  // merge. That merge is now OFF: mergeLiveMasterData() returns its input
+  // unchanged and hasLiveMasterUpdates() always returns false, so no
+  // unpolished row can ever reach the dashboard. The helpers are kept
+  // only so scripts/test_polished_only.mjs can prove the disabled path
+  // (parseMasterSheetCsv still finds a synthetic new row, but the
+  // display path ignores it). Only the GitHub sync may add programmes,
+  // and only after AI-polishing them.
   // =========================================================================
 
   // Sector table copied from scripts/incremental_drive_sync_v11.py
@@ -531,41 +528,21 @@ class PssSheetsService {
   }
 
   /**
-   * Merge genuinely-new Master Sheet rows into a COPY of baseData.
-   * Returns baseData unchanged (same object) when there is nothing new
-   * or when the live fetch fails — callers must never break on this.
+   * DISABLED (polished-only, 2026-12-08): always returns baseData
+   * unchanged, without fetching anything. Previously merged genuinely-new
+   * Master Sheet rows in unpolished; that must never be displayed.
    */
   async mergeLiveMasterData(baseData) {
-    if (!baseData || !Array.isArray(baseData.activities)) return baseData;
-    let fresh = [];
-    try {
-      fresh = await this.fetchLiveMasterActivities(baseData);
-    } catch (e) {
-      console.warn("Live Master Sheet unavailable, showing synced data:", e && e.message ? e.message : e);
-      return baseData;
-    }
-    if (!fresh.length) return baseData;
-    const merged = { ...baseData, activities: [...baseData.activities, ...fresh] };
-    console.log(`⚡ Live: ${fresh.length} new programme(s) from Master Sheet (not yet in synced data).`);
-    return merged;
+    return baseData;
   }
 
   /**
-   * Used by the 30-second watcher in app.js: true when the Master Sheet
-   * currently holds a programme that is not in currentActivities.
-   * Never throws; returns false on any fetch/parse problem.
+   * DISABLED (polished-only, 2026-12-08): always returns false, without
+   * fetching anything. The 30-second watcher in app.js no longer calls
+   * this; it watches data_version.json only.
    */
   async hasLiveMasterUpdates(currentActivities) {
-    try {
-      const base = {
-        activities: Array.isArray(currentActivities) ? currentActivities : [],
-        gnDivisions: (typeof window !== "undefined" && window.PSS_DATA && window.PSS_DATA.gnDivisions) || this.masterData.gnDivisions || []
-      };
-      const fresh = await this.fetchLiveMasterActivities(base);
-      return fresh.length > 0;
-    } catch (e) {
-      return false;
-    }
+    return false;
   }
 
   /**
