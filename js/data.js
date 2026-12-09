@@ -16,7 +16,7 @@ window.PSS_DATA = {
     "duplicatesMerged": 81,
     "rawSlotsHarvested": 572,
     "useLiveSheets": true,
-    "lastAuditDate": "2026-12-08",
+    "lastAuditDate": "2026-12-09",
     "lastAuditVersion": "Canonical V11.5 Production (Clean 488 Dataset & Verified Photos)",
     "officialDriveFolder": "https://drive.google.com/drive/folders/1jBY0y_QWiinEPXEpEU6OwesPmlIna33C",
     "totalPhotos": 1628,
@@ -42,7 +42,7 @@ window.PSS_DATA = {
     "duplicatesMerged": 81,
     "rawSlotsHarvested": 572,
     "useLiveSheets": true,
-    "lastAuditDate": "2026-12-08",
+    "lastAuditDate": "2026-12-09",
     "lastAuditVersion": "Canonical V11.5 Production (Clean 488 Dataset & Verified Photos)",
     "officialDriveFolder": "https://drive.google.com/drive/folders/1jBY0y_QWiinEPXEpEU6OwesPmlIna33C",
     "totalActiveDays": 210,
@@ -68,7 +68,7 @@ window.PSS_DATA = {
     "duplicatesMerged": 81,
     "rawSlotsHarvested": 572,
     "useLiveSheets": true,
-    "lastAuditDate": "2026-12-08",
+    "lastAuditDate": "2026-12-09",
     "lastAuditVersion": "Canonical V11.5 Production (Clean 488 Dataset & Verified Photos)",
     "officialDriveFolder": "https://drive.google.com/drive/folders/1jBY0y_QWiinEPXEpEU6OwesPmlIna33C",
     "totalPhotos": 1628,
@@ -60985,8 +60985,8 @@ window.PSS_DATA = {
     },
     {
       "id": "ACT-2026-0161",
-      "title": "110/ බී වැලිකැටිය — ප්‍රජා සංවර්ධන සභාව සහ ප්‍රාදේශීය සභාව සමග වන පැල රෝපනය වැඩසටහනක් සිදුකිරීම",
-      "description": "2025 නොවැම්බර් 25 වන දින අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ 110/ බී වැලිකැටිය ග්‍රාම නිලධාරී වසමේ ප්‍රජා සංවර්ධන සභාව විසින් මෙම වැඩසටහන සාර්ථකව සංවිධානය කරන ලදී. මෙහිදී ප්‍රජා සංවර්ධන සභාව සහ ප්‍රාදේශීය සභාව සමග වන පැල රෝපනය වැඩසටහනක් සිදුකිරීම. (අංකොක්කාවල අධිවේගී පාලම අසල මාර්ගය ). යටිතල පහසුකම් සංවර්ධන අංශය ඔස්සේ ක්‍රියාත්මක වූ මෙම වැඩසටහන මගින් ප්‍රදේශයේ පොදු පහසුකම් වැඩිදියුණු කර ජනතාවගේ දෛනික කටයුතු පහසු කිරීමට හැකි විය.",
+      "title": "110/ බී වැලිකැටිය — වන පැළ රෝපණ වැඩසටහන",
+      "description": "ප්‍රජා සංවර්ධන සභාව සහ ප්‍රාදේශීය සභාව එක්ව අංකොක්කාවල අධිවේගී පාලම අසල මාර්ගයේ වන පැළ රෝපණය කිරීමේ වැඩසටහනක් ක්‍රියාත්මක කළා. ප්‍රදේශයේ පරිසරය අලංකාරවත් කරමින් ප්‍රජාවගේ යහපත උදෙසා මෙම වැඩසටහන සංවිධානය කෙරුණා.",
       "gnDivision": "110/ බී වැලිකැටිය",
       "gnNameSi": "110/ බී වැලිකැටිය",
       "gnCode": "110/",
@@ -61045,7 +61045,7 @@ window.PSS_DATA = {
       ],
       "photoCount": 2,
       "month": "2025-11",
-      "titleSi": "110/ බී වැලිකැටිය — ප්‍රජා සංවර්ධන සභාව සහ ප්‍රාදේශීය සභාව සමග වන පැල රෝපනය වැඩසටහනක් සිදුකිරීම",
+      "titleSi": "110/ බී වැලිකැටිය — වන පැළ රෝපණ වැඩසටහන",
       "sabhaNameSi": "110/ බී වැලිකැටිය ප්‍රජා සංවර්ධන සභාව",
       "activityDate": "2025-11-25",
       "year": "2025",
@@ -61054,7 +61054,7 @@ window.PSS_DATA = {
         "https://lh3.googleusercontent.com/d/193Bb0d_t7yIjkIa4H2ymBHAMPG378Ppt=w800-h600",
         "https://lh3.googleusercontent.com/d/1vUo5Ll-FvuNqa66nDH06RKnpYLBeYRRa=w800-h600"
       ],
-      "descriptionSi": "2025 නොවැම්බර් 25 වන දින අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ 110/ බී වැලිකැටිය ග්‍රාම නිලධාරී වසමේ ප්‍රජා සංවර්ධන සභාව විසින් මෙම වැඩසටහන සාර්ථකව සංවිධානය කරන ලදී. මෙහිදී ප්‍රජා සංවර්ධන සභාව සහ ප්‍රාදේශීය සභාව සමග වන පැල රෝපනය වැඩසටහනක් සිදුකිරීම. (අංකොක්කාවල අධිවේගී පාලම අසල මාර්ගය ). යටිතල පහසුකම් සංවර්ධන අංශය ඔස්සේ ක්‍රියාත්මක වූ මෙම වැඩසටහන මගින් ප්‍රදේශයේ පොදු පහසුකම් වැඩිදියුණු කර ජනතාවගේ දෛනික කටයුතු පහසු කිරීමට හැකි විය.",
+      "descriptionSi": "ප්‍රජා සංවර්ධන සභාව සහ ප්‍රාදේශීය සභාව එක්ව අංකොක්කාවල අධිවේගී පාලම අසල මාර්ගයේ වන පැළ රෝපණය කිරීමේ වැඩසටහනක් ක්‍රියාත්මක කළා. ප්‍රදේශයේ පරිසරය අලංකාරවත් කරමින් ප්‍රජාවගේ යහපත උදෙසා මෙම වැඩසටහන සංවිධානය කෙරුණා.",
       "monthSi": "2025 නොවැම්බර්",
       "progress": 100,
       "category": "infrastructure",
@@ -61066,9 +61066,14 @@ window.PSS_DATA = {
       "analyticalCategory": "යටිතල පහසුකම්",
       "statusLabelSi": "සම්පූර්ණයි",
       "locationSi": "110/ බී වැලිකැටිය වසම",
-      "actionsSi": "ප්‍රජා සංවර්ධන සභාව සහ ප්‍රාදේශීය සභාව සමග වන පැල රෝපනය වැඩසටහනක් සිදුකිරීම. (අංකොක්කාවල අධිවේගී පාලම අසල මාර්ගය",
-      "resultsSi": "යටිතල පහසුකම් අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී.",
-      "purposeSi": "ප්‍රජා සංවර්ධන සභාව සහ ප්‍රාදේශීය සභාව සමග වන පැල රෝපනය වැඩසටහනක් සිදුකිරීම"
+      "actionsSi": "අංකොක්කාවල අධිවේගී පාලම අසල මාර්ගය දෙපස වන පැළ රෝපණය කිරීම සිදු කළා.",
+      "resultsSi": "යටිතල පහසුකම් අංශය යටතේ ප්‍රදේශයේ පාරිසරික අලංකාරය වැඩිදියුණු කරමින් වැඩසටහන සාර්ථකව අවසන් කළා.",
+      "purposeSi": "ප්‍රාදේශීය සභාව හා එක්ව අංකොක්කාවල අධිවේගී පාලම අසල මාර්ගයේ වන පැළ රෝපණය කිරීම මෙහි අරමුණයි.",
+      "pptxSubheadingSi": "වන පැළ රෝපණ වැඩසටහන",
+      "pptxNewsLineSi": "අධිවේගී පාලම අසල මාර්ගයේ වන පැළ රෝපණය කිරීම.",
+      "newsScriptClauseSi": "ප්‍රාදේශීය සභාව හා එක්ව අංකොක්කාවල අධිවේගී පාලම අසල මාර්ගයේ වන පැළ රෝපණය කිරීමේ වැඩසටහනක් සාර්ථකව ක්‍රියාත්මක වුණා.",
+      "aiPolished": true,
+      "aiPolishVersion": 7
     }
   ],
   "photoGallery": [
@@ -95087,7 +95092,7 @@ window.PSS_DATA = {
     "totalDivisions": 63,
     "activeFieldDays": 210,
     "auditVersion": "v11.5",
-    "timestamp": "2026-12-08T23:34:33+00:00"
+    "timestamp": "2026-12-09T00:33:36+00:00"
   },
   "analyticalCategories": [
     {
