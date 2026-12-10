@@ -2023,17 +2023,17 @@
 
       #view-cdc-pptx .cdc-card { background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 16px; padding: 1.15rem 1.25rem; backdrop-filter: blur(14px); }
 
-      #view-cdc-pptx .cdc-card-title { font-size: 0.95rem; font-weight: 700; color: #f8fafc; margin: 0 0 0.8rem 0; display: flex; align-items: center; gap: 0.5rem; }
+      #view-cdc-pptx .cdc-card-title { font-size: 0.95rem; font-weight: 700; color: #12233f; margin: 0 0 0.8rem 0; display: flex; align-items: center; gap: 0.5rem; }
 
       #view-cdc-pptx .cdc-mode-pills { display: flex; gap: 0.5rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
 
-      #view-cdc-pptx .cdc-mode-btn { padding: 0.45rem 0.9rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.7); color: #cbd5e1; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+      #view-cdc-pptx .cdc-mode-btn { padding: 0.45rem 0.9rem; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.7); color: #334155; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
 
       #view-cdc-pptx .cdc-mode-btn.active { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border-color: rgba(56, 189, 248, 0.6); box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3); }
 
       #view-cdc-pptx .cdc-month-grid { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 
-      #view-cdc-pptx .cdc-month-pill { padding: 0.38rem 0.72rem; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(30, 41, 59, 0.65); color: #cbd5e1; font-size: 0.79rem; font-weight: 600; cursor: pointer; transition: all 0.18s; display: inline-flex; align-items: center; gap: 0.35rem; }
+      #view-cdc-pptx .cdc-month-pill { padding: 0.38rem 0.72rem; border-radius: 999px; border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(30, 41, 59, 0.65); color: #334155; font-size: 0.79rem; font-weight: 600; cursor: pointer; transition: all 0.18s; display: inline-flex; align-items: center; gap: 0.35rem; }
 
       #view-cdc-pptx .cdc-month-pill:hover { border-color: rgba(56, 189, 248, 0.55); color: #fff; }
 
@@ -2043,19 +2043,19 @@
 
       #view-cdc-pptx .cdc-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
 
-      #view-cdc-pptx label.cdc-lbl { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.3rem; font-weight: 600; }
+      #view-cdc-pptx label.cdc-lbl { display: block; font-size: 0.78rem; color: #475569; margin-bottom: 0.3rem; font-weight: 600; }
 
-      #view-cdc-pptx input.cdc-input, #view-cdc-pptx select.cdc-select { width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.28); color: #f8fafc; border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.85rem; outline: none; box-sizing: border-box; }
+      #view-cdc-pptx input.cdc-input, #view-cdc-pptx select.cdc-select { width: 100%; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.28); color: #12233f; border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.85rem; outline: none; box-sizing: border-box; }
 
-      #view-cdc-pptx input.cdc-input:focus, #view-cdc-pptx select.cdc-select:focus { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
+      #view-cdc-pptx input.cdc-input:focus, #view-cdc-pptx select.cdc-select:focus { border-color: #0369a1; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22); }
 
       #view-cdc-pptx .cdc-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
 
       #view-cdc-pptx .cdc-kpi { background: linear-gradient(145deg, rgba(30, 41, 59, 0.82), rgba(15, 23, 42, 0.92)); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 14px; padding: 0.9rem 1rem; }
 
-      #view-cdc-pptx .cdc-kpi-val { font-size: 1.65rem; font-weight: 800; color: #f8fafc; line-height: 1.15; }
+      #view-cdc-pptx .cdc-kpi-val { font-size: 1.65rem; font-weight: 800; color: #12233f; line-height: 1.15; }
 
-      #view-cdc-pptx .cdc-kpi-lbl { font-size: 0.78rem; color: #94a3b8; margin-top: 0.25rem; }
+      #view-cdc-pptx .cdc-kpi-lbl { font-size: 0.78rem; color: #475569; margin-top: 0.25rem; }
 
       #view-cdc-pptx .cdc-action-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1rem; padding: 1rem 1.2rem; border-radius: 16px; background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.14)); border: 1px solid rgba(56, 189, 248, 0.32); }
 
@@ -2065,15 +2065,15 @@
 
       #view-cdc-pptx .cdc-gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-      #view-cdc-pptx .cdc-sec-btn { background: rgba(30, 41, 59, 0.8); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px; padding: 0.45rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+      #view-cdc-pptx .cdc-sec-btn { background: rgba(30, 41, 59, 0.8); color: #12233f; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px; padding: 0.45rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 
-      #view-cdc-pptx .cdc-sec-btn:hover { border-color: #38bdf8; color: #fff; }
+      #view-cdc-pptx .cdc-sec-btn:hover { border-color: #0369a1; color: #fff; }
 
       #view-cdc-pptx .cdc-table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.16); }
 
-      #view-cdc-pptx table.cdc-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; color: #e2e8f0; }
+      #view-cdc-pptx table.cdc-tbl { width: 100%; border-collapse: collapse; font-size: 0.82rem; color: #12233f; }
 
-      #view-cdc-pptx table.cdc-tbl thead th { position: sticky; top: 0; background: #0f172a; color: #94a3b8; font-weight: 700; text-align: left; padding: 0.65rem 0.65rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2); z-index: 2; white-space: nowrap; }
+      #view-cdc-pptx table.cdc-tbl thead th { position: sticky; top: 0; background: #0f172a; color: #475569; font-weight: 700; text-align: left; padding: 0.65rem 0.65rem; border-bottom: 1px solid rgba(148, 163, 184, 0.2); z-index: 2; white-space: nowrap; }
 
       #view-cdc-pptx table.cdc-tbl tbody td { padding: 0.55rem 0.65rem; border-bottom: 1px solid rgba(148, 163, 184, 0.1); vertical-align: top; }
 
@@ -2081,25 +2081,25 @@
 
       #view-cdc-pptx table.cdc-tbl tbody tr.excluded { opacity: 0.42; }
 
-      #view-cdc-pptx .cdc-inline-edit { width: 100%; min-width: 170px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(148, 163, 184, 0.22); color: #f8fafc; border-radius: 8px; padding: 0.35rem 0.5rem; font-size: 0.8rem; font-family: inherit; box-sizing: border-box; }
+      #view-cdc-pptx .cdc-inline-edit { width: 100%; min-width: 170px; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(148, 163, 184, 0.22); color: #12233f; border-radius: 8px; padding: 0.35rem 0.5rem; font-size: 0.8rem; font-family: inherit; box-sizing: border-box; }
 
-      #view-cdc-pptx .cdc-inline-edit:focus { border-color: #38bdf8; outline: none; background: rgba(15, 23, 42, 0.98); }
+      #view-cdc-pptx .cdc-inline-edit:focus { border-color: #0369a1; outline: none; background: rgba(15, 23, 42, 0.98); }
 
-      #view-cdc-pptx .cdc-photo-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.3); white-space: nowrap; }
+      #view-cdc-pptx .cdc-photo-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: #0d7a38; border: 1px solid rgba(52, 211, 153, 0.3); white-space: nowrap; }
 
-      #view-cdc-pptx .cdc-photo-badge.zero { background: rgba(248, 113, 113, 0.15); color: #f87171; border-color: rgba(248, 113, 113, 0.3); }
+      #view-cdc-pptx .cdc-photo-badge.zero { background: rgba(248, 113, 113, 0.15); color: #b91c1c; border-color: rgba(248, 113, 113, 0.3); }
 
-      #view-cdc-pptx .cdc-check-wrap { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; color: #e2e8f0; cursor: pointer; user-select: none; }
+      #view-cdc-pptx .cdc-check-wrap { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.83rem; color: #12233f; cursor: pointer; user-select: none; }
 
       #view-cdc-pptx .cdc-spec-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.5rem; }
 
-      #view-cdc-pptx .cdc-spec-tag { font-size: 0.74rem; padding: 0.22rem 0.6rem; border-radius: 999px; background: rgba(56, 189, 248, 0.12); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.25); }
+      #view-cdc-pptx .cdc-spec-tag { font-size: 0.74rem; padding: 0.22rem 0.6rem; border-radius: 999px; background: rgba(56, 189, 248, 0.12); color: #0369a1; border: 1px solid rgba(56, 189, 248, 0.25); }
 
       #cdcPptxProgressModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(8px); z-index: 99999; display: none; align-items: center; justify-content: center; padding: 1rem; }
 
       #cdcPptxProgressModal.open { display: flex; }
 
-      #cdcPptxProgressModal .cdc-modal-box { width: 100%; max-width: 480px; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; padding: 1.5rem; color: #f8fafc; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+      #cdcPptxProgressModal .cdc-modal-box { width: 100%; max-width: 480px; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; padding: 1.5rem; color: #12233f; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
 
       #cdcPptxProgressModal .cdc-bar-track { width: 100%; height: 12px; background: rgba(148, 163, 184, 0.18); border-radius: 999px; overflow: hidden; margin: 1rem 0 0.6rem 0; }
 
@@ -2117,7 +2117,7 @@
 
       #cdcNewsScriptModal.open { display: flex; }
 
-      #cdcNewsScriptModal .cdc-script-dialog { width: 100%; max-width: 920px; max-height: 88vh; display: flex; flex-direction: column; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; color: #f8fafc; box-shadow: 0 24px 64px rgba(0,0,0,0.7); overflow: hidden; }
+      #cdcNewsScriptModal .cdc-script-dialog { width: 100%; max-width: 920px; max-height: 88vh; display: flex; flex-direction: column; background: linear-gradient(160deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 20px; color: #12233f; box-shadow: 0 24px 64px rgba(0,0,0,0.7); overflow: hidden; }
 
       #cdcNewsScriptModal .cdc-script-head { padding: 1.1rem 1.35rem; border-bottom: 1px solid rgba(148, 163, 184, 0.18); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
 
@@ -2129,29 +2129,29 @@
 
       #cdcNewsScriptModal .cdc-script-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
 
-      #cdcNewsScriptModal .cdc-script-div { font-weight: 700; color: #38bdf8; font-size: 0.94rem; }
+      #cdcNewsScriptModal .cdc-script-div { font-weight: 700; color: #0369a1; font-size: 0.94rem; }
 
-      #cdcNewsScriptModal .cdc-script-sum { font-size: 0.78rem; color: #94a3b8; margin-bottom: 0.5rem; }
+      #cdcNewsScriptModal .cdc-script-sum { font-size: 0.78rem; color: #475569; margin-bottom: 0.5rem; }
 
-      #cdcNewsScriptModal textarea.cdc-script-ta { width: 100%; min-height: 82px; resize: vertical; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 10px; color: #f1f5f9; padding: 0.65rem 0.8rem; font-size: 0.88rem; line-height: 1.55; font-family: inherit; box-sizing: border-box; }
+      #cdcNewsScriptModal textarea.cdc-script-ta { width: 100%; min-height: 82px; resize: vertical; background: rgba(2, 6, 23, 0.55); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 10px; color: #12233f; padding: 0.65rem 0.8rem; font-size: 0.88rem; line-height: 1.55; font-family: inherit; box-sizing: border-box; }
 
-      #cdcNewsScriptModal textarea.cdc-script-ta:focus { outline: none; border-color: #10b981; }
+      #cdcNewsScriptModal textarea.cdc-script-ta:focus { outline: none; border-color: #0d7a38; }
 
       #cdcNewsScriptModal .cdc-sbtn { border: none; border-radius: 10px; padding: 0.5rem 0.95rem; font-size: 0.82rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
 
       #cdcNewsScriptModal .cdc-sbtn-docx { background: linear-gradient(135deg, #2563eb, #0ea5e9); color: #fff; }
 
-      #cdcNewsScriptModal .cdc-sbtn-txt { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+      #cdcNewsScriptModal .cdc-sbtn-txt { background: rgba(56, 189, 248, 0.16); color: #0369a1; border: 1px solid rgba(56, 189, 248, 0.35); }
 
-      #cdcNewsScriptModal .cdc-sbtn-copy { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+      #cdcNewsScriptModal .cdc-sbtn-copy { background: rgba(16, 185, 129, 0.18); color: #0d7a38; border: 1px solid rgba(52, 211, 153, 0.35); }
 
-      #cdcNewsScriptModal .cdc-sbtn-close { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; }
+      #cdcNewsScriptModal .cdc-sbtn-close { background: rgba(148, 163, 184, 0.16); color: #12233f; }
 
       #view-cdc-pptx .cdc-audio-card { margin-bottom: 1rem; border-color: rgba(16, 185, 129, 0.28); }
 
       #view-cdc-pptx .cdc-audio-dropzone { border: 2px dashed rgba(56, 189, 248, 0.38); border-radius: 14px; padding: 1rem 1.15rem; background: rgba(14, 165, 233, 0.06); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.85rem; transition: all 0.2s; margin-bottom: 0.85rem; }
 
-      #view-cdc-pptx .cdc-audio-dropzone.dragover { border-color: #10b981; background: rgba(16, 185, 129, 0.14); }
+      #view-cdc-pptx .cdc-audio-dropzone.dragover { border-color: #0d7a38; background: rgba(16, 185, 129, 0.14); }
 
       #view-cdc-pptx .cdc-audio-btn { background: linear-gradient(135deg, #0ea5e9, #2563eb); color: #fff; border: none; border-radius: 10px; padding: 0.55rem 1rem; font-size: 0.83rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.45rem; }
 
@@ -2159,37 +2159,37 @@
 
       #view-cdc-pptx .cdc-audio-btn.purple { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
 
-      #view-cdc-pptx .cdc-audio-btn.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+      #view-cdc-pptx .cdc-audio-btn.danger { background: rgba(239, 68, 68, 0.2); color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.4); }
 
       #view-cdc-pptx .cdc-audio-btn:disabled { opacity: 0.48; cursor: not-allowed; }
 
       #view-cdc-pptx .cdc-audio-pill { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.58rem; border-radius: 999px; font-size: 0.73rem; font-weight: 700; white-space: nowrap; }
 
-      #view-cdc-pptx .cdc-audio-pill.ok { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+      #view-cdc-pptx .cdc-audio-pill.ok { background: rgba(16, 185, 129, 0.18); color: #0d7a38; border: 1px solid rgba(52, 211, 153, 0.35); }
 
-      #view-cdc-pptx .cdc-audio-pill.ai { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; border: 1px solid rgba(167, 139, 250, 0.4); }
+      #view-cdc-pptx .cdc-audio-pill.ai { background: rgba(139, 92, 246, 0.2); color: #5e27bd; border: 1px solid rgba(167, 139, 250, 0.4); }
 
-      #view-cdc-pptx .cdc-audio-pill.none { background: rgba(148, 163, 184, 0.12); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.22); }
+      #view-cdc-pptx .cdc-audio-pill.none { background: rgba(148, 163, 184, 0.12); color: #475569; border: 1px solid rgba(148, 163, 184, 0.22); }
 
       #view-cdc-pptx .cdc-slide-sec-wrap { display: flex; flex-wrap: wrap; gap: 0.32rem; align-items: center; }
 
-      #view-cdc-pptx .cdc-slide-sec-chip { display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 8px; padding: 0.16rem 0.35rem; font-size: 0.72rem; color: #7dd3fc; }
+      #view-cdc-pptx .cdc-slide-sec-chip { display: inline-flex; align-items: center; gap: 0.2rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 8px; padding: 0.16rem 0.35rem; font-size: 0.72rem; color: #0369a1; }
 
-      #view-cdc-pptx .cdc-slide-sec-inp { width: 48px; background: transparent; border: none; color: #f8fafc; font-size: 0.74rem; font-weight: 700; text-align: right; outline: none; font-variant-numeric: tabular-nums; }
+      #view-cdc-pptx .cdc-slide-sec-inp { width: 48px; background: transparent; border: none; color: #12233f; font-size: 0.74rem; font-weight: 700; text-align: right; outline: none; font-variant-numeric: tabular-nums; }
 
-      #view-cdc-pptx .cdc-mini-btn { background: rgba(30, 41, 59, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 8px; padding: 0.26rem 0.48rem; font-size: 0.74rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; }
+      #view-cdc-pptx .cdc-mini-btn { background: rgba(30, 41, 59, 0.85); color: #12233f; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 8px; padding: 0.26rem 0.48rem; font-size: 0.74rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem; }
 
-      #view-cdc-pptx .cdc-mini-btn:hover:not(:disabled) { border-color: #38bdf8; color: #fff; }
+      #view-cdc-pptx .cdc-mini-btn:hover:not(:disabled) { border-color: #0369a1; color: #fff; }
 
       #view-cdc-pptx .cdc-mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-      #view-cdc-pptx .cdc-mini-btn.play { color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
+      #view-cdc-pptx .cdc-mini-btn.play { color: #0d7a38; border-color: rgba(52, 211, 153, 0.35); }
 
-      #view-cdc-pptx .cdc-mini-btn.del { color: #fca5a5; border-color: rgba(248, 113, 113, 0.32); }
+      #view-cdc-pptx .cdc-mini-btn.del { color: #b91c1c; border-color: rgba(248, 113, 113, 0.32); }
 
-      #view-cdc-pptx .cdc-fname-copy { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.69rem; color: #94a3b8; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 6px; padding: 0.1rem 0.4rem; cursor: pointer; margin-top: 0.2rem; font-family: monospace; }
+      #view-cdc-pptx .cdc-fname-copy { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.69rem; color: #475569; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 6px; padding: 0.1rem 0.4rem; cursor: pointer; margin-top: 0.2rem; font-family: monospace; }
 
-      #view-cdc-pptx .cdc-fname-copy:hover { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
+      #view-cdc-pptx .cdc-fname-copy:hover { color: #0369a1; border-color: rgba(56, 189, 248, 0.45); }
 
       #view-cdc-pptx .cdc-unmatched-box { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 0.75rem 0.9rem; margin-bottom: 0.85rem; }
 
@@ -2197,7 +2197,7 @@
 
       #view-cdc-pptx .cdc-tts-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8b5cf6, #0ea5e9, #10b981); transition: width 0.25s; }
 
-      #view-cdc-pptx textarea.cdc-keys-ta { width: 100%; min-height: 58px; resize: vertical; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.28); color: #f8fafc; border-radius: 10px; padding: 0.48rem 0.7rem; font-size: 0.8rem; font-family: monospace; box-sizing: border-box; }
+      #view-cdc-pptx textarea.cdc-keys-ta { width: 100%; min-height: 58px; resize: vertical; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.28); color: #12233f; border-radius: 10px; padding: 0.48rem 0.7rem; font-size: 0.8rem; font-family: monospace; box-sizing: border-box; }
 
       #view-cdc-pptx textarea.cdc-keys-ta.masked { -webkit-text-security: disc; }
 
@@ -2225,25 +2225,25 @@
 
           <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
 
-            <i class="bi bi-easel2-fill" style="color:#f59e0b;"></i>
+            <i class="bi bi-easel2-fill" style="color:#92400e;"></i>
 
             <span>CDC PowerPoint සකසමින් පවතී...</span>
 
           </h3>
 
-          <span id="cdcPptxPct" style="font-weight:800;font-size:1.05rem;color:#38bdf8;">0%</span>
+          <span id="cdcPptxPct" style="font-weight:800;font-size:1.05rem;color:#0369a1;">0%</span>
 
         </div>
 
         <div class="cdc-bar-track"><div class="cdc-bar-fill" id="cdcPptxBarFill"></div></div>
 
-        <div id="cdcPptxStage" style="font-size:0.84rem;color:#cbd5e1;min-height:1.3rem;">සූදානම් වෙමින්...</div>
+        <div id="cdcPptxStage" style="font-size:0.84rem;color:#334155;min-height:1.3rem;">සූදානම් වෙමින්...</div>
 
-        <div id="cdcPptxDetail" style="font-size:0.76rem;color:#94a3b8;margin-top:0.35rem;min-height:1.1rem;"></div>
+        <div id="cdcPptxDetail" style="font-size:0.76rem;color:#475569;margin-top:0.35rem;min-height:1.1rem;"></div>
 
         <div style="margin-top:1.1rem;display:flex;justify-content:flex-end;">
 
-          <button type="button" id="cdcPptxCancelBtn" style="background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:0.42rem 0.9rem;font-size:0.8rem;font-weight:600;cursor:pointer;">අවලංගු කරන්න</button>
+          <button type="button" id="cdcPptxCancelBtn" style="background:rgba(239,68,68,0.16);color:#b91c1c;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:0.42rem 0.9rem;font-size:0.8rem;font-weight:600;cursor:pointer;">අවලංගු කරන්න</button>
 
         </div>
 
@@ -2321,13 +2321,13 @@
 
               <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
 
-                <i class="bi bi-mic-fill" style="color:#10b981;"></i>
+                <i class="bi bi-mic-fill" style="color:#0d7a38;"></i>
 
                 <span id="cdcScriptModalTitle">ප්‍රවෘත්ති නිවේදන පිටපත (News Script)</span>
 
               </h3>
 
-              <div id="cdcScriptModalMeta" style="font-size:0.78rem;color:#94a3b8;margin-top:0.2rem;"></div>
+              <div id="cdcScriptModalMeta" style="font-size:0.78rem;color:#475569;margin-top:0.2rem;"></div>
 
             </div>
 
@@ -2337,7 +2337,7 @@
 
           <div class="cdc-script-toolbar">
 
-            <span style="font-size:0.78rem;color:#cbd5e1;">අවශ්‍ය නම් ඕනෑම වසමක වාක්‍ය මෙහි සංස්කරණය කර Word / Text බාගත හෝ Copy කරගන්න.</span>
+            <span style="font-size:0.78rem;color:#334155;">අවශ්‍ය නම් ඕනෑම වසමක වාක්‍ය මෙහි සංස්කරණය කර Word / Text බාගත හෝ Copy කරගන්න.</span>
 
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
 
@@ -2467,7 +2467,7 @@
 
               <div class="cdc-script-div">${it.num}. ${escapeXml(it.name)}</div>
 
-              <div style="font-size:0.7rem;color:#94a3b8;font-family:monospace;margin-top:0.15rem;">Audio ගොනු නම: <span style="color:#7dd3fc;">${escapeXml(it.suggestedFile)}</span></div>
+              <div style="font-size:0.7rem;color:#475569;font-family:monospace;margin-top:0.15rem;">Audio ගොනු නම: <span style="color:#0369a1;">${escapeXml(it.suggestedFile)}</span></div>
 
             </div>
 
@@ -2642,7 +2642,7 @@
 
         <div class="cdc-card">
 
-          <h3 class="cdc-card-title"><i class="bi bi-calendar-range" style="color:#38bdf8;"></i> 1. කාල සීමාව තෝරන්න</h3>
+          <h3 class="cdc-card-title"><i class="bi bi-calendar-range" style="color:#0369a1;"></i> 1. කාල සීමාව තෝරන්න</h3>
 
           <div class="cdc-mode-pills">
 
@@ -2656,7 +2656,7 @@
 
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
 
-              <span style="font-size:0.78rem;color:#94a3b8;">මාස එකක් හෝ කිහිපයක් click කර තෝරන්න:</span>
+              <span style="font-size:0.78rem;color:#475569;">මාස එකක් හෝ කිහිපයක් click කර තෝරන්න:</span>
 
               <div style="display:flex;gap:0.4rem;">
 
@@ -2702,7 +2702,7 @@
 
         <div class="cdc-card">
 
-          <h3 class="cdc-card-title"><i class="bi bi-sliders" style="color:#10b981;"></i> 2. වසම් සහ Slide සැකසුම්</h3>
+          <h3 class="cdc-card-title"><i class="bi bi-sliders" style="color:#0d7a38;"></i> 2. වසම් සහ Slide සැකසුම්</h3>
 
           <div class="cdc-field-row">
 
@@ -2792,9 +2792,9 @@
 
         <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiPhotos">0</div><div class="cdc-kpi-lbl">සත්‍ය ඡායාරූප ගණන</div></div>
 
-        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiSlides" style="color:#38bdf8;">0</div><div class="cdc-kpi-lbl">සෑදෙන මුළු Slides</div></div>
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiSlides" style="color:#0369a1;">0</div><div class="cdc-kpi-lbl">සෑදෙන මුළු Slides</div></div>
 
-        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiAudio" style="color:#34d399;">0/0</div><div class="cdc-kpi-lbl">සූදානම් Voiceover Audio</div></div>
+        <div class="cdc-kpi"><div class="cdc-kpi-val" id="cdcKpiAudio" style="color:#0d7a38;">0/0</div><div class="cdc-kpi-lbl">සූදානම් Voiceover Audio</div></div>
 
       </div>
 
@@ -2806,7 +2806,7 @@
 
           <h3 class="cdc-card-title" style="margin:0;">
 
-            <i class="bi bi-soundwave" style="color:#34d399;"></i>
+            <i class="bi bi-soundwave" style="color:#0d7a38;"></i>
 
             <span>3. ප්‍රවෘත්ති Voiceover Audio &amp; Exact Timing Sync (ක්‍රම 2න්ම)</span>
 
@@ -2830,9 +2830,9 @@
 
             <div style="flex:1;min-width:240px;">
 
-              <div style="font-weight:700;color:#f8fafc;font-size:0.88rem;">වසම් අනුව සැකසූ Audio ෆෝල්ඩරයම හෝ ගොනු සියල්ල එකවර Upload කරන්න</div>
+              <div style="font-weight:700;color:#12233f;font-size:0.88rem;">වසම් අනුව සැකසූ Audio ෆෝල්ඩරයම හෝ ගොනු සියල්ල එකවර Upload කරන්න</div>
 
-              <div style="font-size:0.76rem;color:#94a3b8;margin-top:0.2rem;line-height:1.45;">
+              <div style="font-size:0.76rem;color:#475569;margin-top:0.2rem;line-height:1.45;">
 
                 <code>.wav</code> / <code>.mp3</code> / <code>.m4a</code> ගොනු වසම් අංකය (<code>109</code>, <code>109A</code>, <code>109/ඒ</code>), වසමේ නම (<code>Ihalagoda</code>, <code>පිලාන</code>) හෝ අනුක්‍රමික අංකය (<code>01.wav</code>) අනුව ස්වයංක්‍රීයව හඳුනාගෙන, එක් එක් slide එකේ කාලය (<code>advTm</code>) හා News Line වේගය exact sync කරයි.
 
@@ -2863,8 +2863,8 @@
         <div id="cdcAudioAutoPane" style="display:none;">
 
           <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.28);border-radius:14px;padding:0.9rem 1rem;margin-bottom:0.85rem;">
-            <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);border-radius:10px;padding:0.55rem 0.8rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.55rem;font-size:0.79rem;color:#a7f3d0;">
-              <i class="bi bi-shield-check" style="font-size:1.05rem;color:#34d399;"></i>
+            <div style="background:rgba(16,185,129,0.12);border:1px solid rgba(52,211,153,0.35);border-radius:10px;padding:0.55rem 0.8rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.55rem;font-size:0.79rem;color:#0d7a38;">
+              <i class="bi bi-shield-check" style="font-size:1.05rem;color:#0d7a38;"></i>
               <span><b>ස්ථිර Cloud AI Proxy සක්‍රීයයි:</b> කිසිම API Key එකක් නොදා ඕනෑම Browser / පරිගණකයකින් සෘජුවම <b>🎙️ සාදන්න</b> හෝ <b>සියලුම වසම් එකවර සාදන්න</b> භාවිතා කළ හැක. (අවශ්‍ය නම් පමණක් පහතින් අමතර පෞද්ගලික API Key එකක් එක් කළ හැක.)</span>
             </div>
 
@@ -2874,7 +2874,7 @@
 
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.3rem;">
 
-                  <label class="cdc-lbl" style="margin:0;" for="cdcTtsKeysInput">අමතර පෞද්ගලික API Key(s) (විකල්පයි) <span id="cdcTtsKeyCount" style="color:#34d399;margin-left:0.35rem;"></span></label>
+                  <label class="cdc-lbl" style="margin:0;" for="cdcTtsKeysInput">අමතර පෞද්ගලික API Key(s) (විකල්පයි) <span id="cdcTtsKeyCount" style="color:#0d7a38;margin-left:0.35rem;"></span></label>
 
                   <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
 
@@ -2952,7 +2952,7 @@
 
               </div>
 
-              <span style="font-size:0.74rem;color:#cbd5e1;">එක Key එකකදී Auto-Delay + 429 Retry මගින් Limit වීම අවම කරයි. දැනටමත් සැකසූ වසම් නැවත නොසාදා ඉතිරි ඒවා පමණක් සාදයි.</span>
+              <span style="font-size:0.74rem;color:#334155;">එක Key එකකදී Auto-Delay + 429 Retry මගින් Limit වීම අවම කරයි. දැනටමත් සැකසූ වසම් නැවත නොසාදා ඉතිරි ඒවා පමණක් සාදයි.</span>
 
             </div>
 
@@ -2964,35 +2964,35 @@
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
 
-          <div style="font-size:0.8rem;color:#cbd5e1;font-weight:600;" id="cdcAudioSummaryText">වසම් අනුව Audio සහ Slide කාල සැකැස්ම:</div>
+          <div style="font-size:0.8rem;color:#334155;font-weight:600;" id="cdcAudioSummaryText">වසම් අනුව Audio සහ Slide කාල සැකැස්ම:</div>
 
           <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
 
-            <button type="button" class="cdc-sec-btn" id="cdcAudioLoadServerBtn" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);"><i class="bi bi-cloud-arrow-down-fill"></i> සූදානම් Audio Load කරන්න</button>
+            <button type="button" class="cdc-sec-btn" id="cdcAudioLoadServerBtn" style="color:#0d7a38;border-color:rgba(52,211,153,0.4);"><i class="bi bi-cloud-arrow-down-fill"></i> සූදානම් Audio Load කරන්න</button>
 
             <button type="button" class="cdc-sec-btn" id="cdcDriveConnectBtn"><i class="bi bi-google"></i> Drive එකට Connect කරන්න</button>
 
             <button type="button" class="cdc-sec-btn" id="cdcDriveSaveBtn"><i class="bi bi-cloud-arrow-up"></i> Drive එකේ Save කරන්න</button>
 
-            <button type="button" class="cdc-sec-btn" id="cdcDriveFinishBtn" style="color:#fca5a5;"><i class="bi bi-trash"></i> වැඩ ඉවරයි — Drive එකෙන් Delete කරන්න</button>
+            <button type="button" class="cdc-sec-btn" id="cdcDriveFinishBtn" style="color:#b91c1c;"><i class="bi bi-trash"></i> වැඩ ඉවරයි — Drive එකෙන් Delete කරන්න</button>
 
             <button type="button" class="cdc-sec-btn" id="cdcAudioDownloadZipBtn" disabled><i class="bi bi-file-zip"></i> සියලුම Audio (.ZIP) බාගත කරන්න</button>
 
-            <button type="button" class="cdc-sec-btn" id="cdcAudioClearAllBtn" style="color:#fca5a5;"><i class="bi bi-x-circle"></i> සියලු Audio ඉවත් කරන්න</button>
+            <button type="button" class="cdc-sec-btn" id="cdcAudioClearAllBtn" style="color:#b91c1c;"><i class="bi bi-x-circle"></i> සියලු Audio ඉවත් කරන්න</button>
 
           </div>
 
         </div>
 
-        <div id="cdcDriveInProgress" style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;margin-bottom:0.55rem;font-size:0.78rem;color:#94a3b8;"></div>
+        <div id="cdcDriveInProgress" style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;margin-bottom:0.55rem;font-size:0.78rem;color:#475569;"></div>
 
         <div id="cdcTtsProgressWrap" style="display:none;margin:0 0 0.55rem;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.4);border-radius:12px;padding:0.6rem 0.75rem;">
 
-          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#e2e8f0;">
+          <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#12233f;">
 
             <span id="cdcTtsStatusText">සූදානම් වෙමින්...</span>
 
-            <span id="cdcTtsPctText" style="font-weight:700;color:#38bdf8;">0%</span>
+            <span id="cdcTtsPctText" style="font-weight:700;color:#0369a1;">0%</span>
 
           </div>
 
@@ -3040,9 +3040,9 @@
 
         <div>
 
-          <div style="font-weight:700;color:#f8fafc;font-size:0.92rem;" id="cdcSummaryLine">වැඩසටහන් තෝරා Generate click කරන්න</div>
+          <div style="font-weight:700;color:#12233f;font-size:0.92rem;" id="cdcSummaryLine">වැඩසටහන් තෝරා Generate click කරන්න</div>
 
-          <div style="font-size:0.78rem;color:#94a3b8;margin-top:0.15rem;">පහත වගුවෙන් අවශ්‍ය නම් ඕනෑම වැඩසටහනක Subheading / News Line වෙනස් කර හෝ ඉවත් කර Generate කළ හැක.</div>
+          <div style="font-size:0.78rem;color:#475569;margin-top:0.15rem;">පහත වගුවෙන් අවශ්‍ය නම් ඕනෑම වැඩසටහනක Subheading / News Line වෙනස් කර හෝ ඉවත් කර Generate කළ හැක.</div>
 
         </div>
 
@@ -3074,7 +3074,7 @@
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.8rem;">
 
-          <h3 class="cdc-card-title" style="margin:0;"><i class="bi bi-list-check" style="color:#f59e0b;"></i> 4. ඇතුළත් වන වැඩසටහන් පෙරදසුන (Preview &amp; Quick Edit)</h3>
+          <h3 class="cdc-card-title" style="margin:0;"><i class="bi bi-list-check" style="color:#92400e;"></i> 4. ඇතුළත් වන වැඩසටහන් පෙරදසුන (Preview &amp; Quick Edit)</h3>
 
           <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
 
@@ -3166,7 +3166,7 @@
 
     btn.innerHTML = `
 
-      <span class="nav-icon-badge" style="background:linear-gradient(135deg,rgba(245,158,11,0.28),rgba(234,88,12,0.22));color:#fbbf24;"><i class="bi bi-easel2-fill"></i></span>
+      <span class="nav-icon-badge" style="background:linear-gradient(135deg,rgba(245,158,11,0.28),rgba(234,88,12,0.22));color:#92400e;"><i class="bi bi-easel2-fill"></i></span>
 
       <span>CDC ප්‍රවෘත්ති PPTX</span>
 
@@ -3472,7 +3472,7 @@
 
     if (allMatched.length === 0) {
 
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:2rem;color:#94a3b8;">තෝරාගත් කාල සීමාවට වැඩසටහන් කිසිවක් නොමැත.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:2rem;color:#475569;">තෝරාගත් කාල සීමාවට වැඩසටහන් කිසිවක් නොමැත.</td></tr>`;
 
       return;
 
@@ -3502,9 +3502,9 @@
 
             <td><input type="checkbox" class="cdc-row-chk" data-id="${escapeXml(act.id)}" ${isExcl ? "" : "checked"}></td>
 
-            <td>${(() => { const g = divGroups.find((x) => (x.items || []).some((i) => i.id === act.id)); const a = g && aui ? aui.getDivisionAudio(g) : null; return a ? (state.excludedAudioKeys.has(g.groupKey) ? '<span style="font-size:0.7rem;color:#fca5a5;white-space:nowrap;">PPTX නෑ</span>' : '<span style="font-size:0.7rem;padding:0.15rem 0.45rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;white-space:nowrap;">🎙️ තියෙනවා</span>') : '<span style="font-size:0.7rem;color:#64748b;white-space:nowrap;">නැත</span>'; })()}</td>
+            <td>${(() => { const g = divGroups.find((x) => (x.items || []).some((i) => i.id === act.id)); const a = g && aui ? aui.getDivisionAudio(g) : null; return a ? (state.excludedAudioKeys.has(g.groupKey) ? '<span style="font-size:0.7rem;color:#b91c1c;white-space:nowrap;">PPTX නෑ</span>' : '<span style="font-size:0.7rem;padding:0.15rem 0.45rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#0d7a38;border:1px solid rgba(16,185,129,0.38);font-weight:700;white-space:nowrap;">🎙️ තියෙනවා</span>') : '<span style="font-size:0.7rem;color:#64748b;white-space:nowrap;">නැත</span>'; })()}</td>
 
-            <td><div style="font-weight:700;color:#f8fafc;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${escapeXml(gn)}</span>${act.aiPolished ? '<span style="font-size:0.62rem;padding:0.08rem 0.35rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.38);font-weight:700;" title="AI මගින් පිරිසිදු කළ වැඩසටහනකි">AI</span>' : ""}</div><div style="font-size:0.72rem;color:#94a3b8;">${escapeXml(act.categoryNameSi || "")}</div></td>
+            <td><div style="font-weight:700;color:#12233f;display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;"><span>${escapeXml(gn)}</span>${act.aiPolished ? '<span style="font-size:0.62rem;padding:0.08rem 0.35rem;border-radius:999px;background:rgba(16,185,129,0.2);color:#0d7a38;border:1px solid rgba(16,185,129,0.38);font-weight:700;" title="AI මගින් පිරිසිදු කළ වැඩසටහනකි">AI</span>' : ""}</div><div style="font-size:0.72rem;color:#475569;">${escapeXml(act.categoryNameSi || "")}</div></td>
 
             <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeXml(dStr)}</td>
 

@@ -310,13 +310,13 @@
         el.textContent = justSaved
           ? `(✓ පෞද්ගලික Keys ${keys.length} ක් සුරැකුණා!)`
           : `(✓ පෞද්ගලික Keys ${keys.length} ක් සක්‍රීයයි — Cloud Proxy ද සූදානම්)`;
-        el.style.color = "#34d399";
+        el.style.color = "#0d7a38";
       } else if (hasProxy) {
         el.textContent = "(✓ ස්ථිර Cloud AI Proxy සක්‍රීයයි — API Key නොදා වැඩ කරයි)";
-        el.style.color = "#34d399";
+        el.style.color = "#0d7a38";
       } else {
         el.textContent = "(API Key ඇතුළත් කර නැත)";
-        el.style.color = "#fbbf24";
+        el.style.color = "#92400e";
       }
 
     }
@@ -429,7 +429,7 @@
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.55rem;">
 
-          <div style="font-size:0.8rem;font-weight:700;color:#fcd34d;">
+          <div style="font-size:0.8rem;font-weight:700;color:#92400e;">
 
             <i class="bi bi-exclamation-triangle-fill"></i>
 
@@ -439,7 +439,7 @@
 
           <div style="display:flex;gap:0.4rem;">
 
-            <button type="button" class="cdc-mini-btn" id="cdcAssignOrderBtn" style="color:#34d399;border-color:rgba(52,211,153,0.4);">
+            <button type="button" class="cdc-mini-btn" id="cdcAssignOrderBtn" style="color:#0d7a38;border-color:rgba(52,211,153,0.4);">
 
               <i class="bi bi-sort-numeric-down"></i> පිළිවෙළ අනුව සියල්ල ගළපන්න
 
@@ -461,7 +461,7 @@
 
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;font-size:0.78rem;">
 
-              <span style="color:#f8fafc;font-family:monospace;flex:1;min-width:160px;">${esc(u.fileName)}</span>
+              <span style="color:#12233f;font-family:monospace;flex:1;min-width:160px;">${esc(u.fileName)}</span>
 
               <select class="cdc-select cdc-unmatched-sel" data-uid="${esc(u.id)}" style="width:240px;padding:0.32rem 0.5rem;font-size:0.78rem;">
 
@@ -739,7 +739,7 @@
 
         if (sumEl) {
 
-          sumEl.innerHTML = `<span style="color:#34d399;">✓ Audio ගොනු ${matchedCount} ක් වසම් වලට ස්වයංක්‍රීයව ගළපා Exact Slide කාලයන් sync කළා!</span>`;
+          sumEl.innerHTML = `<span style="color:#0d7a38;">✓ Audio ගොනු ${matchedCount} ක් වසම් වලට ස්වයංක්‍රීයව ගළපා Exact Slide කාලයන් sync කළා!</span>`;
 
         }
 
@@ -1120,7 +1120,7 @@
 
           if (sumEl) {
 
-            sumEl.innerHTML = `<span style="color:#34d399;">✓ Server මගින් සැකසූ Voiceover Audio ${loadedCount} ක් ස්වයංක්‍රීයව load විය (API Key අවශ්‍ය නැත)!</span>`;
+            sumEl.innerHTML = `<span style="color:#0d7a38;">✓ Server මගින් සැකසූ Voiceover Audio ${loadedCount} ක් ස්වයංක්‍රීයව load විය (API Key අවශ්‍ය නැත)!</span>`;
 
           }
 
@@ -1256,7 +1256,7 @@
       if (!btn) return;
       if (window.CdcDriveWork && CdcDriveWork.isConnected()) {
         btn.innerHTML = `<i class="bi bi-check-circle-fill"></i> Drive Connect වෙලා ✓`;
-        btn.style.color = "#6ee7b7";
+        btn.style.color = "#0d7a38";
         btn.style.borderColor = "rgba(52,211,153,0.7)";
         btn.style.background = "rgba(16,185,129,0.18)";
       } else {
@@ -1306,8 +1306,8 @@
         });
         const yms = Object.keys(counts).sort();
         if (!yms.length) { box.innerHTML = `<span>Drive එකේ කරගෙන යන PPT නැහැ.</span>`; return; }
-        box.innerHTML = `<span style="font-weight:700;color:#cbd5e1;">කරගෙන යන PPT:</span>` + yms.map((ym) =>
-          `<button type="button" class="cdc-sec-btn cdc-drive-ym-btn" data-ym="${ym}" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);">${ym} (Audio ${counts[ym]})</button>`).join("");
+        box.innerHTML = `<span style="font-weight:700;color:#334155;">කරගෙන යන PPT:</span>` + yms.map((ym) =>
+          `<button type="button" class="cdc-sec-btn cdc-drive-ym-btn" data-ym="${ym}" style="color:#0d7a38;border-color:rgba(52,211,153,0.4);">${ym} (Audio ${counts[ym]})</button>`).join("");
         box.querySelectorAll(".cdc-drive-ym-btn").forEach((b) => {
           b.addEventListener("click", () => {
             const ym = b.getAttribute("data-ym");
@@ -1382,7 +1382,7 @@
 
       if (!groups.length) {
 
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:1.4rem;color:#94a3b8;">වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:1.4rem;color:#475569;">වැඩසටහන් ඇති කාල සීමාවක් තෝරන්න.</td></tr>`;
 
         return;
 
@@ -1414,10 +1414,10 @@
 
                 <span class="cdc-audio-pill ${pillCls}"><i class="bi ${srcIcon}"></i> ${formatSec(audio.durationSec)}s</span>
 
-                <div style="font-size:0.71rem;color:#cbd5e1;margin-top:0.2rem;word-break:break-all;">${esc(audio.name)}</div>
+                <div style="font-size:0.71rem;color:#334155;margin-top:0.2rem;word-break:break-all;">${esc(audio.name)}</div>
 
-                ${audio.matchReason ? `<div style="font-size:0.67rem;color:#94a3b8;">${esc(audio.matchReason)}</div>` : ""}
-                ${audio.generatedAt ? `<div style="font-size:0.67rem;color:#34d399;font-weight:700;">අලුත් එක ✓ ${new Date(audio.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>` : ""}
+                ${audio.matchReason ? `<div style="font-size:0.67rem;color:#475569;">${esc(audio.matchReason)}</div>` : ""}
+                ${audio.generatedAt ? `<div style="font-size:0.67rem;color:#0d7a38;font-weight:700;">අලුත් එක ✓ ${new Date(audio.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>` : ""}
 
               </div>
 
@@ -1427,7 +1427,7 @@
 
 
 
-          let timingHtml = `<span style="font-size:0.74rem;color:#94a3b8;">Slide ${g.items.length} × ${state.slideDurationSec}s</span>`;
+          let timingHtml = `<span style="font-size:0.74rem;color:#475569;">Slide ${g.items.length} × ${state.slideDurationSec}s</span>`;
 
           if (audio && Array.isArray(audio.slideDurations) && !(state.excludedAudioKeys && state.excludedAudioKeys.has(g.groupKey))) {
 
@@ -1457,7 +1457,7 @@
 
               <div class="cdc-slide-sec-wrap">${chips}</div>
 
-              <div style="font-size:0.68rem;color:#34d399;margin-top:0.2rem;">එකතුව: ${formatSec(sumSec)}s / Audio: ${formatSec(audio.durationSec)}s</div>
+              <div style="font-size:0.68rem;color:#0d7a38;margin-top:0.2rem;">එකතුව: ${formatSec(sumSec)}s / Audio: ${formatSec(audio.durationSec)}s</div>
 
             `;
 
@@ -1471,13 +1471,13 @@
 
             <tr>
 
-              <td style="font-weight:700;color:#94a3b8;">${g.num}</td>
+              <td style="font-weight:700;color:#475569;">${g.num}</td>
 
               <td>
 
-                <div style="font-weight:700;color:#f8fafc;">${esc(g.gn)}</div>
+                <div style="font-weight:700;color:#12233f;">${esc(g.gn)}</div>
 
-                <div style="font-size:0.71rem;color:#94a3b8;">Slides ${g.items.length}</div>
+                <div style="font-size:0.71rem;color:#475569;">Slides ${g.items.length}</div>
 
                 <button type="button" class="cdc-fname-copy cdc-copy-sug-btn" data-fname="${esc(g.suggestedFile)}" title="Audio ගොනු නම Copy කරන්න">
 
@@ -1489,7 +1489,7 @@
 
               <td>${statusHtml}</td>
 
-              <td>${audio ? `<label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-size:0.78rem;color:#e2e8f0;"><input type="checkbox" class="cdc-audio-include-chk" data-gkey="${esc(g.groupKey)}" ${state.excludedAudioKeys && state.excludedAudioKeys.has(g.groupKey) ? "" : "checked"}> දාන්න</label>` : '<span style="font-size:0.74rem;color:#64748b;">—</span>'}</td>
+              <td>${audio ? `<label style="display:flex;align-items:center;gap:0.35rem;cursor:pointer;font-size:0.78rem;color:#12233f;"><input type="checkbox" class="cdc-audio-include-chk" data-gkey="${esc(g.groupKey)}" ${state.excludedAudioKeys && state.excludedAudioKeys.has(g.groupKey) ? "" : "checked"}> දාන්න</label>` : '<span style="font-size:0.74rem;color:#64748b;">—</span>'}</td>
 
               <td>${timingHtml}</td>
 
@@ -1501,7 +1501,7 @@
 
                   <button type="button" class="cdc-mini-btn cdc-row-up-btn" data-gkey="${esc(g.groupKey)}" title="මෙම වසමට Audio Upload කරන්න"><i class="bi bi-upload"></i></button>
 
-                  <button type="button" class="cdc-mini-btn cdc-row-tts-btn" data-gkey="${esc(g.groupKey)}" title="${audio ? "මෙම වසමට AI Voiceover නැවත සාදන්න" : "මෙම වසමට පමණක් AI Voiceover සාදන්න"}" style="color:#c4b5fd;border-color:rgba(167,139,250,0.38);" ${state.isTtsGenerating ? "disabled" : ""}><i class="bi ${audio ? "bi-arrow-repeat" : "bi-mic-fill"}"></i> ${audio ? "AI" : "සාදන්න"}</button>
+                  <button type="button" class="cdc-mini-btn cdc-row-tts-btn" data-gkey="${esc(g.groupKey)}" title="${audio ? "මෙම වසමට AI Voiceover නැවත සාදන්න" : "මෙම වසමට පමණක් AI Voiceover සාදන්න"}" style="color:#5e27bd;border-color:rgba(167,139,250,0.38);" ${state.isTtsGenerating ? "disabled" : ""}><i class="bi ${audio ? "bi-arrow-repeat" : "bi-mic-fill"}"></i> ${audio ? "AI" : "සාදන්න"}</button>
 
                   ${audio ? `<button type="button" class="cdc-mini-btn cdc-row-dl-btn" data-gkey="${esc(g.groupKey)}" title="Audio බාගත කරන්න"><i class="bi bi-download"></i></button>` : ""}
 

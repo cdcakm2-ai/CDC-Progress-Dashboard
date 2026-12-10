@@ -72,7 +72,7 @@ class PssApp {
     };
   }
 
-  cleanSinhalaText(text) { if (!text) return ""; let s = String(text); const fixes = [["\u0DB6\u0D9A\u0DCA\u0DAD\u0DD2","\u0DB7\u0D9A\u0DCA\u0DAD\u0DD2"],["\u0DA9\u0DD9\u0DB1\u0DCA\u0D9C\u0DD4","\u0DA9\u0DD9\u0D82\u0D9C\u0DD4"],["\u0DB8\u0DBB\u0DCA\u0DAF\u0DB1","\u0DB8\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DBD\u0DB8\u0DCF","\u0DC5\u0DB8\u0DCF"],["\u0DC3\u0DB1\u0DCA\u0DC0\u0DBB\u0DCA\u0DAF\u0DB1\u0DBA","\u0DC3\u0D82\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DC3\u0DB1\u0DCA\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1","\u0DC3\u0D82\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DB4\u0DD2\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3\u0DC0","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3\u0DC0"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DB6\u0DB3","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DB6\u0DAF","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DC3\u0D9A\u0DBB","\u0DB4\u0DD2\u0DC5\u0DD2\u0DC3\u0D9A\u0DBB"],["\u0D9A\u0DDC\u0DB1\u0DCA\u0D9A\u0DCA\u200D\u0DBB\u0DD2\u0DA7\u0DCA","\u0D9A\u0DDC\u0DB1\u0DCA\u0D9A\u0DCA\u200D\u0DBB\u0DD3\u0DA7\u0DCA"],["\u0DB4\u0DBD\u0DBD\u0DCA","\u0DB4\u0DC5\u0DBD\u0DCA"],["\u0DC3\u0DB1\u0DCA\u0DAF\u0DC4\u0DCF","\u0DC3\u0DB3\u0DC4\u0DCF"],["\u0DC3\u0DAF\u0DC4\u0DCF","\u0DC3\u0DB3\u0DC4\u0DCF"],["\u0D89\u0DAF\u0DD2\u0D9A\u0DD2\u0DBB\u0DD2\u0DB8","\u0D89\u0DAF\u0DD2\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8"],["\u0D9A\u0DD2\u0DBB\u0DD2\u0DB8","\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8"],["\u0D85\u0DAF\u0DD2\u0D85\u0DC0\u0DAF\u0DCF\u0DB1\u0DB8\u0DCA","\u0D85\u0DB0\u0DD2 \u0D85\u0DC0\u0DAF\u0DCF\u0DB1\u0DB8\u0DCA"],["\u0DB4\u0DCA\u200D\u0DBB\u0DAF\u0DCF\u0DB1\u0DD2\u0DBA\u0DCF","\u0DB4\u0DCA\u200D\u0DBB\u0DB0\u0DCF\u0DB1\u0DD2\u0DBA\u0DCF"],["\u0DC3\u0DB8\u0D9C\u0DCF\u0DB8\u0DD2\u0DC0","\u0DC3\u0DB8\u0D9C\u0DCF\u0DB8\u0DD3\u0DC0"],["\u0DB8\u0DCF\u0D9C\u0DBA","\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA"],["\u0DB8\u0DBB\u0DCA\u0D9C\u0DBA","\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA"],["\u0D9A\u0DC5\u0DCF\u0DB4\u0DD2\u0DBA","\u0D9A\u0DBD\u0DCF\u0DB4\u0DD3\u0DBA"],["\u0DC4\u0DBD\u0DCA\u0D9C\u0DC3\u0DCA\u0DB8\u0DD4\u0D85\u0DBD\u0DCA\u0DBD","\u0DC4\u0DBD\u0DCA\u0D9C\u0DC3\u0DCA\u0DB8\u0DD4\u0DBD\u0DCA\u0DBD"],["\u0DC0\u0DCA\u0DC4\u0DCF\u0DBB\u0DC3\u0DCA\u0DAE\u0DCF\u0DB1\u0DBA\u0DDA","\u0DC0\u0DD2\u0DC4\u0DCF\u0DBB\u0DC3\u0DCA\u0DAE\u0DCF\u0DB1\u0DBA\u0DDA"],["\u0D9C\u0DD2\u0DBA\u0DCF\u0DBB\u0DDA","\u0DC4\u0DD2\u0DBA\u0DCF\u0DBB\u0DDA"],["\u0DC3\u0DB8\u0DD4\u0DBB\u0DCA\u0DB0\u0DD2","\u0DC3\u0DB8\u0DD8\u0DAF\u0DCA\u0DB0\u0DD2"],["\u0DAF\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA","\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA"],["\u0DAF\u0DD0\u0DAB\u0DD4\u0DC0\u0DAD\u0DCA","\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA"],["\u0D86\u0DBB\u0D9A\u0DCA\u0DC1\u0DCF\u0DC0","\u0D86\u0DBB\u0D9A\u0DCA\u0DC2\u0DCF\u0DC0"],["\u0DC5\u0DD2\u0DAF","\u0DC5\u0DD2\u0DB3"],["\u0DBD\u0DD2\u0DB3","\u0DC5\u0DD2\u0DB3"],["\u0DC3\u0DB8\u0DD3\u0DAD\u0DD2\u0DBA","\u0DC3\u0DB8\u0DD2\u0DAD\u0DD2\u0DBA"],["\u0DB8\u0D9C\u0DD3\u0DB1\u0DCA","\u0DB8\u0D9C\u0DD2\u0DB1\u0DCA"],["\u0D85\u0DAD\u0DD4\u0DBB\u0DD0\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA\u0DD9","\u0D85\u0DAD\u0DD4\u0DBB\u0DD4 \u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA\u0DDA"]]; for (const [w, r] of fixes) { s = s.split(w).join(r); } s = s.replace(/\s+/g, " ").trim(); const extraFixes = [["ඔබdaගොඩ", "ඔබඩගොඩ"], ["ඕබdaගොඩ", "ඔබඩගොඩ"], ["133Bයටගම", "133/බී යටගම"], ["කැරැන්කැට්ය", "කැරැන්කැටිය"], ["Dengu maradhana වැඩසටහන yatathe wasame niwasa parikshawan sidu kirima ha danuwath kirima", "ඩෙංගු මර්ධන වැඩසටහන යටතේ වසමේ නිවාස පරීක්ෂාවන් සිදු කිරීම හා ජනතාව දැනුවත් කිරීම"], ["Pola wagawata balapana roda පිළිබඳව dදැනුවත්ව කිරීම ha pol wadawata pohohora damima ha nadathu karana ආකාරය pilibadawa danuwath kirime වැඩසටහනක් pawathvima", "පොල් වගාවට බලපාන රෝග පිළිබඳව දැනුවත් කිරීම හා පොල් වගාවට පොහොර දැමීම හා නඩත්තු කරන ආකාරය පිළිබඳව දැනුවත් කිරීමේ වැඩසටහනක් පැවැත්වීම"], ["Dendu මර්ධනය වැඩසටහන yatathe niwasa parikshwa ha දැනුවත් කිරීම sidu kirima", "ඩෙංගු මර්ධන වැඩසටහන යටතේ නිවාස පරීක්ෂාව හා ජනතාව දැනුවත් කිරීම සිදු කිරීම"], ["Boodi puujaavak pilika rogi set patha", "පිළිකා රෝගීන්ට සෙත් පතා බෝධි පූජා පින්කමක් පැවැත්වීම"], ["ඉටි පන්දම් සැ දීම", "ඉටිපන්දම් සෑදීමේ පුහුණු වැඩසටහන"], ["වෙසක් බැ ති ගී", "වෙසක් බැති ගී"], ["ඩෙංගු මදුරුවන්ටත් බොහොම ස්ථානය පිළිබඳව", "ඩෙංගු මදුරුවන් බෝවන ස්ථාන පිළිබඳව දැනුවත් කිරීම"], ["ඩෙන්ගු", "ඩෙංගු"], ["මර්දන", "මර්ධන"]]; for (const [w, r] of extraFixes) { s = s.split(w).join(r); } s = s.replace(/\s+/g, " ").trim(); return s; } formatSinhalaDate(dateStr) { if (!dateStr) return ""; const m = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return String(dateStr).trim(); const siM = {"01":"\u0DA2\u0DB1\u0DC0\u0DCF\u0DBB\u0DD2","02":"\u0DB4\u0DD9\u0DB6\u0DBB\u0DC0\u0DCF\u0DBB\u0DD2","03":"\u0DB8\u0DCF\u0DBB\u0DCA\u0DAD\u0DD4","04":"\u0D85\u0DB4\u0DCA\u200D\u0DBB\u0DDA\u0DBD\u0DCA","05":"\u0DB8\u0DD0\u0DBA\u0DD2","06":"\u0DA2\u0DD6\u0DB1\u0DD2","07":"\u0DA2\u0DD6\u0DBD\u0DD2","08":"\u0D85\u0D9C\u0DDD\u0DC3\u0DCA\u0DAD\u0DD4","09":"\u0DC3\u0DD0\u0DB4\u0DCA\u0DAD\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA","10":"\u0D94\u0D9A\u0DCA\u0DAD\u0DDD\u0DB6\u0DBB\u0DCA","11":"\u0DB1\u0DDC\u0DC0\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA","12":"\u0DAF\u0DD9\u0DC3\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA"}; return `${m[1]} ${siM[m[2]] || m[2]} ${parseInt(m[3], 10)}`; } buildBlogHeadline(act) { if (!act) return ""; const gn = this.cleanSinhalaText(act.gnNameSi || act.gnDivision || "").trim(); const _t = this.cleanSinhalaText(act.titleSi || act.title || "").replace(/^\s*\[[^\]]*\]\s*/, "").replace(/\s+/g, " ").trim(); if (_t.length >= 8) { return _t; } const sec = this.cleanSinhalaText(act.categoryNameSi || act.sectorSi || act.sector || "").trim(); let raw = this.cleanSinhalaText(act.fullDescription || act.description || act.details || act.titleSi || act.title || "").replace(/\[[^\]]*\]/g, " ").replace(/^.*?\u0DB8\u0DD9\u0DC4\u0DD9\u0DBA\u0DC0\u0DD3\u0DB8\u0DD9\u0DB1\u0DCA\s*/i, "").replace(/\s+/g, " ").trim(); if (!raw) { const fb = sec || "\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"; return (gn && gn !== "-") ? (gn + " \u2014 " + fb) : fb; } const firstLine = raw.split(String.fromCharCode(10))[0].trim(); const sentMatch = firstLine.match(/^(.+?[.!?])(?:\s+|$)/); let shortTitle = (sentMatch ? sentMatch[1] : firstLine).trim(); if (shortTitle.length > 65) { const types = [[/\u0DA9\u0DD9\u0D82\u0D9C\u0DD4/i, "\u0DA9\u0DD9\u0D82\u0D9C\u0DD4 \u0DB8\u0DBB\u0DCA\u0DAF\u0DB1 \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DBD\u0DDA\s*\u0DAF\u0DB1\u0DCA\u0DAF\u0DD3\u0DB8/i, "\u0DBD\u0DDA \u0DAF\u0DB1\u0DCA\u0DAF\u0DD3\u0DB8\u0DDA \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DC1\u0DCA\u200D?\u0DBB\u0DB8\u0DAF\u0DCF\u0DB1/i, "\u0DC1\u0DCA\u200D\u0DBB\u0DB8\u0DAF\u0DCF\u0DB1 \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DC0\u0DCA\u200D?\u0DBA\u0DCF\u0DB4\u0DCF\u0DBB|\u0DC3\u0DCA\u0DC0\u0DBA\u0D82\s*\u0DBB\u0DD0\u0D9A\u0DD2\u0DBA\u0DCF/i, "\u0DC0\u0DCA\u200D\u0DBA\u0DCF\u0DB4\u0DCF\u0DBB\u0DD2\u0D9A/\u0DC3\u0DCA\u0DC0\u0DBA\u0D82 \u0DBB\u0DD0\u0D9A\u0DD2\u0DBA\u0DCF \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DC0\u0DDB\u0DAF\u0DCA\u200D?\u0DBA\s*\u0DC3\u0DCF\u0DBA\u0DB1|\u0DC3\u0DDE\u0D9B\u0DCA\u200D?\u0DBA\s*\u0DC3\u0DCF\u0DBA\u0DB1/i, "\u0DC0\u0DDB\u0DAF\u0DCA\u200D\u0DBA \u0DC3\u0DCF\u0DBA\u0DB1\u0DBA"], [/\u0DB4\u0DD4\u0DC4\u0DD4\u0DAB\u0DD4/i, "\u0DB4\u0DD4\u0DC4\u0DD4\u0DAB\u0DD4 \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA\s*\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8/i, "\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA \u0D9A\u0DD2\u0DBB\u0DD3\u0DB8\u0DDA \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"]]; const matched = types.find(([re]) => re.test(shortTitle)); if (matched) { shortTitle = matched[1]; } else { const sp = shortTitle.lastIndexOf(" ", 65); shortTitle = (sp > 0 ? shortTitle.slice(0, sp) : shortTitle.slice(0, 65)).trim(); } } shortTitle = shortTitle.replace(/(?:[,\s]+(?:\u0DC4\u0DCF|\u0DC3\u0DC4|\u0DC0\u0DD2\u0DC3\u0DD2\u0DB1\u0DCA|\u0DB8\u0D9C\u0DD2\u0DB1\u0DCA)|,)+\s*$/u, "").trim(); if (!shortTitle) shortTitle = sec || "\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"; return (gn && gn !== "-" && !shortTitle.includes(gn)) ? (gn + " \u2014 " + shortTitle) : shortTitle; } buildNewsHeading(act, photoCount) { const gn = this.cleanSinhalaText(act.gnNameSi || act.gnDivision || "-"); const sec = this.cleanSinhalaText(act.categoryNameSi || act.sectorSi || act.sector || act.categorySi || "-"); const siDate = this.formatSinhalaDate(act.date || ""); const dateLine = siDate.replace(/^\d{4}\s+/, ""); let t = this.cleanSinhalaText(act.titleSi || act.title || "").replace(/^\s*\[[^\]]*\]\s*/, "").trim(); if (gn && t.startsWith(gn)) { t = t.slice(gn.length).replace(/^\s*[\u2014\-]\s*/, "").trim(); } if (!t) { t = this.buildBlogHeadline(act); if (gn && t.startsWith(gn)) { t = t.slice(gn.length).replace(/^\s*[\u2014\-]\s*/, "").trim(); } } return `<div class="news-heading" style="margin-bottom:0.75rem;"><div style="font-weight:800;font-size:1.05rem;color:#FFFFFF;line-height:1.35;">${gn}</div><div style="font-size:0.85rem;color:#CBD5E1;margin-top:0.15rem;">${dateLine || (act.date || "")}</div><div style="font-size:0.85rem;color:#CBD5E1;">\u0D9A\u0DCA\u0DC2\u0DDA\u0DAD\u0DCA\u0DBB\u0DBA: ${sec}</div>${this.submittedAtHtml(act)}<h3 class="editorial-card-title" style="margin-top:0.35rem;">${t}</h3></div>`; } async init() { const isAdmin = new URLSearchParams(window.location.search).get("admin") === "1"; this.isAdmin = isAdmin; if (isAdmin) { document.querySelectorAll(".admin-only").forEach((el) => { el.style.display = ""; }); } else { document.querySelectorAll('.nav-tab-btn[data-tab="status"], #view-status, .admin-only').forEach((el) => { el.remove(); }); } if (window.Chart) { Chart.defaults.animation = false; Chart.defaults.font.family = "'Noto Sans Sinhala', 'Plus Jakarta Sans', system-ui, sans-serif"; Chart.defaults.color = "#e2e8f0"; Chart.defaults.borderColor = "rgba(148, 163, 184, 0.18)"; }
+  cleanSinhalaText(text) { if (!text) return ""; let s = String(text); const fixes = [["\u0DB6\u0D9A\u0DCA\u0DAD\u0DD2","\u0DB7\u0D9A\u0DCA\u0DAD\u0DD2"],["\u0DA9\u0DD9\u0DB1\u0DCA\u0D9C\u0DD4","\u0DA9\u0DD9\u0D82\u0D9C\u0DD4"],["\u0DB8\u0DBB\u0DCA\u0DAF\u0DB1","\u0DB8\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DBD\u0DB8\u0DCF","\u0DC5\u0DB8\u0DCF"],["\u0DC3\u0DB1\u0DCA\u0DC0\u0DBB\u0DCA\u0DAF\u0DB1\u0DBA","\u0DC3\u0D82\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DC3\u0DB1\u0DCA\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1","\u0DC3\u0D82\u0DC0\u0DBB\u0DCA\u0DB0\u0DB1"],["\u0DB4\u0DD2\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3\u0DC0","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3\u0DC0"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DB6\u0DB3","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DB6\u0DAF","\u0DB4\u0DD2\u0DC5\u0DD2\u0DB6\u0DB3"],["\u0DB4\u0DD2\u0DBD\u0DD2\u0DC3\u0D9A\u0DBB","\u0DB4\u0DD2\u0DC5\u0DD2\u0DC3\u0D9A\u0DBB"],["\u0D9A\u0DDC\u0DB1\u0DCA\u0D9A\u0DCA\u200D\u0DBB\u0DD2\u0DA7\u0DCA","\u0D9A\u0DDC\u0DB1\u0DCA\u0D9A\u0DCA\u200D\u0DBB\u0DD3\u0DA7\u0DCA"],["\u0DB4\u0DBD\u0DBD\u0DCA","\u0DB4\u0DC5\u0DBD\u0DCA"],["\u0DC3\u0DB1\u0DCA\u0DAF\u0DC4\u0DCF","\u0DC3\u0DB3\u0DC4\u0DCF"],["\u0DC3\u0DAF\u0DC4\u0DCF","\u0DC3\u0DB3\u0DC4\u0DCF"],["\u0D89\u0DAF\u0DD2\u0D9A\u0DD2\u0DBB\u0DD2\u0DB8","\u0D89\u0DAF\u0DD2\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8"],["\u0D9A\u0DD2\u0DBB\u0DD2\u0DB8","\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8"],["\u0D85\u0DAF\u0DD2\u0D85\u0DC0\u0DAF\u0DCF\u0DB1\u0DB8\u0DCA","\u0D85\u0DB0\u0DD2 \u0D85\u0DC0\u0DAF\u0DCF\u0DB1\u0DB8\u0DCA"],["\u0DB4\u0DCA\u200D\u0DBB\u0DAF\u0DCF\u0DB1\u0DD2\u0DBA\u0DCF","\u0DB4\u0DCA\u200D\u0DBB\u0DB0\u0DCF\u0DB1\u0DD2\u0DBA\u0DCF"],["\u0DC3\u0DB8\u0D9C\u0DCF\u0DB8\u0DD2\u0DC0","\u0DC3\u0DB8\u0D9C\u0DCF\u0DB8\u0DD3\u0DC0"],["\u0DB8\u0DCF\u0D9C\u0DBA","\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA"],["\u0DB8\u0DBB\u0DCA\u0D9C\u0DBA","\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA"],["\u0D9A\u0DC5\u0DCF\u0DB4\u0DD2\u0DBA","\u0D9A\u0DBD\u0DCF\u0DB4\u0DD3\u0DBA"],["\u0DC4\u0DBD\u0DCA\u0D9C\u0DC3\u0DCA\u0DB8\u0DD4\u0D85\u0DBD\u0DCA\u0DBD","\u0DC4\u0DBD\u0DCA\u0D9C\u0DC3\u0DCA\u0DB8\u0DD4\u0DBD\u0DCA\u0DBD"],["\u0DC0\u0DCA\u0DC4\u0DCF\u0DBB\u0DC3\u0DCA\u0DAE\u0DCF\u0DB1\u0DBA\u0DDA","\u0DC0\u0DD2\u0DC4\u0DCF\u0DBB\u0DC3\u0DCA\u0DAE\u0DCF\u0DB1\u0DBA\u0DDA"],["\u0D9C\u0DD2\u0DBA\u0DCF\u0DBB\u0DDA","\u0DC4\u0DD2\u0DBA\u0DCF\u0DBB\u0DDA"],["\u0DC3\u0DB8\u0DD4\u0DBB\u0DCA\u0DB0\u0DD2","\u0DC3\u0DB8\u0DD8\u0DAF\u0DCA\u0DB0\u0DD2"],["\u0DAF\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA","\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA"],["\u0DAF\u0DD0\u0DAB\u0DD4\u0DC0\u0DAD\u0DCA","\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA"],["\u0D86\u0DBB\u0D9A\u0DCA\u0DC1\u0DCF\u0DC0","\u0D86\u0DBB\u0D9A\u0DCA\u0DC2\u0DCF\u0DC0"],["\u0DC5\u0DD2\u0DAF","\u0DC5\u0DD2\u0DB3"],["\u0DBD\u0DD2\u0DB3","\u0DC5\u0DD2\u0DB3"],["\u0DC3\u0DB8\u0DD3\u0DAD\u0DD2\u0DBA","\u0DC3\u0DB8\u0DD2\u0DAD\u0DD2\u0DBA"],["\u0DB8\u0D9C\u0DD3\u0DB1\u0DCA","\u0DB8\u0D9C\u0DD2\u0DB1\u0DCA"],["\u0D85\u0DAD\u0DD4\u0DBB\u0DD0\u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA\u0DD9","\u0D85\u0DAD\u0DD4\u0DBB\u0DD4 \u0DB8\u0DCF\u0DBB\u0DCA\u0D9C\u0DBA\u0DDA"]]; for (const [w, r] of fixes) { s = s.split(w).join(r); } s = s.replace(/\s+/g, " ").trim(); const extraFixes = [["ඔබdaගොඩ", "ඔබඩගොඩ"], ["ඕබdaගොඩ", "ඔබඩගොඩ"], ["133Bයටගම", "133/බී යටගම"], ["කැරැන්කැට්ය", "කැරැන්කැටිය"], ["Dengu maradhana වැඩසටහන yatathe wasame niwasa parikshawan sidu kirima ha danuwath kirima", "ඩෙංගු මර්ධන වැඩසටහන යටතේ වසමේ නිවාස පරීක්ෂාවන් සිදු කිරීම හා ජනතාව දැනුවත් කිරීම"], ["Pola wagawata balapana roda පිළිබඳව dදැනුවත්ව කිරීම ha pol wadawata pohohora damima ha nadathu karana ආකාරය pilibadawa danuwath kirime වැඩසටහනක් pawathvima", "පොල් වගාවට බලපාන රෝග පිළිබඳව දැනුවත් කිරීම හා පොල් වගාවට පොහොර දැමීම හා නඩත්තු කරන ආකාරය පිළිබඳව දැනුවත් කිරීමේ වැඩසටහනක් පැවැත්වීම"], ["Dendu මර්ධනය වැඩසටහන yatathe niwasa parikshwa ha දැනුවත් කිරීම sidu kirima", "ඩෙංගු මර්ධන වැඩසටහන යටතේ නිවාස පරීක්ෂාව හා ජනතාව දැනුවත් කිරීම සිදු කිරීම"], ["Boodi puujaavak pilika rogi set patha", "පිළිකා රෝගීන්ට සෙත් පතා බෝධි පූජා පින්කමක් පැවැත්වීම"], ["ඉටි පන්දම් සැ දීම", "ඉටිපන්දම් සෑදීමේ පුහුණු වැඩසටහන"], ["වෙසක් බැ ති ගී", "වෙසක් බැති ගී"], ["ඩෙංගු මදුරුවන්ටත් බොහොම ස්ථානය පිළිබඳව", "ඩෙංගු මදුරුවන් බෝවන ස්ථාන පිළිබඳව දැනුවත් කිරීම"], ["ඩෙන්ගු", "ඩෙංගු"], ["මර්දන", "මර්ධන"]]; for (const [w, r] of extraFixes) { s = s.split(w).join(r); } s = s.replace(/\s+/g, " ").trim(); return s; } formatSinhalaDate(dateStr) { if (!dateStr) return ""; const m = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return String(dateStr).trim(); const siM = {"01":"\u0DA2\u0DB1\u0DC0\u0DCF\u0DBB\u0DD2","02":"\u0DB4\u0DD9\u0DB6\u0DBB\u0DC0\u0DCF\u0DBB\u0DD2","03":"\u0DB8\u0DCF\u0DBB\u0DCA\u0DAD\u0DD4","04":"\u0D85\u0DB4\u0DCA\u200D\u0DBB\u0DDA\u0DBD\u0DCA","05":"\u0DB8\u0DD0\u0DBA\u0DD2","06":"\u0DA2\u0DD6\u0DB1\u0DD2","07":"\u0DA2\u0DD6\u0DBD\u0DD2","08":"\u0D85\u0D9C\u0DDD\u0DC3\u0DCA\u0DAD\u0DD4","09":"\u0DC3\u0DD0\u0DB4\u0DCA\u0DAD\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA","10":"\u0D94\u0D9A\u0DCA\u0DAD\u0DDD\u0DB6\u0DBB\u0DCA","11":"\u0DB1\u0DDC\u0DC0\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA","12":"\u0DAF\u0DD9\u0DC3\u0DD0\u0DB8\u0DCA\u0DB6\u0DBB\u0DCA"}; return `${m[1]} ${siM[m[2]] || m[2]} ${parseInt(m[3], 10)}`; } buildBlogHeadline(act) { if (!act) return ""; const gn = this.cleanSinhalaText(act.gnNameSi || act.gnDivision || "").trim(); const _t = this.cleanSinhalaText(act.titleSi || act.title || "").replace(/^\s*\[[^\]]*\]\s*/, "").replace(/\s+/g, " ").trim(); if (_t.length >= 8) { return _t; } const sec = this.cleanSinhalaText(act.categoryNameSi || act.sectorSi || act.sector || "").trim(); let raw = this.cleanSinhalaText(act.fullDescription || act.description || act.details || act.titleSi || act.title || "").replace(/\[[^\]]*\]/g, " ").replace(/^.*?\u0DB8\u0DD9\u0DC4\u0DD9\u0DBA\u0DC0\u0DD3\u0DB8\u0DD9\u0DB1\u0DCA\s*/i, "").replace(/\s+/g, " ").trim(); if (!raw) { const fb = sec || "\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"; return (gn && gn !== "-") ? (gn + " \u2014 " + fb) : fb; } const firstLine = raw.split(String.fromCharCode(10))[0].trim(); const sentMatch = firstLine.match(/^(.+?[.!?])(?:\s+|$)/); let shortTitle = (sentMatch ? sentMatch[1] : firstLine).trim(); if (shortTitle.length > 65) { const types = [[/\u0DA9\u0DD9\u0D82\u0D9C\u0DD4/i, "\u0DA9\u0DD9\u0D82\u0D9C\u0DD4 \u0DB8\u0DBB\u0DCA\u0DAF\u0DB1 \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DBD\u0DDA\s*\u0DAF\u0DB1\u0DCA\u0DAF\u0DD3\u0DB8/i, "\u0DBD\u0DDA \u0DAF\u0DB1\u0DCA\u0DAF\u0DD3\u0DB8\u0DDA \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DC1\u0DCA\u200D?\u0DBB\u0DB8\u0DAF\u0DCF\u0DB1/i, "\u0DC1\u0DCA\u200D\u0DBB\u0DB8\u0DAF\u0DCF\u0DB1 \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DC0\u0DCA\u200D?\u0DBA\u0DCF\u0DB4\u0DCF\u0DBB|\u0DC3\u0DCA\u0DC0\u0DBA\u0D82\s*\u0DBB\u0DD0\u0D9A\u0DD2\u0DBA\u0DCF/i, "\u0DC0\u0DCA\u200D\u0DBA\u0DCF\u0DB4\u0DCF\u0DBB\u0DD2\u0D9A/\u0DC3\u0DCA\u0DC0\u0DBA\u0D82 \u0DBB\u0DD0\u0D9A\u0DD2\u0DBA\u0DCF \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DC0\u0DDB\u0DAF\u0DCA\u200D?\u0DBA\s*\u0DC3\u0DCF\u0DBA\u0DB1|\u0DC3\u0DDE\u0D9B\u0DCA\u200D?\u0DBA\s*\u0DC3\u0DCF\u0DBA\u0DB1/i, "\u0DC0\u0DDB\u0DAF\u0DCA\u200D\u0DBA \u0DC3\u0DCF\u0DBA\u0DB1\u0DBA"], [/\u0DB4\u0DD4\u0DC4\u0DD4\u0DAB\u0DD4/i, "\u0DB4\u0DD4\u0DC4\u0DD4\u0DAB\u0DD4 \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"], [/\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA\s*\u0D9A\u0DD2\u0DBB\u0DD3\u0DB8/i, "\u0DAF\u0DD0\u0DB1\u0DD4\u0DC0\u0DAD\u0DCA \u0D9A\u0DD2\u0DBB\u0DD3\u0DB8\u0DDA \u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"]]; const matched = types.find(([re]) => re.test(shortTitle)); if (matched) { shortTitle = matched[1]; } else { const sp = shortTitle.lastIndexOf(" ", 65); shortTitle = (sp > 0 ? shortTitle.slice(0, sp) : shortTitle.slice(0, 65)).trim(); } } shortTitle = shortTitle.replace(/(?:[,\s]+(?:\u0DC4\u0DCF|\u0DC3\u0DC4|\u0DC0\u0DD2\u0DC3\u0DD2\u0DB1\u0DCA|\u0DB8\u0D9C\u0DD2\u0DB1\u0DCA)|,)+\s*$/u, "").trim(); if (!shortTitle) shortTitle = sec || "\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1"; return (gn && gn !== "-" && !shortTitle.includes(gn)) ? (gn + " \u2014 " + shortTitle) : shortTitle; } buildNewsHeading(act, photoCount) { const gn = this.cleanSinhalaText(act.gnNameSi || act.gnDivision || "-"); const sec = this.cleanSinhalaText(act.categoryNameSi || act.sectorSi || act.sector || act.categorySi || "-"); const siDate = this.formatSinhalaDate(act.date || ""); const dateLine = siDate.replace(/^\d{4}\s+/, ""); let t = this.cleanSinhalaText(act.titleSi || act.title || "").replace(/^\s*\[[^\]]*\]\s*/, "").trim(); if (gn && t.startsWith(gn)) { t = t.slice(gn.length).replace(/^\s*[\u2014\-]\s*/, "").trim(); } if (!t) { t = this.buildBlogHeadline(act); if (gn && t.startsWith(gn)) { t = t.slice(gn.length).replace(/^\s*[\u2014\-]\s*/, "").trim(); } } return `<div class="news-heading" style="margin-bottom:0.75rem;"><div style="font-weight:800;font-size:1.05rem;color:#FFFFFF;line-height:1.35;">${gn}</div><div style="font-size:0.85rem;color:#5b6b85;margin-top:0.15rem;">${dateLine || (act.date || "")}</div><div style="font-size:0.85rem;color:#5b6b85;">\u0D9A\u0DCA\u0DC2\u0DDA\u0DAD\u0DCA\u0DBB\u0DBA: ${sec}</div>${this.submittedAtHtml(act)}<h3 class="editorial-card-title" style="margin-top:0.35rem;">${t}</h3></div>`; } async init() { const isAdmin = new URLSearchParams(window.location.search).get("admin") === "1"; this.isAdmin = isAdmin; if (isAdmin) { document.querySelectorAll(".admin-only").forEach((el) => { el.style.display = ""; }); } else { document.querySelectorAll('.nav-tab-btn[data-tab="status"], #view-status, .admin-only').forEach((el) => { el.remove(); }); } if (window.Chart) { Chart.defaults.animation = false; Chart.defaults.font.family = "'Noto Sans Sinhala', 'Plus Jakarta Sans', system-ui, sans-serif"; Chart.defaults.color = "#12233f"; Chart.defaults.borderColor = "rgba(148, 163, 184, 0.18)"; }
     this.data = await window.pssSheetsService.getDashboardData();
     this.data.monthlyStats = this.data.monthlyStats || this.data.monthlyProgress || this.data.monthlySummary || [];
 
@@ -264,7 +264,7 @@ class PssApp {
         if (topbarPill) {
           topbarPill.style.background = "rgba(16, 185, 129, 0.15)";
           topbarPill.style.borderColor = "rgba(16, 185, 129, 0.4)";
-          topbarPill.style.color = "#6EE7B7";
+          topbarPill.style.color = "#0d7a38";
         }
       } else {
         if (badge) {
@@ -279,7 +279,7 @@ class PssApp {
         if (topbarPill) {
           topbarPill.style.background = "rgba(66, 133, 244, 0.12)";
           topbarPill.style.borderColor = "rgba(66, 133, 244, 0.3)";
-          topbarPill.style.color = "#93C5FD";
+          topbarPill.style.color = "#1565d8";
         }
         if (error && error.error !== "popup_closed_by_user") {
           this.showToast("Google OAuth: " + (error.error_description || error.error || error.message || error), "error");
@@ -331,14 +331,14 @@ class PssApp {
         const origText = scanBtn.innerHTML;
         scanBtn.innerHTML = `<i class="bi bi-arrow-repeat spin"></i> පරිලෝකනය වේ...`;
         scanContainer.style.display = "block";
-        scanList.innerHTML = `<div style="color: #94A3B8; padding: 1rem;"><i class="bi bi-arrow-repeat spin"></i> Google Drive API හරහා ෆෝල්ඩරය පරීක්ෂා කෙරේ...</div>`;
+        scanList.innerHTML = `<div style="color: #5b6b85; padding: 1rem;"><i class="bi bi-arrow-repeat spin"></i> Google Drive API හරහා ෆෝල්ඩරය පරීක්ෂා කෙරේ...</div>`;
         if (scanCount) scanCount.textContent = "පරීක්ෂා කරමින්...";
 
         try {
           const files = await window.pssSheetsService.fetchLiveDriveFiles();
           if (scanCount) scanCount.textContent = `ගොනු ${files.length}ක් හමු විය`;
           if (files.length === 0) {
-            scanList.innerHTML = `<div style="color: #94A3B8; padding: 0.5rem;">ෆෝල්ඩරය තුළ ගොනු හමු නොවීය.</div>`;
+            scanList.innerHTML = `<div style="color: #5b6b85; padding: 0.5rem;">ෆෝල්ඩරය තුළ ගොනු හමු නොවීය.</div>`;
           } else {
             scanList.innerHTML = "";
             files.forEach(f => {
@@ -362,7 +362,7 @@ class PssApp {
                     <i class="bi ${icon}"></i>
                     <span style="overflow: hidden; text-overflow: ellipsis;">${f.name}</span>
                   </div>
-                  <div style="font-size: 0.72rem; color: #94A3B8; margin-top: 0.2rem;">යාවත්කාලීන කළ දිනය: ${modified}</div>
+                  <div style="font-size: 0.72rem; color: #5b6b85; margin-top: 0.2rem;">යාවත්කාලීන කළ දිනය: ${modified}</div>
                 </div>
                 <a href="${f.webViewLink || ('https://drive.google.com/file/d/' + f.id + '/view')}" target="_blank" class="btn-glass" style="font-size: 0.72rem; padding: 0.3rem 0.65rem; text-decoration: none; flex-shrink: 0;">
                   <i class="bi bi-box-arrow-up-right"></i>
@@ -373,7 +373,7 @@ class PssApp {
           }
           this.showToast(`Google Drive API: ගොනු ${files.length}ක් සාර්ථකව පරීක්ෂා කරන ලදී!`, "success");
         } catch (err) {
-          scanList.innerHTML = `<div style="color: #F87171; padding: 0.5rem;"><i class="bi bi-exclamation-triangle"></i> දෝෂයකි: ${err.message}</div>`;
+          scanList.innerHTML = `<div style="color: #b91c1c; padding: 0.5rem;"><i class="bi bi-exclamation-triangle"></i> දෝෂයකි: ${err.message}</div>`;
           this.showToast(err.message, "error");
         } finally {
           scanBtn.disabled = false;
@@ -996,7 +996,7 @@ class PssApp {
           <h4 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.6rem; color: #FFF;">
             ගැලපෙන සංවර්ධන ඡායාරූප හමු නොවීය
           </h4>
-          <p style="color: #94A3B8; font-size: 0.92rem;">
+          <p style="color: #5b6b85; font-size: 0.92rem;">
             කරුණාකර ඔබ තෝරාගත් පෙරහන් වෙනස් කර නැවත උත්සාහ කරන්න.
           </p>
         </div>
@@ -1055,13 +1055,13 @@ class PssApp {
           <h3 class="gallery-card-title">${item.titleSi}</h3>
           
           <!-- Activity description/purpose alongside photograph -->
-          <div style="font-size: 0.78rem; color: #FDE68A; margin-bottom: 0.25rem;">
+          <div style="font-size: 0.78rem; color: #c26100; margin-bottom: 0.25rem;">
             <i class="bi bi-bullseye"></i> වැඩසටහනේ විස්තරය හා විස්තරය:
           </div>
           <p class="gallery-card-desc">${item.captionSi || item.titleSi}</p>
 
           <div class="gallery-card-footer">
-            <span style="color: #94A3B8; font-size: 0.76rem;">
+            <span style="color: #5b6b85; font-size: 0.76rem;">
               <i class="bi bi-building text-gold"></i> ${item.sabhaNameSi || "ප්‍රජා සංවර්ධන සභාව"}
             </span>
             <button class="btn-gold btn-open-act-detail" style="padding: 0.4rem 0.9rem; font-size: 0.78rem;">
@@ -1561,8 +1561,8 @@ class PssApp {
   }
 
 renderOverviewTab() { this.renderLatestMonthProgress(); }
-renderLatestMonthProgress() { const container = document.getElementById("latestMonthProgressContainer") || document.getElementById("overviewRecentList"); if (!container) return; const acts = this.data.activities || []; const mSet = new Set(); acts.forEach(a => { const d = (a.date || "").trim(); if (/^\d{4}-\d{2}/.test(d)) mSet.add(d.slice(0, 7)); }); const months = Array.from(mSet).sort(); const latestKey = months.length ? months[months.length - 1] : null; if (!latestKey) { container.innerHTML = '<div style="color:#94A3B8;text-align:center;padding:1.5rem;">නවතම මාසයේ දත්ත හමු නොවීය...</div>'; return; } const siM = {"01":"ජනවාරි","02":"පෙබරවාරි","03":"මාර්තු","04":"අප්‍රේල්","05":"මැයි","06":"ජූනි","07":"ජූලි","08":"අගෝස්තු","09":"සැප්තැම්බර්","10":"ඔක්තෝම්බර්","11":"නොවැම්බර්","12":"දෙසැම්බර්"}; const parts = latestKey.split("-"); const monthLabel = parts[0] + " " + (siM[parts[1]] || parts[1]); const dynamicTabLabel = monthLabel + " ප්‍රගතිය"; if (this.tabTitles) this.tabTitles["latest-month"] = dynamicTabLabel; const sideLatestEl = document.getElementById("sideLatestMonthLabel"); if (sideLatestEl) sideLatestEl.textContent = dynamicTabLabel; if (this.currentTab === "latest-month") { const topTitleEl = document.getElementById("currentViewTitle"); if (topTitleEl) topTitleEl.textContent = dynamicTabLabel; } const mActs = acts.filter(a => (a.date || "").trim().startsWith(latestKey)); const gnCounts = {}; const secCounts = {}; let photoCount = 0; mActs.forEach(a => { const gn = a.gnNameSi || a.gnDivision || "වෙනත්"; gnCounts[gn] = (gnCounts[gn] || 0) + 1; const sec = a.sectorSi || a.sector || a.categorySi || a.category || "වෙනත්"; secCounts[sec] = (secCounts[sec] || 0) + 1; if (Array.isArray(a.images)) photoCount += a.images.length; else if (Array.isArray(a.photos)) photoCount += a.photos.length; }); const actCount = mActs.length; const daysCount = this.getUniqueActiveDays(mActs); const gnCount = Object.keys(gnCounts).length; const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]); const sortedGn = Object.entries(gnCounts).sort((a, b) => b[1] - a[1]); const sortedActs = mActs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); const secHtml = sortedSec.map(([s, c]) => '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + s + '</span><span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></div>').join(""); const activeGn = this.selectedLatestMonthDivision || "__ALL__"; const resetBtnHtml = '<button type="button" class="latest-gn-filter-btn" data-gn-filter="__ALL__" style="cursor:pointer;background:' + (activeGn === "__ALL__" ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.06)') + ';border:1px solid ' + (activeGn === "__ALL__" ? '#38BDF8' : 'rgba(255,255,255,0.12)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;color:#FFFFFF;font-weight:600;">සියලුම වසම් <span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + actCount + '</span></button>'; const gnHtml = resetBtnHtml + sortedGn.map(([g, c]) => { const isSel = activeGn === g; return '<button type="button" class="latest-gn-filter-btn" data-gn-filter="' + String(g).replace(/"/g, '&quot;') + '" style="cursor:pointer;background:' + (isSel ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.04)') + ';border:1px solid ' + (isSel ? '#10B981' : 'rgba(255,255,255,0.08)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + g + '</span><span class="glass-badge green" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></button>'; }).join(""); const filteredActs = (activeGn === "__ALL__") ? sortedActs : (activeGn ? sortedActs.filter(a => (a.gnNameSi || a.gnDivision || "වෙනත්") === activeGn) : []);
-    const dispCount = filteredActs.length; const dispDays = this.getUniqueActiveDays(filteredActs); const dispGn = (activeGn === "__ALL__") ? gnCount : (filteredActs.length ? 1 : 0); const dispPhotos = filteredActs.reduce((acc, a) => acc + ((a.photoObjects || a.photos || a.images || a.photoUrls || []).length), 0); const actLightboxMap = []; const listHtml = filteredActs.map((a, idx) => { const rawP = a.photoObjects || a.photos || a.images || a.photoUrls || []; const photos = rawP.map((p, i) => { const u = this.resolveDriveImageUrl(p); return u ? { id: (p && typeof p === "object" && p.id) ? p.id : `${a.id || idx}-p${i}`, thumbnail: u, full: u, url: u, caption: a.titleSi || a.title || "", date: a.date || "", gn: a.gnNameSi || a.gnDivision || "" } : null; }).filter(Boolean); const _seenU=new Set(); const photosDedup=photos.filter(ph=>{if(_seenU.has(ph.url))return false;_seenU.add(ph.url);return true;}); photos.length=0; photos.push(...photosDedup); actLightboxMap[idx] = photos; const titleText = this.buildBlogHeadline(a); const descText = this.cleanSinhalaText([a.fullDescription, a.description, a.details, a.rawDescription, a.narrative, a.summary, a.actionsSi, a.titleSi, a.title].map((v) => this.cleanSinhalaText(v || "")).filter(Boolean).sort((x, y) => y.length - x.length)[0] || ""); const secText = this.cleanSinhalaText(a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"); const siDate = this.formatSinhalaDate(a.date || ""); const ribbonHtml = `<div class="news-blog-ribbon" style="background:linear-gradient(90deg,#0f294a,#1e3a8a);color:#ffffff;padding:0.45rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;"><span><i class="bi bi-tag-fill"></i> ${secText}</span><span><i class="bi bi-calendar3"></i> ${siDate || (a.date || "")}</span><span><i class="bi bi-images"></i> ${photos.length} \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4</span></div>`; const collageHtml = this.buildPhotoCollageHTML(photos, titleText); return `<div class="editorial-activity-card" data-latest-act-idx="${idx}">${this.buildNewsHeading(a, photos.length)}${collageHtml}<p class="editorial-card-description">${descText}</p><div class="editorial-card-meta"><span class="editorial-meta-badge division-pill"><i class="bi bi-geo-alt-fill"></i> ${a.gnNameSi || a.gnDivision || "-"}</span><span class="editorial-meta-badge date-pill"><i class="bi bi-calendar3"></i> ${a.date || ""}</span><span class="editorial-meta-badge sector-pill"><i class="bi bi-tag-fill"></i> ${a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"}</span></div></div>`; }).join(""); container.innerHTML = '<div style="background:rgba(15,23,44,0.7);border-radius:14px;padding:1.2rem;border:1px solid rgba(255,255,255,0.08);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><div><span style="font-size:0.8rem;color:#94A3B8;">නවතම සක්‍රීය මාසයේ ප්‍රගතිය</span><h3 style="font-size:1.35rem;font-weight:800;color:#FFFFFF;margin:0.2rem 0 0 0;"><span class="blue-text-gradient">' + monthLabel + '</span></h3></div><span class="glass-badge green" style="font-size:0.78rem;padding:0.35rem 0.8rem;"><i class="bi bi-check-circle-fill"></i> ස්වයංක්‍රීයව යාවත්කාලීන වේ</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.7rem;margin-bottom:1.1rem;" class="latest-month-mini-kpis"><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #38BDF8;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වැඩසටහන් ගණන</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #FBBF24;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">සක්‍රීය දින</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispDays + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #34D399;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">වාර්තා කළ වසම්</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispGn + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #A78BFA;"><div style="font-size:0.72rem;color:#94A3B8;font-weight:600;">ඡායාරූප</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispPhotos + '</div></div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-pie-chart-fill text-info"></i> ක්ෂේත්‍ර අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + secHtml + '</div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-geo-alt-fill text-success"></i> වසම් අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + gnHtml + '</div></div><div><div style="font-size:0.78rem;font-weight:700;color:#94A3B8;margin-bottom:0.5rem;"><i class="bi bi-list-check text-gold"></i> ' + monthLabel + ' වැඩසටහන් ලැයිස්තුව (' + filteredActs.length + ')</div><div style="display:flex;flex-direction:column;gap:0.5rem;max-height:420px;overflow-y:auto;padding-right:0.25rem;">' + (activeGn ? listHtml : '<div style="padding:1rem;text-align:center;color:#94A3B8;font-size:0.85rem;background:rgba(255,255,255,0.03);border-radius:10px;">\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1\u0DCA \u0DC0\u0DD2\u0DC3\u0DCA\u0DAD\u0DBB \u0DC4\u0DCF \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4 \u0DB6\u0DD0\u0DBD\u0DD3\u0DB8\u0DA7 \'\u0DC3\u0DD2\u0DBA\u0DBD\u0DD4\u0DB8 \u0DC0\u0DC3\u0DB8\u0DCA\' \u0DC4\u0DDD \u0D85\u0DAF\u0DCF\u0DC5 \u0D9C\u0DCA\u200D\u0DBB\u0DCF\u0DB8 \u0DB1\u0DD2\u0DBD\u0DB0\u0DCF\u0DBB\u0DD3 \u0DC0\u0DC3\u0DB8\u0D9A\u0DCA \u0DB8\u0DAD \u0DA7\u0DA0\u0DCA/\u0D9A\u0DCA\u0DBD\u0DD2\u0D9A\u0DCA \u0D9A\u0DBB\u0DB1\u0DCA\u0DB1.</div>') + '</div></div></div>'; container.querySelectorAll(".latest-gn-filter-btn").forEach(btn => { btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const gn = btn.getAttribute("data-gn-filter"); this.selectedLatestMonthDivision = (this.selectedLatestMonthDivision === gn) ? "__ALL__" : gn; this.renderLatestMonthProgress(); }); }); }
+renderLatestMonthProgress() { const container = document.getElementById("latestMonthProgressContainer") || document.getElementById("overviewRecentList"); if (!container) return; const acts = this.data.activities || []; const mSet = new Set(); acts.forEach(a => { const d = (a.date || "").trim(); if (/^\d{4}-\d{2}/.test(d)) mSet.add(d.slice(0, 7)); }); const months = Array.from(mSet).sort(); const latestKey = months.length ? months[months.length - 1] : null; if (!latestKey) { container.innerHTML = '<div style="color:#5b6b85;text-align:center;padding:1.5rem;">නවතම මාසයේ දත්ත හමු නොවීය...</div>'; return; } const siM = {"01":"ජනවාරි","02":"පෙබරවාරි","03":"මාර්තු","04":"අප්‍රේල්","05":"මැයි","06":"ජූනි","07":"ජූලි","08":"අගෝස්තු","09":"සැප්තැම්බර්","10":"ඔක්තෝම්බර්","11":"නොවැම්බර්","12":"දෙසැම්බර්"}; const parts = latestKey.split("-"); const monthLabel = parts[0] + " " + (siM[parts[1]] || parts[1]); const dynamicTabLabel = monthLabel + " ප්‍රගතිය"; if (this.tabTitles) this.tabTitles["latest-month"] = dynamicTabLabel; const sideLatestEl = document.getElementById("sideLatestMonthLabel"); if (sideLatestEl) sideLatestEl.textContent = dynamicTabLabel; if (this.currentTab === "latest-month") { const topTitleEl = document.getElementById("currentViewTitle"); if (topTitleEl) topTitleEl.textContent = dynamicTabLabel; } const mActs = acts.filter(a => (a.date || "").trim().startsWith(latestKey)); const gnCounts = {}; const secCounts = {}; let photoCount = 0; mActs.forEach(a => { const gn = a.gnNameSi || a.gnDivision || "වෙනත්"; gnCounts[gn] = (gnCounts[gn] || 0) + 1; const sec = a.sectorSi || a.sector || a.categorySi || a.category || "වෙනත්"; secCounts[sec] = (secCounts[sec] || 0) + 1; if (Array.isArray(a.images)) photoCount += a.images.length; else if (Array.isArray(a.photos)) photoCount += a.photos.length; }); const actCount = mActs.length; const daysCount = this.getUniqueActiveDays(mActs); const gnCount = Object.keys(gnCounts).length; const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]); const sortedGn = Object.entries(gnCounts).sort((a, b) => b[1] - a[1]); const sortedActs = mActs.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")); const secHtml = sortedSec.map(([s, c]) => '<div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + s + '</span><span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></div>').join(""); const activeGn = this.selectedLatestMonthDivision || "__ALL__"; const resetBtnHtml = '<button type="button" class="latest-gn-filter-btn" data-gn-filter="__ALL__" style="cursor:pointer;background:' + (activeGn === "__ALL__" ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.06)') + ';border:1px solid ' + (activeGn === "__ALL__" ? '#38BDF8' : 'rgba(255,255,255,0.12)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;color:#FFFFFF;font-weight:600;">සියලුම වසම් <span class="glass-badge blue" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + actCount + '</span></button>'; const gnHtml = resetBtnHtml + sortedGn.map(([g, c]) => { const isSel = activeGn === g; return '<button type="button" class="latest-gn-filter-btn" data-gn-filter="' + String(g).replace(/"/g, '&quot;') + '" style="cursor:pointer;background:' + (isSel ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.04)') + ';border:1px solid ' + (isSel ? '#10B981' : 'rgba(255,255,255,0.08)') + ';padding:0.35rem 0.75rem;border-radius:10px;font-size:0.8rem;display:inline-flex;align-items:center;gap:0.45rem;"><span style="color:#FFFFFF;font-weight:600;">' + g + '</span><span class="glass-badge green" style="font-size:0.72rem;padding:0.1rem 0.45rem;">' + c + '</span></button>'; }).join(""); const filteredActs = (activeGn === "__ALL__") ? sortedActs : (activeGn ? sortedActs.filter(a => (a.gnNameSi || a.gnDivision || "වෙනත්") === activeGn) : []);
+    const dispCount = filteredActs.length; const dispDays = this.getUniqueActiveDays(filteredActs); const dispGn = (activeGn === "__ALL__") ? gnCount : (filteredActs.length ? 1 : 0); const dispPhotos = filteredActs.reduce((acc, a) => acc + ((a.photoObjects || a.photos || a.images || a.photoUrls || []).length), 0); const actLightboxMap = []; const listHtml = filteredActs.map((a, idx) => { const rawP = a.photoObjects || a.photos || a.images || a.photoUrls || []; const photos = rawP.map((p, i) => { const u = this.resolveDriveImageUrl(p); return u ? { id: (p && typeof p === "object" && p.id) ? p.id : `${a.id || idx}-p${i}`, thumbnail: u, full: u, url: u, caption: a.titleSi || a.title || "", date: a.date || "", gn: a.gnNameSi || a.gnDivision || "" } : null; }).filter(Boolean); const _seenU=new Set(); const photosDedup=photos.filter(ph=>{if(_seenU.has(ph.url))return false;_seenU.add(ph.url);return true;}); photos.length=0; photos.push(...photosDedup); actLightboxMap[idx] = photos; const titleText = this.buildBlogHeadline(a); const descText = this.cleanSinhalaText([a.fullDescription, a.description, a.details, a.rawDescription, a.narrative, a.summary, a.actionsSi, a.titleSi, a.title].map((v) => this.cleanSinhalaText(v || "")).filter(Boolean).sort((x, y) => y.length - x.length)[0] || ""); const secText = this.cleanSinhalaText(a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"); const siDate = this.formatSinhalaDate(a.date || ""); const ribbonHtml = `<div class="news-blog-ribbon" style="background:linear-gradient(90deg,#0f294a,#1e3a8a);color:#ffffff;padding:0.45rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;"><span><i class="bi bi-tag-fill"></i> ${secText}</span><span><i class="bi bi-calendar3"></i> ${siDate || (a.date || "")}</span><span><i class="bi bi-images"></i> ${photos.length} \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4</span></div>`; const collageHtml = this.buildPhotoCollageHTML(photos, titleText); return `<div class="editorial-activity-card" data-latest-act-idx="${idx}">${this.buildNewsHeading(a, photos.length)}${collageHtml}<p class="editorial-card-description">${descText}</p><div class="editorial-card-meta"><span class="editorial-meta-badge division-pill"><i class="bi bi-geo-alt-fill"></i> ${a.gnNameSi || a.gnDivision || "-"}</span><span class="editorial-meta-badge date-pill"><i class="bi bi-calendar3"></i> ${a.date || ""}</span><span class="editorial-meta-badge sector-pill"><i class="bi bi-tag-fill"></i> ${a.categoryNameSi || a.sectorSi || a.sector || a.categorySi || "-"}</span></div></div>`; }).join(""); container.innerHTML = '<div style="background:rgba(15,23,44,0.7);border-radius:14px;padding:1.2rem;border:1px solid rgba(255,255,255,0.08);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.5rem;"><div><span style="font-size:0.8rem;color:#5b6b85;">නවතම සක්‍රීය මාසයේ ප්‍රගතිය</span><h3 style="font-size:1.35rem;font-weight:800;color:#FFFFFF;margin:0.2rem 0 0 0;"><span class="blue-text-gradient">' + monthLabel + '</span></h3></div><span class="glass-badge green" style="font-size:0.78rem;padding:0.35rem 0.8rem;"><i class="bi bi-check-circle-fill"></i> ස්වයංක්‍රීයව යාවත්කාලීන වේ</span></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.7rem;margin-bottom:1.1rem;" class="latest-month-mini-kpis"><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #38BDF8;"><div style="font-size:0.72rem;color:#5b6b85;font-weight:600;">වැඩසටහන් ගණන</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispCount + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #FBBF24;"><div style="font-size:0.72rem;color:#5b6b85;font-weight:600;">සක්‍රීය දින</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispDays + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #34D399;"><div style="font-size:0.72rem;color:#5b6b85;font-weight:600;">වාර්තා කළ වසම්</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispGn + '</div></div><div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:0.75rem;border-left:3px solid #A78BFA;"><div style="font-size:0.72rem;color:#5b6b85;font-weight:600;">ඡායාරූප</div><div style="font-size:1.45rem;font-weight:800;color:#FFFFFF;line-height:1.2;">' + dispPhotos + '</div></div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#5b6b85;margin-bottom:0.5rem;"><i class="bi bi-pie-chart-fill text-info"></i> ක්ෂේත්‍ර අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + secHtml + '</div></div><div style="margin-bottom:1.1rem;"><div style="font-size:0.78rem;font-weight:700;color:#5b6b85;margin-bottom:0.5rem;"><i class="bi bi-geo-alt-fill text-success"></i> වසම් අනුව බෙදීම</div><div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' + gnHtml + '</div></div><div><div style="font-size:0.78rem;font-weight:700;color:#5b6b85;margin-bottom:0.5rem;"><i class="bi bi-list-check text-gold"></i> ' + monthLabel + ' වැඩසටහන් ලැයිස්තුව (' + filteredActs.length + ')</div><div style="display:flex;flex-direction:column;gap:0.5rem;max-height:420px;overflow-y:auto;padding-right:0.25rem;">' + (activeGn ? listHtml : '<div style="padding:1rem;text-align:center;color:#5b6b85;font-size:0.85rem;background:rgba(255,255,255,0.03);border-radius:10px;">\u0DC0\u0DD0\u0DA9\u0DC3\u0DA7\u0DC4\u0DB1\u0DCA \u0DC0\u0DD2\u0DC3\u0DCA\u0DAD\u0DBB \u0DC4\u0DCF \u0DA1\u0DCF\u0DBA\u0DCF\u0DBB\u0DD6\u0DB4 \u0DB6\u0DD0\u0DBD\u0DD3\u0DB8\u0DA7 \'\u0DC3\u0DD2\u0DBA\u0DBD\u0DD4\u0DB8 \u0DC0\u0DC3\u0DB8\u0DCA\' \u0DC4\u0DDD \u0D85\u0DAF\u0DCF\u0DC5 \u0D9C\u0DCA\u200D\u0DBB\u0DCF\u0DB8 \u0DB1\u0DD2\u0DBD\u0DB0\u0DCF\u0DBB\u0DD3 \u0DC0\u0DC3\u0DB8\u0D9A\u0DCA \u0DB8\u0DAD \u0DA7\u0DA0\u0DCA/\u0D9A\u0DCA\u0DBD\u0DD2\u0D9A\u0DCA \u0D9A\u0DBB\u0DB1\u0DCA\u0DB1.</div>') + '</div></div></div>'; container.querySelectorAll(".latest-gn-filter-btn").forEach(btn => { btn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); const gn = btn.getAttribute("data-gn-filter"); this.selectedLatestMonthDivision = (this.selectedLatestMonthDivision === gn) ? "__ALL__" : gn; this.renderLatestMonthProgress(); }); }); }
   
 
     // --- All 63 GN Divisions & Dedicated Division Activity View Engine ---
@@ -1599,14 +1599,14 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
             </div>
           </td>
           <td>
-            <span style="font-weight: 600; font-size: 0.86rem; color: #E2E8F0;">${gn.sabhaNameSi}</span>
+            <span style="font-weight: 600; font-size: 0.86rem; color: #12233f;">${gn.sabhaNameSi}</span>
           </td>
           <td>
             <span class="glass-badge blue" style="font-size: 0.74rem;">${gn.keySectorSi}</span>
           </td>
-          <td style="font-weight: 700; text-align: center; color: #10B981;">${gn.totalProjects}</td>
-          <td style="font-weight: 600; text-align: center; color: #38BDF8;">${gn.activeDays || 0} දින</td>
-          <td style="font-weight: 600; text-align: center; color: #FDE68A;"><i class="bi bi-images"></i> ${gn.totalPhotos || 0}</td>
+          <td style="font-weight: 700; text-align: center; color: #0d7a38;">${gn.totalProjects}</td>
+          <td style="font-weight: 600; text-align: center; color: #0369a1;">${gn.activeDays || 0} දින</td>
+          <td style="font-weight: 600; text-align: center; color: #c26100;"><i class="bi bi-images"></i> ${gn.totalPhotos || 0}</td>
           <td style="text-align: center;">
             <span class="glass-badge ${gn.totalProjects > 0 ? 'green' : 'blue'}" style="font-size: 0.74rem;">
               <i class="bi ${gn.totalProjects > 0 ? 'bi-check-circle-fill' : 'bi-hourglass-split'}"></i> ${gn.totalProjects > 0 ? 'වාර්තා කර ඇත' : 'පොරොත්තු'}
@@ -1655,16 +1655,16 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
           <div class="div-card-metrics" style="grid-template-columns: repeat(3, 1fr);">
             <div>
-              <div style="font-size: 0.72rem; color: #94A3B8;">වැඩසටහන්</div>
-              <div style="font-size: 1.1rem; font-weight: 800; color: #10B981;">${gn.totalProjects} ක්</div>
+              <div style="font-size: 0.72rem; color: #5b6b85;">වැඩසටහන්</div>
+              <div style="font-size: 1.1rem; font-weight: 800; color: #0d7a38;">${gn.totalProjects} ක්</div>
             </div>
             <div>
-              <div style="font-size: 0.72rem; color: #94A3B8;">සක්‍රිය දින</div>
-              <div style="font-size: 1.1rem; font-weight: 800; color: #38BDF8;">${gn.activeDays || 0} දින</div>
+              <div style="font-size: 0.72rem; color: #5b6b85;">සක්‍රිය දින</div>
+              <div style="font-size: 1.1rem; font-weight: 800; color: #0369a1;">${gn.activeDays || 0} දින</div>
             </div>
             <div>
-              <div style="font-size: 0.72rem; color: #94A3B8;">සත්‍ය ඡායාරූප</div>
-              <div style="font-size: 1.1rem; font-weight: 800; color: #FDE68A;"><i class="bi bi-images"></i> ${gn.totalPhotos || 0}</div>
+              <div style="font-size: 0.72rem; color: #5b6b85;">සත්‍ය ඡායාරූප</div>
+              <div style="font-size: 1.1rem; font-weight: 800; color: #c26100;"><i class="bi bi-images"></i> ${gn.totalPhotos || 0}</div>
             </div>
           </div>
 
@@ -1673,7 +1673,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
           </div>
 
           <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 0.8rem;">
-            <span style="font-size: 0.74rem; color: #94A3B8;">
+            <span style="font-size: 0.74rem; color: #5b6b85;">
               <i class="bi bi-clock-history"></i> ${gn.lastReportDate || "-"}
             </span>
             <button class="btn-gold" style="padding: 0.35rem 0.85rem; font-size: 0.76rem;">
@@ -1740,11 +1740,11 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       if (divisionActivities.length === 0) {
         grid.innerHTML = `
           <div class="glass-panel" style="grid-column: 1 / -1; padding: 2.2rem; text-align: center; border-color: rgba(212, 175, 55, 0.25);">
-            <div style="font-size: 2.5rem; color: #FDE68A; margin-bottom: 0.8rem;"><i class="bi bi-folder-check"></i></div>
+            <div style="font-size: 2.5rem; color: #c26100; margin-bottom: 0.8rem;"><i class="bi bi-folder-check"></i></div>
             <h4 style="font-size: 1.25rem; font-weight: 700; color: #FFF; margin-bottom: 0.5rem;">
               ${gnData.nameSi} වසමේ සංවර්ධන කාර්යයන් ක්ෂේත්‍ර මට්ටමින් ක්‍රියාත්මක වේ
             </h4>
-            <p style="color: #CBD5E1; max-width: 650px; margin: 0 auto 1.4rem; font-size: 0.92rem; line-height: 1.7;">
+            <p style="color: #5b6b85; max-width: 650px; margin: 0 auto 1.4rem; font-size: 0.92rem; line-height: 1.7;">
               ${gnData.sabhaNameSi} යටතේ වැඩසටහන් සැලසුම් කර ඇති අතර, ඉදිරි මාසික දත්ත යාවත්කාලීන කිරීමේදී සවිස්තර ඡායාරූප හා තොරතුරු පද්ධතියට ඇතුළත් කරනු ලැබේ.
             </p>
             <button class="btn-gold" onclick="window.pssApp.printDivisionReport('${gnData.nameSi}')">
@@ -1959,7 +1959,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
   submittedAtHtml(act) {
     const t = this.formatSubmittedAt(act);
     if (!t) return "";
-    return `<div class="submitted-at-line" style="font-size:0.85rem;color:#7DD3FC;font-weight:600;"><i class="bi bi-send-check"></i> එවපු දිනය සහ වෙලාව: ${t}</div>`;
+    return `<div class="submitted-at-line" style="font-size:0.85rem;color:#1565d8;font-weight:600;"><i class="bi bi-send-check"></i> එවපු දිනය සහ වෙලාව: ${t}</div>`;
   }
 
   createActivityCardElement(act) {
@@ -2443,7 +2443,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
         <div class="glass-panel" style="text-align: center; padding: 3rem 1.5rem;">
           <i class="bi bi-info-circle text-gold" style="font-size: 2.5rem; margin-bottom: 1rem; display: block;"></i>
           <h3 style="color: #FFF; font-weight: 700; margin-bottom: 0.5rem;">මෙම වසම සඳහා සංවර්ධන වැඩසටහන් වාර්තා ඉදිරිපත් වෙමින් පවතී</h3>
-          <p style="color: #94A3B8;">${gn.nameSi} ප්‍රජා සංවර්ධන සභාවේ ක්ෂේත්‍ර දත්ත වාර්තාකරණය ඉදිරි කාර්තුවට නියමිතව ඇත.</p>
+          <p style="color: #5b6b85;">${gn.nameSi} ප්‍රජා සංවර්ධන සභාවේ ක්ෂේත්‍ර දත්ත වාර්තාකරණය ඉදිරි කාර්තුවට නියමිතව ඇත.</p>
         </div>
       `;
       return;
@@ -2488,7 +2488,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       </div>
       <div class="editorial-activity-footer">
         <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
-          ${photoCount > 0 ? `<button class="btn-glass btn-view-gallery" style="background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.35); color: #38BDF8; font-size: 0.82rem; padding: 0.45rem 1rem;"><i class="bi bi-images"></i> (${photoCount})</button>` : ""}
+          ${photoCount > 0 ? `<button class="btn-glass btn-view-gallery" style="background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.35); color: #0369a1; font-size: 0.82rem; padding: 0.45rem 1rem;"><i class="bi bi-images"></i> (${photoCount})</button>` : ""}
           <button class="btn-glass btn-print-activity" data-act-id="${act.id}" style="padding: 0.45rem 1rem; font-size: 0.82rem;"><i class="bi bi-printer"></i></button>
         </div>
         <span class="activity-sabha" title="${act.sabhaNameSi || ""}"><i class="bi bi-building"></i> ${act.sabhaNameSi || ""}</span>
@@ -2560,7 +2560,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
           <h4 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.6rem; color: #FFF;">
             ගැලපෙන සංවර්ධන වැඩසටහන් හමු නොවීය
           </h4>
-          <p style="color: #94A3B8; font-size: 0.92rem;">
+          <p style="color: #5b6b85; font-size: 0.92rem;">
             කරුණාකර ඔබගේ සෙවුම් පද හෝ පෙරහන් වෙනස් කර නැවත උත්සාහ කරන්න.
           </p>
         </div>
@@ -3915,7 +3915,7 @@ downloadReportPDF() {
         const nov = document.createElement("div");
         nov.setAttribute("data-nov-card", "1");
         nov.style.cssText = "background: rgba(255,255,255,0.02); padding: 1.4rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);";
-        nov.innerHTML = `<div style="font-size: 0.8rem; color: #49C5D6; font-weight: 700; margin-bottom: 0.4rem;">නොවැම්බර් මාසික පත්‍රිකාව</div><div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">November Monthly Responses</div><div style="font-size: 0.8rem; color: #94A3B8; word-break: break-all; margin-bottom: 0.8rem;">වැඩසටහන්: ${_srcCounts["Incremental Sync: sheet_dynamic_1KzDHDiA"] || 0}</div><a href="https://docs.google.com/spreadsheets/d/1KzDHDiARe-3JAPKrOxJditq4MJjT4J9_OUY2g1wAK9w" target="_blank" class="btn-glass" style="display: inline-block; font-size: 0.8rem; padding: 0.45rem 1rem; text-decoration: none;"><i class="bi bi-file-earmark-spreadsheet"></i> November Sheet</a>`;
+        nov.innerHTML = `<div style="font-size: 0.8rem; color: #006b6b; font-weight: 700; margin-bottom: 0.4rem;">නොවැම්බර් මාසික පත්‍රිකාව</div><div style="font-size: 1.05rem; font-weight: 700; color: #FFF; margin-bottom: 0.6rem;">November Monthly Responses</div><div style="font-size: 0.8rem; color: #5b6b85; word-break: break-all; margin-bottom: 0.8rem;">වැඩසටහන්: ${_srcCounts["Incremental Sync: sheet_dynamic_1KzDHDiA"] || 0}</div><a href="https://docs.google.com/spreadsheets/d/1KzDHDiARe-3JAPKrOxJditq4MJjT4J9_OUY2g1wAK9w" target="_blank" class="btn-glass" style="display: inline-block; font-size: 0.8rem; padding: 0.45rem 1rem; text-decoration: none;"><i class="bi bi-file-earmark-spreadsheet"></i> November Sheet</a>`;
         _driveGrid.appendChild(nov);
       }
       const _driveBtn = document.querySelector('[data-subtab="drive"]');
@@ -3950,15 +3950,15 @@ downloadReportPDF() {
       dupTbody.innerHTML = "";
       const dups = dataQuality.confirmedDuplicates || [];
       if (dups.length === 0) {
-        dupTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #10B981; padding: 1.5rem;">Google Forms පත්‍රිකා 6 හි තිබූ සටහන් ${rawCount} අතුරින් අනුපිටපත් ${dupsCount}ක් දත්ත සම්මිශ්‍රණ නල මාර්ගය (Canonical Pipeline) මගින් දැනටමත් ඉවත් කර අනන්‍ය වැඩසටහන් ${uniqueCount}ක් සුරක්ෂිත කර ඇත. එක් එක් අනුපිටපතේ විස්තර මෙම දත්ත ගොනුවේ ගබඩා කර නැත; ඉවත් කළ ගණන පමණක් සටහන් වේ.</td></tr>`;
+        dupTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #0d7a38; padding: 1.5rem;">Google Forms පත්‍රිකා 6 හි තිබූ සටහන් ${rawCount} අතුරින් අනුපිටපත් ${dupsCount}ක් දත්ත සම්මිශ්‍රණ නල මාර්ගය (Canonical Pipeline) මගින් දැනටමත් ඉවත් කර අනන්‍ය වැඩසටහන් ${uniqueCount}ක් සුරක්ෂිත කර ඇත. එක් එක් අනුපිටපතේ විස්තර මෙම දත්ත ගොනුවේ ගබඩා කර නැත; ඉවත් කළ ගණන පමණක් සටහන් වේ.</td></tr>`;
       } else {
         dups.forEach(d => {
           const tr = document.createElement("tr");
           tr.innerHTML = `
             <td style="font-weight: 700; color: #FFF;">${d.gn_name}</td>
-            <td style="color: #94A3B8; font-size: 0.85rem;">${d.date}</td>
-            <td style="color: #CBD5E1; font-size: 0.84rem; max-width: 250px;">${d.primary_desc}</td>
-            <td style="font-size: 0.78rem; color: #38BDF8;">${d.primary_source}</td>
+            <td style="color: #5b6b85; font-size: 0.85rem;">${d.date}</td>
+            <td style="color: #5b6b85; font-size: 0.84rem; max-width: 250px;">${d.primary_desc}</td>
+            <td style="font-size: 0.78rem; color: #0369a1;">${d.primary_source}</td>
             <td style="font-size: 0.78rem; color: #EF4444; text-decoration: line-through;">${d.duplicate_source}</td>
             <td><span class="glass-badge green" style="font-size: 0.72rem;">${d.reason || 'සම්මිශ්‍රණය කර ඉවත් කළා'}</span></td>
           `;
@@ -3977,7 +3977,7 @@ downloadReportPDF() {
         ? "දින ඇතුළත් කිරීම් පරීක්ෂාවේදී විෂමතා හමු නොවීය. සියලු දිනයන් නිවැරදිව ස්ථානගත කර ඇත:"
         : "Google Sheets හි පෝරම පුරවන අවස්ථාවේ නිලධාරීන් විසින් අත්වැරදීමකින් වසර වැරදි ලෙස යතුරු ලියනය කළ අවස්ථා (Typo) හඳුනාගෙන, වාර්තාකරණ මාසය අනුව නිවැරදිව පද්ධතියේ ස්ථානගත කර ඇත:";
       if (anomalies.length === 0) {
-        anomTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #10B981; padding: 1.5rem;">ගබඩා කළ දිනයන් පරීක්ෂාවේදී විෂමතා හමු නොවීය. විෂමතා වාර්තා මෙම දත්ත ගොනුවේ ගබඩා කර නැත.</td></tr>`;
+        anomTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #0d7a38; padding: 1.5rem;">ගබඩා කළ දිනයන් පරීක්ෂාවේදී විෂමතා හමු නොවීය. විෂමතා වාර්තා මෙම දත්ත ගොනුවේ ගබඩා කර නැත.</td></tr>`;
       } else {
         anomalies.forEach(a => {
           const tr = document.createElement("tr");
@@ -3985,9 +3985,9 @@ downloadReportPDF() {
           tr.innerHTML = `
             <td style="font-weight: 700; color: #FFF;">${a.gnName}</td>
             <td style="color: #EF4444; font-weight: 600; font-size: 0.85rem;">${a.dateRaw}</td>
-            <td style="color: #10B981; font-weight: 700; font-size: 0.85rem;">${a.dateParsed}</td>
-            <td style="color: #CBD5E1; font-size: 0.84rem; max-width: 250px;">${a.desc}</td>
-            <td style="font-size: 0.78rem; color: #94A3B8;">${a.sheet} Row ${a.row}</td>
+            <td style="color: #0d7a38; font-weight: 700; font-size: 0.85rem;">${a.dateParsed}</td>
+            <td style="color: #5b6b85; font-size: 0.84rem; max-width: 250px;">${a.desc}</td>
+            <td style="font-size: 0.78rem; color: #5b6b85;">${a.sheet} Row ${a.row}</td>
             <td><span class="glass-badge gold" style="font-size: 0.72rem;">${flagText}</span></td>
           `;
           anomTbody.appendChild(tr);
@@ -4027,17 +4027,17 @@ downloadReportPDF() {
                 <i class="bi bi-check-circle-fill text-success" style="font-size: 0.9rem;"></i>
                 <span>${g.nameSi}</span>
               </div>
-              <small style="color: #94A3B8; font-size: 0.74rem;">${g.sabhaNameSi}</small>
+              <small style="color: #5b6b85; font-size: 0.74rem;">${g.sabhaNameSi}</small>
             </div>
             <div style="text-align: right;">
               <span class="glass-badge green" style="font-size: 0.72rem;">වැඩසටහන් ${g.totalProjects}ක්</span>
-              <div style="font-size: 0.72rem; color: ${_staleDiv ? '#FCA5A5' : '#FDE68A'}; margin-top: 0.2rem;">${_staleDiv ? `අවසන් වාර්තාව: ${g.lastReportDate} (පැරණියි)` : (g.lastReportDate || 'සක්‍රියයි')}</div>
+              <div style="font-size: 0.72rem; color: ${_staleDiv ? '#FCA5A5' : '#c26100'}; margin-top: 0.2rem;">${_staleDiv ? `අවසන් වාර්තාව: ${g.lastReportDate} (පැරණියි)` : (g.lastReportDate || 'සක්‍රියයි')}</div>
             </div>
           `;
         } else {
           item.innerHTML = `
             <div>
-              <div style="font-weight: 600; color: #94A3B8; display: flex; align-items: center; gap: 0.4rem;">
+              <div style="font-weight: 600; color: #5b6b85; display: flex; align-items: center; gap: 0.4rem;">
                 <i class="bi bi-clock text-secondary" style="font-size: 0.9rem;"></i>
                 <span>${g.nameSi}</span>
               </div>
@@ -4071,9 +4071,9 @@ downloadReportPDF() {
       logs.forEach(log => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td style="color: #94A3B8; font-size: 0.84rem;">${log.date}</td>
+          <td style="color: #5b6b85; font-size: 0.84rem;">${log.date}</td>
           <td style="font-weight: 600; color: #FFF;">${log.action}</td>
-          <td style="color: #CBD5E1;">${log.division}</td>
+          <td style="color: #5b6b85;">${log.division}</td>
           <td><span class="glass-badge green" style="font-size: 0.72rem;">${log.status}</span></td>
         `;
         auditTbody.appendChild(tr);
@@ -4207,7 +4207,7 @@ downloadReportPDF() {
       photosContainer.style.marginTop = "0.8rem";
 
       if (photos.length === 0) {
-        photosContainer.innerHTML = `<span style="color: #94A3B8; font-size: 0.88rem;">ඡායාරූප අමුණා නැත.</span>`;
+        photosContainer.innerHTML = `<span style="color: #5b6b85; font-size: 0.88rem;">ඡායාරූප අමුණා නැත.</span>`;
       } else {
         photos.forEach((p, idx) => {
           const item = document.createElement("div");
@@ -5053,10 +5053,10 @@ try { this.renderAnDeepdiveSubtab(filtered); } catch (e) { console.error(e); }
     tbody.innerHTML = "";
     months.forEach(m => {
       const momBadge = (m.momChangePct === null || m.momChangePct === undefined)
-        ? '<span class="badge" style="background: rgba(255,255,255,0.06); color: #94A3B8;">ආරම්භය</span>'
+        ? '<span class="badge" style="background: rgba(255,255,255,0.06); color: #5b6b85;">ආරම්භය</span>'
         : (m.momChangePct >= 0
-          ? `<span class="badge" style="background: rgba(16,185,129,0.2); color: #6EE7B7; font-weight:700;">+${m.momChangePct}%</span>`
-          : `<span class="badge" style="background: rgba(239,68,68,0.2); color: #F87171; font-weight:700;">${m.momChangePct}%</span>`);
+          ? `<span class="badge" style="background: rgba(16,185,129,0.2); color: #0d7a38; font-weight:700;">+${m.momChangePct}%</span>`
+          : `<span class="badge" style="background: rgba(239,68,68,0.2); color: #b91c1c; font-weight:700;">${m.momChangePct}%</span>`);
 
       const _allM = baseMonths; const _maxC = _allM.length ? Math.max(..._allM.map(x => x.count || 0)) : 0; const _lastK = _allM.length ? _allM[_allM.length - 1].monthKey : null; const isAug = _maxC > 0 && (m.count || 0) === _maxC;
       const isSep = m.monthKey === _lastK;
@@ -5072,8 +5072,8 @@ try { this.renderAnDeepdiveSubtab(filtered); } catch (e) { console.error(e); }
             ${isSep ? ' <span class="glass-badge blue" style="font-size:0.68rem; padding: 0.15rem 0.4rem;">වත්මන් මාසය</span>' : ''}
           </td>
           <td style="text-align: center; font-weight: 800; font-size: 1.05rem;" class="${isAug ? 'gold-text-gradient' : 'text-gold'}">${m.count || m.completed || 0}</td>
-          <td style="text-align: center; font-weight: 600; color: #38BDF8;">${m.activeDays || 0} දින</td>
-          <td style="text-align: center; font-weight: 600; color: #FDE68A;">${reportedGns}</td>
+          <td style="text-align: center; font-weight: 600; color: #0369a1;">${m.activeDays || 0} දින</td>
+          <td style="text-align: center; font-weight: 600; color: #c26100;">${reportedGns}</td>
           <td style="text-align: center;">${momBadge}</td>
           <td style="text-align: center; font-weight: 700; color: #FFF;">${m.cumulativeActivities || m.cumulativeTotal || 0}</td>
           <td style="text-align: center;">
@@ -5117,17 +5117,17 @@ try {
         const subEl = document.getElementById('anMomSublabel');
         const valEl = document.getElementById('anMomVal');
         if (pct > 0) {
-          if (valEl) { valEl.textContent = `+${pct.toFixed(1)}% වැඩිවීමක්`; valEl.style.color = '#34D399'; valEl.style.background = 'rgba(16,185,129,0.2)'; }
+          if (valEl) { valEl.textContent = `+${pct.toFixed(1)}% වැඩිවීමක්`; valEl.style.color = '#0d7a38'; valEl.style.background = 'rgba(16,185,129,0.2)'; }
           if (boxEl) { boxEl.style.background = 'rgba(16,185,129,0.12)'; boxEl.style.borderColor = 'rgba(16,185,129,0.25)'; }
-          if (subEl) subEl.style.color = '#6EE7B7';
+          if (subEl) subEl.style.color = '#0d7a38';
         } else if (pct < 0) {
-          if (valEl) { valEl.textContent = `-${Math.abs(pct).toFixed(1)}% අඩුවීමක්`; valEl.style.color = '#F87171'; valEl.style.background = 'rgba(239,68,68,0.2)'; }
+          if (valEl) { valEl.textContent = `-${Math.abs(pct).toFixed(1)}% අඩුවීමක්`; valEl.style.color = '#b91c1c'; valEl.style.background = 'rgba(239,68,68,0.2)'; }
           if (boxEl) { boxEl.style.background = 'rgba(239,68,68,0.12)'; boxEl.style.borderColor = 'rgba(239,68,68,0.25)'; }
-          if (subEl) subEl.style.color = '#FCA5A5';
+          if (subEl) subEl.style.color = '#b91c1c';
         } else {
-          if (valEl) { valEl.textContent = '0.0% වෙනසක් නැත'; valEl.style.color = '#94A3B8'; valEl.style.background = 'rgba(148,163,184,0.2)'; }
+          if (valEl) { valEl.textContent = '0.0% වෙනසක් නැත'; valEl.style.color = '#5b6b85'; valEl.style.background = 'rgba(148,163,184,0.2)'; }
           if (boxEl) { boxEl.style.background = 'rgba(148,163,184,0.12)'; boxEl.style.borderColor = 'rgba(148,163,184,0.25)'; }
-          if (subEl) subEl.style.color = '#CBD5E1';
+          if (subEl) subEl.style.color = '#5b6b85';
         }
       }
     } catch (e) {}
@@ -5173,7 +5173,7 @@ try {
 
     tbody.innerHTML = "";
     if (divs.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 2rem; color: #94A3B8;">සෙවුමට ගැළපෙන ග්‍රාම නිලධාරී වසම් හමු නොවීය.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 2rem; color: #5b6b85;">සෙවුමට ගැළපෙන ග්‍රාම නිලධාරී වසම් හමු නොවීය.</td></tr>';
       return;
     }
 
@@ -5183,15 +5183,15 @@ try {
       idx = (_rankMap.get(d.nameSi) || idx + 1) - 1;
       const isTop3 = idx < 3;
       const rankBadge = isTop3 
-        ? `<span class="badge" style="background: rgba(212,175,55,0.25); color: #FDE68A; font-weight: 800; font-size: 0.85rem; padding: 0.25rem 0.55rem; border-radius: 999px; border: 1px solid #D4AF37;">#${idx + 1}</span>`
-        : `<span style="color: #94A3B8; font-weight: 600;">#${idx + 1}</span>`;
+        ? `<span class="badge" style="background: rgba(212,175,55,0.25); color: #c26100; font-weight: 800; font-size: 0.85rem; padding: 0.25rem 0.55rem; border-radius: 999px; border: 1px solid #D4AF37;">#${idx + 1}</span>`
+        : `<span style="color: #5b6b85; font-weight: 600;">#${idx + 1}</span>`;
 
       const divScore = d.diversity ?? 0;
       const diversityStars = divScore >= 7
-        ? `<span class="badge" style="background: rgba(16,185,129,0.2); color: #6EE7B7; font-weight:700;">${divScore}/10${divScore === _maxDivScore ? " (ඉහළම)" : ""}</span>`
+        ? `<span class="badge" style="background: rgba(16,185,129,0.2); color: #0d7a38; font-weight:700;">${divScore}/10${divScore === _maxDivScore ? " (ඉහළම)" : ""}</span>`
         : (divScore >= 5
-          ? `<span class="badge" style="background: rgba(59,130,246,0.2); color: #93C5FD; font-weight:600;">${divScore}/10</span>`
-          : `<span class="badge" style="background: rgba(245,158,11,0.2); color: #FCD34D;">${divScore}/10</span>`);
+          ? `<span class="badge" style="background: rgba(59,130,246,0.2); color: #1565d8; font-weight:600;">${divScore}/10</span>`
+          : `<span class="badge" style="background: rgba(245,158,11,0.2); color: #92400e;">${divScore}/10</span>`);
 
       const completedCount = d.completed ?? d.completedCount ?? d.totalProjects ?? 0;
       const ongoingCount = d.ongoing ?? d.ongoingCount ?? 0;
@@ -5207,16 +5207,16 @@ try {
           <td style="text-align: center;">${rankBadge}</td>
           <td>
             <strong style="color: #FFF; font-size: 0.95rem;">${d.nameSi}</strong>
-            <div style="font-size: 0.74rem; color: #94A3B8;">${d.sabhaNameSi || `${d.nameSi} ප්‍රජා සංවර්ධන සභාව`}</div>
+            <div style="font-size: 0.74rem; color: #5b6b85;">${d.sabhaNameSi || `${d.nameSi} ප්‍රජා සංවර්ධන සභාව`}</div>
           </td>
           <td><span class="glass-badge blue" style="font-size: 0.74rem;">${d.keySectorSi || "ප්‍රජා සංවර්ධන"}</span></td>
-          <td style="text-align: center; font-weight: 800; font-size: 1.1rem; color: #10B981;">${d.totalProjects}</td>
-          <td style="text-align: center; font-weight: 700; color: #6EE7B7;">${completedCount}</td>
-          <td style="text-align: center; font-weight: 600; color: #94A3B8;">${ongoingCount}</td>
+          <td style="text-align: center; font-weight: 800; font-size: 1.1rem; color: #0d7a38;">${d.totalProjects}</td>
+          <td style="text-align: center; font-weight: 700; color: #0d7a38;">${completedCount}</td>
+          <td style="text-align: center; font-weight: 600; color: #5b6b85;">${ongoingCount}</td>
           <td style="text-align: center;">${diversityStars}</td>
-          <td style="text-align: center; font-weight: 600; color: #38BDF8;">${d.activeDays || 0} දින</td>
-          <td style="text-align: center; font-weight: 600; color: #FDE68A;"><i class="bi bi-images"></i> ${d.totalPhotos ?? d.photoCount ?? 0}</td>
-          <td style="text-align: center; font-weight: 700; color: #34D399;">${progPct}%</td>
+          <td style="text-align: center; font-weight: 600; color: #0369a1;">${d.activeDays || 0} දින</td>
+          <td style="text-align: center; font-weight: 600; color: #c26100;"><i class="bi bi-images"></i> ${d.totalPhotos ?? d.photoCount ?? 0}</td>
+          <td style="text-align: center; font-weight: 700; color: #0d7a38;">${progPct}%</td>
           <td style="text-align: center;">${statusBadge}</td>
         </tr>
       `;
@@ -5251,9 +5251,9 @@ try {
             ${c.nameSi}
           </div>
           <div style="font-size: 1.45rem; font-weight: 800; color: ${c.color}; margin-bottom: 0.4rem;">
-            ${c.count} <span style="font-size: 0.76rem; font-weight: 400; color: #94A3B8;">වැඩසටහන්</span>
+            ${c.count} <span style="font-size: 0.76rem; font-weight: 400; color: #5b6b85;">වැඩසටහන්</span>
           </div>
-          <div style="font-size: 0.74rem; color: #CBD5E1; line-height: 1.4;">
+          <div style="font-size: 0.74rem; color: #5b6b85; line-height: 1.4;">
             ${c.desc}
           </div>
         </div>
@@ -5269,7 +5269,7 @@ try {
 
       tbody.innerHTML += `
         <tr>
-          <td style="text-align: center; color: #94A3B8;">${idx + 1}</td>
+          <td style="text-align: center; color: #5b6b85;">${idx + 1}</td>
           <td>
             <div style="display: flex; align-items: center; gap: 0.6rem;">
               <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${c.color};"></span>
@@ -5279,7 +5279,7 @@ try {
           <td style="text-align: center; font-weight: 800; font-size: 1.05rem; color: ${c.color};">${c.count}</td>
           <td style="text-align: center; font-weight: 700;">${Number(c.pct).toFixed(1)}%</td>
           <td>${priority}</td>
-          <td style="font-size: 0.82rem; color: #CBD5E1;">${c.desc}</td>
+          <td style="font-size: 0.82rem; color: #5b6b85;">${c.desc}</td>
         </tr>
       `;
     });
@@ -5297,9 +5297,9 @@ try {
       { dayIndex: 1, day: "සඳුදා", daySi: "සඳුදා", isWeekend: false, count: 0, color: "#3B82F6" },
       { dayIndex: 2, day: "අඟහරුවාදා", daySi: "අඟහරුවාදා", isWeekend: false, count: 0, color: "#8B5CF6" },
       { dayIndex: 3, day: "බදාදා", daySi: "බදාදා", isWeekend: false, count: 0, color: "#0D9488" },
-      { dayIndex: 4, day: "බ්‍රහස්පතින්දා", daySi: "බ්‍රහස්පතින්දා", isWeekend: false, count: 0, color: "#10B981" },
+      { dayIndex: 4, day: "බ්‍රහස්පතින්දා", daySi: "බ්‍රහස්පතින්දා", isWeekend: false, count: 0, color: "#0d7a38" },
       { dayIndex: 5, day: "සිකුරාදා", daySi: "සිකුරාදා", isWeekend: false, count: 0, color: "#06B6D4" },
-      { dayIndex: 6, day: "සෙනසුරාදා", daySi: "සෙනසුරාදා", isWeekend: true, count: 0, color: "#F59E0B" },
+      { dayIndex: 6, day: "සෙනසුරාදා", daySi: "සෙනසුරාදා", isWeekend: true, count: 0, color: "#92400e" },
       { dayIndex: 0, day: "ඉරිදා", daySi: "ඉරිදා", isWeekend: true, count: 0, color: "#EF4444" }
     ];
     const dayToIdx = [6, 0, 1, 2, 3, 4, 5];
@@ -5350,10 +5350,10 @@ try {
           <div class="glass-panel" style="padding: 1rem; border-top: 3px solid #D4AF37;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
               <span class="glass-badge gold" style="font-size: 0.72rem;">${p.daySi}</span>
-              <strong style="font-size: 1.35rem; color: #FDE68A;">${p.count} <span style="font-size: 0.74rem; font-weight: 400; color: #CBD5E1;">වැඩසටහන්</span></strong>
+              <strong style="font-size: 1.35rem; color: #c26100;">${p.count} <span style="font-size: 0.74rem; font-weight: 400; color: #5b6b85;">වැඩසටහන්</span></strong>
             </div>
             <div style="font-size: 0.85rem; font-weight: 700; color: #FFF; margin-bottom: 0.2rem;">${p.date}</div>
-            <div style="font-size: 0.76rem; color: #CBD5E1;">${p.keyActivities}</div>
+            <div style="font-size: 0.76rem; color: #5b6b85;">${p.keyActivities}</div>
           </div>
         `;
       });
@@ -5464,12 +5464,12 @@ try {
         <div class="glass-panel" style="padding: 1.1rem; border-top: 3px solid #D4AF37;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
             <strong style="color: #FFF; font-size: 1rem;">${c.name}</strong>
-            <span class="badge" style="background: rgba(212,175,55,0.25); color: #FDE68A; font-weight:800; border: 1px solid #D4AF37;">
+            <span class="badge" style="background: rgba(212,175,55,0.25); color: #c26100; font-weight:800; border: 1px solid #D4AF37;">
               ${c.diversity}/10 ක්ෂේත්‍ර
             </span>
           </div>
-          <div style="font-size: 0.8rem; color: #38BDF8; margin-bottom: 0.3rem;">මුළු වැඩසටහන් ${c.acts} ක් තුළ</div>
-          <div style="font-size: 0.75rem; color: #CBD5E1; line-height: 1.4;">${c.desc}</div>
+          <div style="font-size: 0.8rem; color: #0369a1; margin-bottom: 0.3rem;">මුළු වැඩසටහන් ${c.acts} ක් තුළ</div>
+          <div style="font-size: 0.75rem; color: #5b6b85; line-height: 1.4;">${c.desc}</div>
         </div>
       `;
     });
@@ -5494,11 +5494,11 @@ try {
     tiers.forEach(t => {
       tbody.innerHTML += `
         <tr>
-          <td><strong style="color: #FDE68A;">${t.name}</strong></td>
+          <td><strong style="color: #c26100;">${t.name}</strong></td>
           <td style="text-align: center; font-weight: 800; font-size: 1.05rem; color: #FFF;">${t.count}</td>
           <td style="text-align: center; font-weight: 700;">${Number(t.pct).toFixed(1)}%</td>
-          <td style="font-size: 0.85rem; color: #CBD5E1;">${t.examples}</td>
-          <td style="font-size: 0.82rem; color: #93C5FD;">${t.plan}</td>
+          <td style="font-size: 0.85rem; color: #5b6b85;">${t.examples}</td>
+          <td style="font-size: 0.82rem; color: #1565d8;">${t.plan}</td>
         </tr>
       `;
     });
@@ -5556,24 +5556,24 @@ try {
             <div>
               <span class="glass-badge gold" style="margin-bottom: 0.4rem;">පළමු වසම (A)</span>
               <h3 style="font-size: 1.3rem; font-weight: 800; color: #FFF; margin: 0.2rem 0 0.8rem 0;">${itemA.nameSi}</h3>
-              <div style="font-size: 0.82rem; color: #CBD5E1; margin-bottom: 1rem;">${itemA.sabhaNameSi}</div>
+              <div style="font-size: 0.82rem; color: #5b6b85; margin-bottom: 1rem;">${itemA.sabhaNameSi}</div>
             </div>
             <div>
               <div class="an-metric-row">
-                <span style="color: #94A3B8;">මුළු වැඩසටහන්:</span>
-                <strong style="font-size: 1.15rem; color: #FDE68A;">${itemA.totalProjects}</strong>
+                <span style="color: #5b6b85;">මුළු වැඩසටහන්:</span>
+                <strong style="font-size: 1.15rem; color: #c26100;">${itemA.totalProjects}</strong>
               </div>
               <div class="an-metric-row">
-                <span style="color: #94A3B8;">සම්පූර්ණ වූ:</span>
-                <strong style="color: #6EE7B7;">${itemA.completed}</strong>
+                <span style="color: #5b6b85;">සම්පූර්ණ වූ:</span>
+                <strong style="color: #0d7a38;">${itemA.completed}</strong>
               </div>
               <div class="an-metric-row">
-                <span style="color: #94A3B8;">ක්‍රියාකාරී දින:</span>
+                <span style="color: #5b6b85;">ක්‍රියාකාරී දින:</span>
                 <strong style="color: #FFF;">${itemA.activeDays}</strong>
               </div>
               <div class="an-metric-row">
-                <span style="color: #94A3B8;">ක්ෂේත්‍ර විවිධත්වය:</span>
-                <strong style="color: #38BDF8;">${itemA.diversity} / 10</strong>
+                <span style="color: #5b6b85;">ක්ෂේත්‍ර විවිධත්වය:</span>
+                <strong style="color: #0369a1;">${itemA.diversity} / 10</strong>
               </div>
             </div>
           </div>
@@ -5593,24 +5593,24 @@ try {
             <div>
               <span class="glass-badge blue" style="margin-bottom: 0.4rem;">දෙවන වසම (B)</span>
               <h3 style="font-size: 1.3rem; font-weight: 800; color: #FFF; margin: 0.2rem 0 0.8rem 0;">${itemB.nameSi}</h3>
-              <div style="font-size: 0.82rem; color: #CBD5E1; margin-bottom: 1rem;">${itemB.sabhaNameSi}</div>
+              <div style="font-size: 0.82rem; color: #5b6b85; margin-bottom: 1rem;">${itemB.sabhaNameSi}</div>
             </div>
             <div>
               <div class="an-metric-row">
-                <span style="color: #94A3B8;">මුළු වැඩසටහන්:</span>
-                <strong style="font-size: 1.15rem; color: #38BDF8;">${itemB.totalProjects}</strong>
+                <span style="color: #5b6b85;">මුළු වැඩසටහන්:</span>
+                <strong style="font-size: 1.15rem; color: #0369a1;">${itemB.totalProjects}</strong>
               </div>
               <div class="an-metric-row">
-                <span style="color: #94A3B8;">සම්පූර්ණ වූ:</span>
-                <strong style="color: #6EE7B7;">${itemB.completed}</strong>
+                <span style="color: #5b6b85;">සම්පූර්ණ වූ:</span>
+                <strong style="color: #0d7a38;">${itemB.completed}</strong>
               </div>
               <div class="an-metric-row">
-                <span style="color: #94A3B8;">ක්‍රියාකාරී දින:</span>
+                <span style="color: #5b6b85;">ක්‍රියාකාරී දින:</span>
                 <strong style="color: #FFF;">${itemB.activeDays}</strong>
               </div>
               <div class="an-metric-row">
-                <span style="color: #94A3B8;">ක්ෂේත්‍ර විවිධත්වය:</span>
-                <strong style="color: #38BDF8;">${itemB.diversity} / 10</strong>
+                <span style="color: #5b6b85;">ක්ෂේත්‍ර විවිධත්වය:</span>
+                <strong style="color: #0369a1;">${itemB.diversity} / 10</strong>
               </div>
             </div>
           </div>
@@ -5625,10 +5625,10 @@ try {
               <h3 style="font-size: 1.3rem; font-weight: 800; color: #FFF; margin: 0.2rem 0 0.8rem 0;">${itemA.monthSi}</h3>
             </div>
             <div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">වැඩසටහන් ගණන:</span><strong style="color: #FDE68A; font-size: 1.15rem;">${itemA.count}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">ක්‍රියාකාරී දින:</span><strong style="color: #FFF;">${itemA.activeDays}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">වාර්තා කළ වසම්:</span><strong style="color: #FFF;">${itemA.reportingDivisions}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">සත්‍යාපිත ඡායාරූප:</span><strong style="color: #CBD5E1;">${itemA.photos || 0}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">වැඩසටහන් ගණන:</span><strong style="color: #c26100; font-size: 1.15rem;">${itemA.count}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">ක්‍රියාකාරී දින:</span><strong style="color: #FFF;">${itemA.activeDays}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">වාර්තා කළ වසම්:</span><strong style="color: #FFF;">${itemA.reportingDivisions}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">සත්‍යාපිත ඡායාරූප:</span><strong style="color: #5b6b85;">${itemA.photos || 0}</strong></div>
             </div>
           </div>
 
@@ -5646,10 +5646,10 @@ try {
               <h3 style="font-size: 1.3rem; font-weight: 800; color: #FFF; margin: 0.2rem 0 0.8rem 0;">${itemB.monthSi}</h3>
             </div>
             <div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">වැඩසටහන් ගණන:</span><strong style="color: #38BDF8; font-size: 1.15rem;">${itemB.count}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">ක්‍රියාකාරී දින:</span><strong style="color: #FFF;">${itemB.activeDays}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">වාර්තා කළ වසම්:</span><strong style="color: #FFF;">${itemB.reportingDivisions}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">සත්‍යාපිත ඡායාරූප:</span><strong style="color: #CBD5E1;">${itemB.photos || 0}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">වැඩසටහන් ගණන:</span><strong style="color: #0369a1; font-size: 1.15rem;">${itemB.count}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">ක්‍රියාකාරී දින:</span><strong style="color: #FFF;">${itemB.activeDays}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">වාර්තා කළ වසම්:</span><strong style="color: #FFF;">${itemB.reportingDivisions}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">සත්‍යාපිත ඡායාරූප:</span><strong style="color: #5b6b85;">${itemB.photos || 0}</strong></div>
             </div>
           </div>
         </div>
@@ -5663,9 +5663,9 @@ try {
               <h3 style="font-size: 1.25rem; font-weight: 800; color: #FFF; margin: 0.2rem 0 0.8rem 0;">${itemA.nameSi}</h3>
             </div>
             <div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">වැඩසටහන්:</span><strong style="color: #FDE68A; font-size: 1.2rem;">${itemA.count}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">සමස්ත %:</span><strong style="color: #FFF;">${Number(itemA.pct).toFixed(1)}%</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">විස්තරය:</span><span style="font-size: 0.76rem; color: #CBD5E1;">${itemA.desc}</span></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">වැඩසටහන්:</span><strong style="color: #c26100; font-size: 1.2rem;">${itemA.count}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">සමස්ත %:</span><strong style="color: #FFF;">${Number(itemA.pct).toFixed(1)}%</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">විස්තරය:</span><span style="font-size: 0.76rem; color: #5b6b85;">${itemA.desc}</span></div>
             </div>
           </div>
 
@@ -5680,9 +5680,9 @@ try {
               <h3 style="font-size: 1.25rem; font-weight: 800; color: #FFF; margin: 0.2rem 0 0.8rem 0;">${itemB.nameSi}</h3>
             </div>
             <div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">වැඩසටහන්:</span><strong style="color: #38BDF8; font-size: 1.2rem;">${itemB.count}</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">සමස්ත %:</span><strong style="color: #FFF;">${Number(itemB.pct).toFixed(1)}%</strong></div>
-              <div class="an-metric-row"><span style="color: #94A3B8;">විස්තරය:</span><span style="font-size: 0.76rem; color: #CBD5E1;">${itemB.desc}</span></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">වැඩසටහන්:</span><strong style="color: #0369a1; font-size: 1.2rem;">${itemB.count}</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">සමස්ත %:</span><strong style="color: #FFF;">${Number(itemB.pct).toFixed(1)}%</strong></div>
+              <div class="an-metric-row"><span style="color: #5b6b85;">විස්තරය:</span><span style="font-size: 0.76rem; color: #5b6b85;">${itemB.desc}</span></div>
             </div>
           </div>
         </div>

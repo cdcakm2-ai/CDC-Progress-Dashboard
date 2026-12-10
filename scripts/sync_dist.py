@@ -17,6 +17,8 @@ files_to_sync = [
     'css/glassmorphism.css',
     'css/responsive.css',
     'css/style.css',
+    'css/premium-3d-glass.css',
+    'css/apk-3d-theme.css',
     'js/app.js',
     'js/charts.js',
     'js/data.js',
