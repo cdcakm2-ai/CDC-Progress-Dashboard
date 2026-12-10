@@ -2650,6 +2650,19 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       });
     }
 
+    // 2b. Populate Years Select from the data itself, all years first.
+    // The report used to default to 2026 only, so its total (2026-dated
+    // programmes) never matched the dashboard total, which also includes
+    // the 2025-dated programmes. Counts in the labels keep the scope clear.
+    const yrSelect = document.getElementById("reportYearSelect");
+    if (yrSelect) {
+      const _byYear = {};
+      this.data.activities.forEach(a => { const y = String(a.date || "").slice(0, 4); if (y) _byYear[y] = (_byYear[y] || 0) + 1; });
+      yrSelect.innerHTML = `<option value="all">සියලු වර්ෂ (මුළු වැඩසටහන් ${this.data.activities.length})</option>` +
+        Object.keys(_byYear).sort().reverse().map(y => `<option value="${y}">${y} වර්ෂය පමණක් (වැඩසටහන් ${_byYear[y]})</option>`).join("");
+      yrSelect.value = "all";
+    }
+
     // 3. Populate Categories Select
     const catSelect = document.getElementById("reportCategorySelect");
     if (catSelect && catSelect.options && catSelect.options.length <= 1) {
@@ -2744,7 +2757,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     if (mSelect) mSelect.value = "all";
 
     const ySelect = document.getElementById("reportYearSelect");
-    if (ySelect) ySelect.value = "2026";
+    if (ySelect) ySelect.value = "all";
 
     const catSelect = document.getElementById("reportCategorySelect");
     if (catSelect) catSelect.value = "all";
@@ -2761,7 +2774,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
     const selectedPeriod = document.getElementById("reportPeriodSelect")?.value || "all";
     const selectedMonth = document.getElementById("reportMonthSelect")?.value || "all";
-    const selectedYear = document.getElementById("reportYearSelect")?.value || "2026";
+    const selectedYear = document.getElementById("reportYearSelect")?.value || "all";
     const selectedCategory = document.getElementById("reportCategorySelect")?.value || "all";
     const specificActId = document.getElementById("reportSpecificActivitySelect")?.value;
 
@@ -2818,20 +2831,21 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
     // Period Display Text
     const periodMap = {
-      all: "සම්පූර්ණ වාර්ෂික කාලසීමාව (2026)",
-      h1: "පළමු අර්ධ වාර්ෂිකය (H1: ජනවාරි - ජූනි 2026)",
-      h2: "දෙවන අර්ධ වාර්ෂිකය (H2: ජූලි - දෙසැම්බර් 2026)",
-      q1: "1 වන කාර්තුව (Q1: ජනවාරි - මාර්තු 2026)",
-      q2: "2 වන කාර්තුව (Q2: අප්‍රේල් - ජූනි 2026)",
-      q3: "3 වන කාර්තුව (Q3: ජූලි - සැප්තැම්බර් 2026)",
-      q4: "4 වන කාර්තුව (Q4: ඔක්තෝබර් - දෙසැම්බර් 2026)"
+      all: "සම්පූර්ණ කාලසීමාව",
+      h1: "පළමු අර්ධ වාර්ෂිකය (H1: ජනවාරි - ජූනි)",
+      h2: "දෙවන අර්ධ වාර්ෂිකය (H2: ජූලි - දෙසැම්බර්)",
+      q1: "1 වන කාර්තුව (Q1: ජනවාරි - මාර්තු)",
+      q2: "2 වන කාර්තුව (Q2: අප්‍රේල් - ජූනි)",
+      q3: "3 වන කාර්තුව (Q3: ජූලි - සැප්තැම්බර්)",
+      q4: "4 වන කාර්තුව (Q4: ඔක්තෝබර් - දෙසැම්බර්)"
     };
-    let periodText = periodMap[selectedPeriod] || "2026 වර්ෂය";
+    const _scopeLabel = selectedYear === "all" ? "සියලු වර්ෂ" : String(selectedYear);
+    let periodText = selectedPeriod === "all"
+      ? (selectedYear === "all" ? "සියලු වර්ෂ — සම්පූර්ණ කාලසීමාව" : `${selectedYear} වර්ෂය පමණක් — සම්පූර්ණ වාර්ෂික කාලසීමාව`)
+      : `${periodMap[selectedPeriod] || "සම්පූර්ණ කාලසීමාව"} (${_scopeLabel})`;
     if (selectedMonth !== "all") {
       const _rm = (this.data.monthlyStats || []).find(m => m.monthSi === selectedMonth || m.monthKey === selectedMonth);
       periodText = _rm ? (_rm.monthSi || selectedMonth) : selectedMonth;
-    } else if (selectedYear !== "all" && selectedPeriod === "all") {
-      periodText = `සම්පූර්ණ වාර්ෂික කාලසීමාව (${selectedYear})`;
     }
     const _repDivCount = new Set(reportActs.map(a => a.gnNameSi).filter(Boolean)).size;
     const _repDivText = selectedGn !== "all" ? selectedGn : (_repDivCount >= 63 ? "සියලුම වසම් (63)" : `වසම් ${_repDivCount}ක්`);
@@ -2854,7 +2868,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     // REPORT TYPE 1: සමස්ත සංවර්ධන ප්‍රගති වාර්තාව
     // -------------------------------------------------------------
     if (reportType === "1") {
-      reportTitle = "සමස්ත සංවර්ධන ප්‍රගති වාර්තාව 2026";
+      reportTitle = `සමස්ත සංවර්ධන ප්‍රගති වාර්තාව (${_scopeLabel})`;
       reportSubtitle = "අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ ප්‍රජා සංවර්ධන සභා වැඩසටහන් ප්‍රගති සමාලෝචනය";
 
       const totalActs = reportActs.length;
@@ -2936,7 +2950,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
         <h4 class="report-section-heading">1. විධායක සාරාංශය (Executive Summary)</h4>
         <p style="font-size: 0.92rem; line-height: 1.8; color: #334155; margin-bottom: 1.2rem;">
-          අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ ග්‍රාම නිලධාරී වසම් 63 හි ස්ථාපිත ප්‍රජා සංවර්ධන සභා මගින් 2026 වර්ෂය තුළ ක්‍රියාත්මක කරන ලද සමස්ත ව්‍යාපෘති ${totalActs} ක් අතුරින් ව්‍යාපෘති ${completedActs} ක් සාර්ථකව අවසන් කර ඇති අතර තවත් ව්‍යාපෘති ${ongoingActs} ක් ක්ෂේත්‍ර මට්ටමින් ක්‍රියාත්මක වේ. මේ සඳහා සත්‍යාපිත ක්ෂේත්‍ර ඡායාරූප ${totalPhotos.toLocaleString()} ක් සාක්ෂි වශයෙන් ලේඛනගත කර ඇත.
+          අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ ග්‍රාම නිලධාරී වසම් 63 හි ස්ථාපිත ප්‍රජා සංවර්ධන සභා මගින් ${periodText} තුළ ක්‍රියාත්මක කරන ලද සමස්ත ව්‍යාපෘති ${totalActs} ක් අතුරින් ව්‍යාපෘති ${completedActs} ක් සාර්ථකව අවසන් කර ඇති අතර තවත් ව්‍යාපෘති ${ongoingActs} ක් ක්ෂේත්‍ර මට්ටමින් ක්‍රියාත්මක වේ. මේ සඳහා සත්‍යාපිත ක්ෂේත්‍ර ඡායාරූප ${totalPhotos.toLocaleString()} ක් සාක්ෂි වශයෙන් ලේඛනගත කර ඇත.
         </p>
 
         <h4 class="report-section-heading">2. ක්ෂේත්‍ර මට්ටමේ ප්‍රතිපාදන හා ප්‍රගති සාරාංශය (Sectoral Performance)</h4>
@@ -2977,7 +2991,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
       // Excel Dataset
       excelRows = [
-        ["අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - ප්‍රජා සංවර්ධන සභා වැඩසටහන් සමස්ත ප්‍රගති වාර්තාව 2026"],
+        [`අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - ප්‍රජා සංවර්ධන සභා වැඩසටහන් සමස්ත ප්‍රගති වාර්තාව (${_scopeLabel})`],
         ["ලේඛන අංකය:", docRefId, "දිනය:", currentDate],
         [],
         ["අංකය", "වැඩසටහනේ නම", "ග්‍රාම නිලධාරී වසම", "ප්‍රජා සංවර්ධන සභාව", "අංශය", "දිනය", "ඡායාරූප ගණන", "ප්‍රගතිය (%)"]
@@ -2995,12 +3009,12 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     // REPORT TYPE 2: මාසික ප්‍රගති වාර්තාව
     // -------------------------------------------------------------
     else if (reportType === "2") {
-      reportTitle = "මාසික සංවර්ධන ප්‍රගති වාර්තාව 2026";
+      reportTitle = `මාසික සංවර්ධන ප්‍රගති වාර්තාව (${_scopeLabel})`;
       reportSubtitle = `කාලානුක්‍රමික ප්‍රගති වේගය හා මාසික සමාලෝචනය (${periodText})`;
 
       let monthlyRowsHtml = "";
       excelRows = [
-        ["අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - මාසික සංවර්ධන ප්‍රගති වාර්තාව 2026"],
+        [`අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - මාසික සංවර්ධන ප්‍රගති වාර්තාව (${_scopeLabel})`],
         ["කාලසීමාව:", periodText, "දිනය:", currentDate],
         [],
         ["මාසය", "ක්‍රියාත්මක වැඩසටහන්", "සම්පූර්ණ වූ", "වාර්තා කළ වසම්", "ක්‍රියාකාරී දින", "සත්‍යාපිත ඡායාරූප", "සමුච්චිත වැඩසටහන්", "ප්‍රගතිය (%)"]
@@ -3403,12 +3417,12 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     // REPORT TYPE 6: වැඩසටහන් වර්ග අනුව වාර්තාව
     // -------------------------------------------------------------
     else if (reportType === "6") {
-      reportTitle = "වැඩසටහන් වර්ගීකරණ හා ආංශික ප්‍රගති වාර්තාව 2026";
+      reportTitle = `වැඩසටහන් වර්ගීකරණ හා ආංශික ප්‍රගති වාර්තාව (${_scopeLabel})`;
       reportSubtitle = "සංවර්ධන අංශ අතර සම්පත් බෙදීයෑම හා ප්‍රජා ප්‍රතිලාභ විශ්ලේෂණය";
 
       let categoryRowsHtml = "";
       excelRows = [
-        ["අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - වැඩසටහන් වර්ගීකරණ ප්‍රගති වාර්තාව 2026"],
+        [`අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - වැඩසටහන් වර්ගීකරණ ප්‍රගති වාර්තාව (${_scopeLabel})`],
         ["දිනය:", currentDate, "කාලසීමාව:", periodText],
         [],
         ["අංකය", "සංවර්ධන ක්ෂේත්‍රය", "ක්‍රියාත්මක වැඩසටහන්", "සම්පූර්ණ වූ", "ක්‍රියාත්මකයි", "සත්‍යාපිත ඡායාරූප", "ප්‍රගතිය (%)"]
@@ -3476,7 +3490,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
       let gnTableRowsHtml = "";
       excelRows = [
-        ["අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - ග්‍රාම නිලධාරී වසම් 63 හි සංසන්දනාත්මක ප්‍රගති වාර්තාව 2026"],
+        [`අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - ග්‍රාම නිලධාරී වසම් 63 හි සංසන්දනාත්මක ප්‍රගති වාර්තාව (${_scopeLabel})`],
         ["දිනය:", currentDate, "ආවරණය කළ වසම්:", "63"],
         [],
         ["අංකය", "ග්‍රාම නිලධාරී වසම", "ප්‍රජා සංවර්ධන සභාව", "ප්‍රමුඛ ක්ෂේත්‍රය", "මුළු වැඩසටහන්", "සම්පූර්ණ වූ", "ක්‍රියාත්මකයි", "සත්‍යාපිත ඡායාරූප", "ප්‍රගතිය (%)"]

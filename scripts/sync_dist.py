@@ -1,5 +1,14 @@
 import os
 import shutil
+import sys
+
+# Fill in the verified Master Sheet timestamps for the first submit-form
+# programmes (imported before submittedAt was recorded) before copying,
+# so js/data.js and dist stay in step. No-op once they are present.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from backfill_submitted_at import backfill as _backfill_submitted_at
+
+_backfill_submitted_at()
 
 dist_dir = 'dist'
 files_to_sync = [
