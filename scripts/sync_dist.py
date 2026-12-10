@@ -20,6 +20,7 @@ files_to_sync = [
     'js/app.js',
     'js/charts.js',
     'js/data.js',
+    'js/submitted-at-backfill.js',
     'js/sheets-service.js',
     'js/cdc-pptx-audio.js',
     'js/cdc-pptx-audio-ui.js',
