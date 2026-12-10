@@ -464,3 +464,4 @@ html,body{background:linear-gradient(180deg,#dfe9f8 0%,#e8effa 320px,#eef3fb 900
 #modalSubmittedAtVal{color:#0d3b96!important}
 #modalGNDivisionVal{color:#0a2a6b!important}
 .modal-slider-nav,.modal-close-btn{color:#fff!important}
+#printableReportDocument thead th:not(.glass-badge){color:#fff!important;background:#1e3a8a!important}
