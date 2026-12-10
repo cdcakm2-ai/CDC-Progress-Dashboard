@@ -17,6 +17,7 @@ import pandas as pd
 import requests
 
 DRIVE_FOLDER_ID = "1jBY0y_QWiinEPXEpEU6OwesPmlIna33C"
+MASTER_SHEET_ID = "1KzDHDiARe-3JAPKrOxJditq4MJjT4J9_OUY2g1wAK9w"  # dashboard submit-form Master Responses
 KNOWN_SHEETS = [
     ("1JGjlJxPri48nzVyRgZS1hd8_VMF2t7rU0_KU-xEnYkk", "sheet_main_responses"),
     ("1H_bwTOUUGj_cpIZKfBxs74Omt0xIgtTVeWhaRA3G7WI", "sheet_august_copy_copy"),
@@ -467,6 +468,8 @@ def sync_incremental():
         seen_photo_ids = set(reg.get("photoIds", []))
 
     existing_by_gn_date = {}
+    existing_by_photo_id = {}
+    submitted_backfilled = False
     existing_max_num = 0
     for act in activities:
         m_id = re.search(r"ACT-\d{4}-(\d+)", str(act.get("id", "")))
@@ -475,6 +478,7 @@ def sync_incremental():
         for p in act.get("photos", []):
             if p.get("driveFileId"):
                 seen_photo_ids.add(p["driveFileId"])
+                existing_by_photo_id.setdefault(p["driveFileId"], []).append(act)
         existing_by_gn_date.setdefault((norm_key(act.get("gnDivision", "")), str(act.get("date", ""))), []).append(act)
 
     print(f"Loaded canonical v11.5 dataset: {len(activities)} activities, {len(seen_photo_ids)} known photo IDs, bootstrap={bootstrap_mode}.")
@@ -524,6 +528,23 @@ def sync_incremental():
                         p_val = row.get(photo_cols[slot_i]) if slot_i < len(photo_cols) else (row.get(photo_cols[0]) if photo_cols else "")
                         photo_ids = extract_drive_ids(p_val)
                         fp = row_fingerprint(canonical_gn, act_date, cleaned_desc)
+
+                        # Backfill submittedAt for submit-form (Master Sheet) rows
+                        # already in data.js: only on a unique photo-ID match with
+                        # the same division and programme date. Never invents a time.
+                        if sid == MASTER_SHEET_ID and photo_ids and not bootstrap_mode:
+                            _cands = {id(_a): _a for _fid in photo_ids for _a in existing_by_photo_id.get(_fid, [])}
+                            if len(_cands) == 1:
+                                _ex = next(iter(_cands.values()))
+                                if not _ex.get("submittedAt") and str(_ex.get("date", "")) == act_date and norm_key(_ex.get("gnDivision", "")) == norm_key(canonical_gn):
+                                    _ts_raw = row.get(ts_col) if ts_col else ""
+                                    try:
+                                        _sub = pd.to_datetime(_ts_raw).strftime("%Y-%m-%dT%H:%M:%S") if str(_ts_raw).strip() else ""
+                                    except Exception:
+                                        _sub = ""
+                                    if _sub:
+                                        _ex["submittedAt"] = _sub
+                                        submitted_backfilled = True
 
                         if bootstrap_mode:
                             seen_fps.add(fp)
@@ -608,7 +629,7 @@ def sync_incremental():
     print(f"Checked {checked_sheets} Drive sheets ({rows_scanned} rows). Genuinely new activities found (any date): {len(new_activities)}")
     all_acts = sorted(activities + new_activities, key=lambda a: str(a.get("date", "")), reverse=True)
     polished_changed = polish_activities(all_acts)
-    if not new_activities and not polished_changed:
+    if not new_activities and not polished_changed and not submitted_backfilled:
         print("0 new activities and no display-text changes — all existing canonical records preserved safely.")
         return
     data["activities"] = all_acts
