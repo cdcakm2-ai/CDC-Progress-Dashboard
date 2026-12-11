@@ -78,6 +78,26 @@ class PssCharts {
     };
   }
 
+  // Chart.js created in a display:none panel gets a 0x0 bitmap and can
+  // stay blank when the panel opens. Never create/destroy hidden charts;
+  // the app re-renders the active sub-tab once it is actually visible.
+  isCanvasVisible(canvas) {
+    if (!canvas || !canvas.isConnected) return false;
+    const rect = canvas.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  ensureChartJs(done) {
+    if (typeof Chart !== "undefined") { done(); return; }
+    if (this._chartJsLoading) { this._chartJsWaiters.push(done); return; }
+    this._chartJsLoading = true; this._chartJsWaiters = [done];
+    const finish = () => { this._chartJsLoading = false; (this._chartJsWaiters || []).splice(0).forEach(fn => { try { fn(); } catch (e) {} }); };
+    const el = document.createElement("script");
+    el.src = "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js";
+    el.onload = finish; el.onerror = finish;
+    document.head.appendChild(el);
+  }
+
   init(data) {
     this.data = data || ((typeof window !== "undefined" && window.PSS_DATA) ? window.PSS_DATA : {});
     if (typeof Chart === "undefined") {
@@ -86,7 +106,7 @@ class PssCharts {
     }
     try {
       const reduceMotion = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (typeof Chart !== "undefined") { Chart.defaults.animation = reduceMotion ? false : { duration: 1050, easing: "easeOutQuart" }; }
+      if (typeof Chart !== "undefined") { Chart.defaults.animation = false; }
       this.renderAll();
     } catch (e) {
       console.warn("Chart rendering warning:", e);
@@ -109,10 +129,10 @@ class PssCharts {
         this.anCumulativeChart, this.anMonthlyTrendChart, this.anTopDivisionsChart,
         this.anSectorDoughnutChart, this.anSectorBarChart, this.anWeekdayChart,
         this.anWeekendChart, this.anDiversityDistChart, this.anCompareChart,
-        this.anDeepdiveFinChart
+        this.anDeepdiveFinChart, this.anMonthlyBarOnlyChart
       ];
       charts.forEach(c => {
-        if (c && typeof c.resize === "function") c.resize();
+        if (c && typeof c.resize === "function" && this.isCanvasVisible(c.canvas)) { c.resize(); c.update("none"); }
       });
     }, 100);
   }
@@ -352,7 +372,7 @@ class PssCharts {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnCumulativeChart"); return; }
     const barCanvas = document.getElementById("anMonthlyBarOnlyChart");
     const canvas = document.getElementById("anCumulativeChart");
-    if (!barCanvas && !canvas) return;
+    if (!this.isCanvasVisible(barCanvas || canvas)) return;
     const data = monthlyData || this.data?.monthlyStats || this.data?.monthlySummary || [];
     if (!data.length) return;
 
@@ -470,7 +490,7 @@ class PssCharts {
   renderAnMonthlyTrendChart(monthlyData) {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnMonthlyTrendChart"); return; }
     const canvas = document.getElementById("anMonthlyTrendChart");
-    if (!canvas) return;
+    if (!this.isCanvasVisible(canvas)) return;
     if (this.anMonthlyTrendChart) this.anMonthlyTrendChart.destroy();
 
     const ctx = canvas.getContext("2d");
@@ -568,7 +588,7 @@ class PssCharts {
   renderAnTopDivisionsChart(divisionsData) {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnTopDivisionsChart"); return; }
     const canvas = document.getElementById("anTopDivisionsChart");
-    if (!canvas) return;
+    if (!this.isCanvasVisible(canvas)) return;
     if (this.anTopDivisionsChart) this.anTopDivisionsChart.destroy();
 
     const data = divisionsData || this.data?.gnDivisions || [];
@@ -625,6 +645,7 @@ class PssCharts {
    */
   renderAnSectorCharts(categoriesData) {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnSectorCharts"); return; }
+    if (!this.isCanvasVisible(document.getElementById("anSectorDoughnutChart"))) return;
     const cats = categoriesData || this.data?.categories || this.data?.analyticalCategories || [];
     if (!cats.length) return;
 
@@ -710,6 +731,7 @@ class PssCharts {
    */
   renderAnTimelineCharts(weekdaysArg = null) {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnTimelineCharts"); return; }
+    if (!this.isCanvasVisible(document.getElementById("anWeekdayChart"))) return;
  let daysList;
     if (Array.isArray(weekdaysArg) && weekdaysArg.length === 7) daysList = weekdaysArg; else {
       const rawActs = this.data?.activities || [];
@@ -812,7 +834,7 @@ class PssCharts {
   renderAnDiversityChart(divisionsData) {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnDiversityChart"); return; }
     const canvas = document.getElementById("anDiversityDistChart");
-    if (!canvas) return;
+    if (!this.isCanvasVisible(canvas)) return;
     if (this.anDiversityDistChart) this.anDiversityDistChart.destroy();
 
     const data = divisionsData || this.data?.gnDivisions || [];
@@ -882,7 +904,7 @@ class PssCharts {
   renderAnCompareChart(itemA, itemB, mode) {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnCompareChart"); return; }
     const canvas = document.getElementById("anCompareChart");
-    if (!canvas || !itemA || !itemB) return;
+    if (!this.isCanvasVisible(canvas) || !itemA || !itemB) return;
     if (this.anCompareChart) this.anCompareChart.destroy();
 
     let labels = [];
@@ -951,7 +973,7 @@ class PssCharts {
   renderAnDeepdiveFinChart(divisionsData) {
     if (typeof Chart === "undefined") { console.warn("Chart.js not loaded. Skipping renderAnDeepdiveFinChart"); return; }
     const canvas = document.getElementById("anDeepdiveFinChart");
-    if (!canvas) return;
+    if (!this.isCanvasVisible(canvas)) return;
     if (this.anDeepdiveFinChart) this.anDeepdiveFinChart.destroy();
 
     const data = divisionsData || this.data?.gnDivisions || [];

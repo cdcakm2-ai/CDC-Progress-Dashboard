@@ -468,7 +468,31 @@ class PssApp {
     // Trigger Chart.js canvas resize
     if (window.pssCharts) {
       window.pssCharts.resizeAll();
-    } setTimeout(() => { try { if (tabId === "analytics") { window.pssCharts?.renderAllAnalyticsCharts(); } if (tabId === "overview") { window.pssCharts?.renderCategoryChart(); } if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } } catch (e) {} }, 60);
+    } if (tabId === "analytics") this.scheduleAnalyticsCharts(); setTimeout(() => { try { if (tabId === "overview") { window.pssCharts?.renderCategoryChart(); } } catch (e) {} }, 60);
+  }
+
+  // Render only the analytics sub-tab that is on screen, after layout.
+  // Double rAF guarantees the display:none -> block switch has laid out
+  // (a fixed 60ms timer raced layout/animation on phones), and the
+  // Chart.js fallback loader covers a failed CDN script.
+  scheduleAnalyticsCharts() {
+    const run = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (this.activeTab !== "analytics" || !window.pssCharts) return;
+      const target = this.activeSubtabs.analytics || "cumulative";
+      try {
+        const filtered = this.getFilteredAnalyticsData();
+        if (target === "cumulative") this.renderAnCumulativeSubtab(filtered);
+        else if (target === "monthly") this.renderAnMonthlySubtab("all", filtered);
+        else if (target === "divisions") this.renderAnDivisionsSubtab(filtered);
+        else if (target === "sectors") this.renderAnSectorsSubtab(filtered);
+        else if (target === "timeline") this.renderAnTimelineSubtab(filtered);
+        else if (target === "diversity") this.renderAnDiversitySubtab();
+        else if (target === "compare") this.renderAnCompareSubtab();
+        else if (target === "deepdive") this.renderAnDeepdiveSubtab(filtered);
+        window.pssCharts.resizeAll();
+      } catch (e) { console.error(e); }
+    }));
+    if (window.pssCharts && window.pssCharts.ensureChartJs) window.pssCharts.ensureChartJs(run); else run();
   }
 
   bindSubtabs() {
@@ -506,7 +530,7 @@ class PssApp {
         // Resize charts if switching to chart subtabs
         if (window.pssCharts) {
           window.pssCharts.resizeAll();
-        } setTimeout(() => { try { if (window.pssCharts) { if (target === "cumulative") window.pssCharts.renderAnCumulativeChart(); else if (target === "monthly") window.pssCharts.renderAnMonthlyTrendChart(); else if (target === "divisions") this.renderAnDivisionsSubtab(); else if (target === "sectors") window.pssCharts.renderAnSectorCharts(); else if (target === "timeline") window.pssCharts.renderAnTimelineCharts(); else if (target === "diversity") window.pssCharts.renderAnDiversityChart(); else if (target === "deepdive") window.pssCharts.renderAnDeepdiveFinChart(); } if (window.Chart && Chart.instances) { Object.values(Chart.instances).forEach(ch => { try { ch.resize(); ch.update("none"); } catch (e) {} }); } } catch (e) {} }, 60);
+        } if (section === "analytics") this.scheduleAnalyticsCharts();
       });
     });
   }
