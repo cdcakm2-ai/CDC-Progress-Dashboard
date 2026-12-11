@@ -2225,11 +2225,8 @@
 
       #view-cdc-pptx .cdc-action-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1rem; padding: 1rem 1.2rem; border-radius: 16px; background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.14)); border: 1px solid rgba(56, 189, 248, 0.32); }
 
-      #view-cdc-pptx .cdc-gen-btn { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; border: none; border-radius: 12px; padding: 0.78rem 1.45rem; font-size: 0.95rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.55rem; box-shadow: 0 8px 22px rgba(234, 88, 12, 0.35); transition: transform 0.15s, opacity 0.15s; }
 
-      #view-cdc-pptx .cdc-gen-btn:hover:not(:disabled) { transform: translateY(-1px); }
 
-      #view-cdc-pptx .cdc-gen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
       #view-cdc-pptx .cdc-sec-btn { background: rgba(30, 41, 59, 0.8); color: #12233f; border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 10px; padding: 0.45rem 0.85rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 
@@ -2273,12 +2270,20 @@
 
       #view-cdc-pptx .cdc-action-btns { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
 
-      #view-cdc-pptx .cdc-script-btn { background: linear-gradient(135deg, #10b981, #0d9488); color: #fff; border: none; border-radius: 12px; padding: 0.78rem 1.3rem; font-size: 0.92rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); transition: transform 0.15s, opacity 0.15s; }
 
-      #view-cdc-pptx .cdc-script-btn:hover:not(:disabled) { transform: translateY(-1px); }
 
-      #view-cdc-pptx .cdc-script-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+      #view-cdc-pptx .cdc-action-btns { display:flex; gap:0.7rem; flex-wrap:wrap; }
+      #view-cdc-pptx .cdc-script-btn, #view-cdc-pptx .cdc-gen-btn { position:relative; border:none; border-radius:18px; padding:0.65rem 1.25rem 0.65rem 0.7rem; min-height:58px; color:#fff; font-family:inherit; font-size:0.96rem; font-weight:800; line-height:1.25; cursor:pointer; display:inline-flex; align-items:center; gap:0.7rem; text-align:left; transition:transform .15s, box-shadow .15s, opacity .15s; -webkit-tap-highlight-color:transparent; }
+      #view-cdc-pptx .cdc-script-btn { background:linear-gradient(135deg,#9b5cf0 0%,#7b3fe4 55%,#5e27bd 100%); box-shadow:0 10px 22px rgba(123,63,228,.32), inset 0 1px 0 rgba(255,255,255,.45); }
+      #view-cdc-pptx .cdc-gen-btn { background:linear-gradient(135deg,#3d8bf5 0%,#1565d8 58%,#0d3b96 100%); box-shadow:0 10px 22px rgba(21,101,216,.34), inset 0 1px 0 rgba(255,255,255,.45); }
+      #view-cdc-pptx .cdc-script-btn i, #view-cdc-pptx .cdc-gen-btn i { flex:0 0 auto; width:40px; height:40px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:1.15rem; background:rgba(255,255,255,.22); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 3px 8px rgba(10,42,107,.18); }
+      #view-cdc-pptx .cdc-script-btn small, #view-cdc-pptx .cdc-gen-btn small { display:block; font-size:0.72rem; font-weight:600; opacity:.88; margin-top:1px; }
+      #view-cdc-pptx .cdc-script-btn:hover:not(:disabled), #view-cdc-pptx .cdc-gen-btn:hover:not(:disabled) { transform:translateY(-2px); }
+      #view-cdc-pptx .cdc-script-btn:active:not(:disabled), #view-cdc-pptx .cdc-gen-btn:active:not(:disabled) { transform:translateY(1px) scale(.99); }
+      #view-cdc-pptx .cdc-script-btn:focus-visible, #view-cdc-pptx .cdc-gen-btn:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+      #view-cdc-pptx .cdc-script-btn:disabled, #view-cdc-pptx .cdc-gen-btn:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
+      @media (max-width:768px){ #view-cdc-pptx .cdc-action-btns{ width:100%; } #view-cdc-pptx .cdc-script-btn, #view-cdc-pptx .cdc-gen-btn{ flex:1 1 100%; min-height:62px; font-size:1rem; } }
       #cdcNewsScriptModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(8px); z-index: 99998; display: none; align-items: center; justify-content: center; padding: 1rem; }
 
       #cdcNewsScriptModal.open { display: flex; }
@@ -2781,9 +2786,7 @@
 
 
 
-    Object.assign(_pptxProgress, { minimized: false, filename: "", status: "running", visible: true });
-    const _genBtn0 = document.getElementById("cdcGeneratePptxBtn");
-    if (_genBtn0) _genBtn0.disabled = true;
+    modal.classList.add("open");
 
   }
 
@@ -3280,7 +3283,7 @@
 
             <i class="bi bi-mic-fill"></i>
 
-            <span>News Script සාදන්න (DOCX)</span>
+            <span>News Script<small>පිටපත බලන්න • වෙනස් කරන්න • DOCX</small></span>
 
           </button>
 
@@ -3288,7 +3291,7 @@
 
             <i class="bi bi-file-earmark-slides-fill"></i>
 
-            <span>CDC Format PPTX සාදා බාගත කරන්න</span>
+            <span>CDC PPTX සාදන්න<small>ප්‍රවෘත්ති PPTX එක සාදා බාගත කරන්න</small></span>
 
           </button>
 
