@@ -1633,6 +1633,8 @@
 
         flushScriptEdits: () => flushScriptEdits(),
 
+        openScriptEditor: (scriptKey, groupKey) => openNewsScriptModal(scriptKey, groupKey),
+
         loadJSZip
 
       });
@@ -2498,7 +2500,7 @@
   // its debounce) is in storage before the script is rebuilt.
   function flushScriptEdits() { Array.from(_scriptDirty).forEach((i) => saveScriptEdit(i)); }
 
-  function openNewsScriptModal() {
+  function openNewsScriptModal(onlyScriptKey, onlyGroupKey) {
 
     const activities = getFilteredActivities(false);
 
@@ -2509,6 +2511,16 @@
     _currentScriptPeriod = computePeriodLabelSi();
 
     _currentScriptItems = buildNewsScriptItems(activities);
+    // Per-division button in the audio table: show ONLY that exact
+    // division/programme set, so no hunting through the full script.
+    if (onlyScriptKey || onlyGroupKey) {
+      const one = _currentScriptItems.filter((it) =>
+        (onlyScriptKey && it.scriptKey === onlyScriptKey) || (!onlyScriptKey && it.groupKey === onlyGroupKey));
+      if (!one.length) return;
+      _currentScriptItems = one;
+    }
+    const _single = Boolean(onlyScriptKey || onlyGroupKey);
+    const _shownActivities = _currentScriptItems.reduce((a, it) => a + (it.items || []).length, 0);
 
 
 
@@ -2654,9 +2666,9 @@
 
 
 
-    modal.querySelector("#cdcScriptModalTitle").textContent = `CDC ${_currentScriptPeriod} — ප්‍රවෘත්ති නිවේදන පිටපත`;
+    modal.querySelector("#cdcScriptModalTitle").textContent = _single ? `${_currentScriptItems[0].name} — Script එක හදන්න` : `CDC ${_currentScriptPeriod} — ප්‍රවෘත්ති නිවේදන පිටපත`;
 
-    modal.querySelector("#cdcScriptModalMeta").textContent = `වසම් ${_currentScriptItems.length} | වැඩසටහන් ${activities.length} | වචන ~${totalWords} | ඇස්තමේන්තු කියවීමේ කාලය: ~${estMinTxt}`;
+    modal.querySelector("#cdcScriptModalMeta").textContent = `වසම් ${_currentScriptItems.length} | වැඩසටහන් ${_shownActivities} | වචන ~${totalWords} | ඇස්තමේන්තු කියවීමේ කාලය: ~${estMinTxt}`;
 
 
 
@@ -2787,6 +2799,7 @@
 
 
     modal.classList.add("open");
+    if (_single) { const ta = body.querySelector(".cdc-script-ta"); if (ta) setTimeout(() => ta.focus(), 60); }
 
   }
 

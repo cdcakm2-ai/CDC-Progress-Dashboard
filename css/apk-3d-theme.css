@@ -935,3 +935,15 @@ html body #view-cdc-pptx .cdc-action-btns .cdc-gen-btn i{
 html body #view-cdc-pptx .cdc-action-btns .cdc-script-btn:active:not(:disabled),
 html body #view-cdc-pptx .cdc-action-btns .cdc-gen-btn:active:not(:disabled){
   box-shadow:0 5px 12px -6px rgba(4,18,54,.5),inset 0 2px 5px rgba(4,18,54,.35),inset 0 -1px 0 rgba(255,255,255,.45)!important}
+
+/* Per-division script edit button in audio table (2026-12-11) */
+html body #view-cdc-pptx .cdc-row-script-btn{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800;
+  font-size:.76rem;padding:.42rem .75rem;min-height:36px;border-radius:12px!important;
+  border:1px solid rgba(255,255,255,.55)!important;cursor:pointer;
+  display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap;
+  text-shadow:0 1px 2px rgba(4,18,54,.55),0 -1px 0 rgba(255,255,255,.28)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.06) 46%,rgba(0,0,0,.08)),linear-gradient(160deg,#a06bf2,#7b3fe4 55%,#5e27bd)!important;
+  box-shadow:0 8px 16px -6px rgba(94,39,189,.55),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 3px rgba(46,16,101,.45)!important}
+html body #view-cdc-pptx .cdc-row-script-btn *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #view-cdc-pptx .cdc-row-script-btn:active{box-shadow:0 4px 8px -4px rgba(4,18,54,.5),inset 0 2px 5px rgba(4,18,54,.35)!important}

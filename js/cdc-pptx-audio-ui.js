@@ -80,7 +80,7 @@
 
   function createController(ctx) {
 
-    const { state, getActiveGroups, refreshTabUI, loadJSZip, flushScriptEdits } = ctx;
+    const { state, getActiveGroups, refreshTabUI, loadJSZip, flushScriptEdits, openScriptEditor } = ctx;
 
     const AudioEngine = window.CDCPptxAudio;
 
@@ -1522,6 +1522,8 @@
 
                   <button type="button" class="cdc-mini-btn cdc-row-up-btn" data-gkey="${esc(g.groupKey)}" title="මෙම වසමට Audio Upload කරන්න"><i class="bi bi-upload"></i></button>
 
+                  <button type="button" class="cdc-row-script-btn" data-gkey="${esc(g.groupKey)}" data-skey="${esc(g.scriptKey || "")}" title="මෙම වසමේ Script එක පමණක් හදන්න"><i class="bi bi-pencil-fill"></i> Script එක හදන්න</button>
+
                   <button type="button" class="cdc-mini-btn cdc-row-tts-btn" data-gkey="${esc(g.groupKey)}" title="${audio ? "මෙම වසමට AI Voiceover නැවත සාදන්න" : "මෙම වසමට පමණක් AI Voiceover සාදන්න"}" style="color:#5e27bd;border-color:rgba(167,139,250,0.38);" ${state.isTtsGenerating ? "disabled" : ""}><i class="bi ${audio ? "bi-arrow-repeat" : "bi-mic-fill"}"></i> ${audio ? "AI" : "සාදන්න"}</button>
 
                   ${audio ? `<button type="button" class="cdc-mini-btn cdc-row-dl-btn" data-gkey="${esc(g.groupKey)}" title="Audio බාගත කරන්න"><i class="bi bi-download"></i></button>` : ""}
@@ -1683,6 +1685,12 @@
       });
 
 
+
+      tbody.querySelectorAll(".cdc-row-script-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          if (openScriptEditor) openScriptEditor(b.getAttribute("data-skey") || "", b.getAttribute("data-gkey") || "");
+        });
+      });
 
       tbody.querySelectorAll(".cdc-row-tts-btn").forEach((b) => {
 
