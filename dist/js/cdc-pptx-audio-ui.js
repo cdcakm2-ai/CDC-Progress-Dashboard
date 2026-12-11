@@ -80,7 +80,7 @@
 
   function createController(ctx) {
 
-    const { state, getActiveGroups, refreshTabUI, loadJSZip } = ctx;
+    const { state, getActiveGroups, refreshTabUI, loadJSZip, flushScriptEdits } = ctx;
 
     const AudioEngine = window.CDCPptxAudio;
 
@@ -750,6 +750,16 @@
 
 
     async function generateOneDivisionTts(grp, keyState) {
+
+      // Root cause of "audio used the old script": the per-row button
+      // closed over the groups array rendered BEFORE the script modal
+      // was edited, and closing the modal never re-rendered the table,
+      // so grp.voiceover was stale even though the edit had auto-saved.
+      // Flush pending edits, then rebuild this group fresh (exact
+      // programme-set scriptKey) so TTS always reads the edited text.
+      if (flushScriptEdits) flushScriptEdits();
+      const _fresh = getActiveGroups().find((g) => (grp.scriptKey && g.scriptKey === grp.scriptKey) || g.groupKey === grp.groupKey);
+      if (_fresh) grp = _fresh;
 
       const wavBytes = await AudioEngine.generateGeminiTtsWav({
 

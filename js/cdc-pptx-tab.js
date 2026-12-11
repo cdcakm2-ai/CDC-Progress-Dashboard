@@ -1631,6 +1631,8 @@
 
         refreshTabUI: () => refreshTabUI(),
 
+        flushScriptEdits: () => flushScriptEdits(),
+
         loadJSZip
 
       });
@@ -2289,6 +2291,49 @@
 
 
 
+
+  const _scriptSaveTimers = {};
+  const _scriptDirty = new Set();
+
+  function _scriptStatusEl(i) { return document.querySelector(`.cdc-script-save-status[data-idx="${i}"]`); }
+  function _setScriptStatus(i, text, colour) {
+    const el = _scriptStatusEl(i);
+    if (el) { el.textContent = text; el.style.color = colour || "#0d7a38"; }
+  }
+  // Persist one edited script: localStorage always; Drive only if that
+  // month's opt-in Drive save is already on (never forced here).
+  function saveScriptEdit(i) {
+    const it = _currentScriptItems[i];
+    if (!it) return false;
+    const ta = document.querySelector(`.cdc-script-ta[data-idx="${i}"]`);
+    if (ta) it.voiceover = ta.value;
+    const key = it.scriptKey || it.groupKey;
+    state.scriptOverrides[key] = it.voiceover;
+    let ok = true;
+    try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides)); } catch (_) { ok = false; }
+    if (window.CdcDriveWork) {
+      const d = (it.items && it.items[0] && (it.items[0].date || it.items[0].activityDate)) || "";
+      const ym = String(d).slice(0, 7);
+      try {
+        const map = JSON.parse(localStorage.getItem("cdc_script_months") || "{}");
+        if (ym && key) { map[key] = ym; localStorage.setItem("cdc_script_months", JSON.stringify(map)); }
+        const months = JSON.parse(localStorage.getItem("cdc_drive_save_months") || "[]");
+        if (ym && months.indexOf(ym) !== -1) {
+          const out = {};
+          Object.keys(state.scriptOverrides).forEach((k) => { if (map[k] === ym) out[k] = state.scriptOverrides[k]; });
+          CdcDriveWork.queueScriptsMonthSync(ym, out);
+        }
+      } catch (_) {}
+    }
+    _scriptDirty.delete(i);
+    if (_scriptSaveTimers[i]) { clearTimeout(_scriptSaveTimers[i]); delete _scriptSaveTimers[i]; }
+    _setScriptStatus(i, ok ? "සුරැකුණා ✓" : "සුරැකීමට නොහැකි විය", ok ? "#0d7a38" : "#b91c1c");
+    return ok;
+  }
+  // Audio generation calls this first, so a just-typed edit (still inside
+  // its debounce) is in storage before the script is rebuilt.
+  function flushScriptEdits() { Array.from(_scriptDirty).forEach((i) => saveScriptEdit(i)); }
+
   function openNewsScriptModal() {
 
     const activities = getFilteredActivities(false);
@@ -2361,11 +2406,11 @@
 
 
 
-      modal.querySelector("#cdcScriptCloseBtn").addEventListener("click", () => modal.classList.remove("open"));
+      modal.querySelector("#cdcScriptCloseBtn").addEventListener("click", () => { flushScriptEdits(); modal.classList.remove("open"); refreshTabUI(); });
 
       modal.addEventListener("click", (e) => {
 
-        if (e.target === modal) modal.classList.remove("open");
+        if (e.target === modal) { flushScriptEdits(); modal.classList.remove("open"); refreshTabUI(); }
 
       });
 
@@ -2485,6 +2530,11 @@
 
           <textarea class="cdc-script-ta" data-idx="${idx}">${escapeXml(it.voiceover)}</textarea>
 
+          <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;margin-top:0.55rem;">
+            <button type="button" class="cdc-sbtn cdc-script-save-btn" data-idx="${idx}" style="background:linear-gradient(135deg,#1db954,#0d7a38);color:#fff;padding:0.42rem 0.9rem;"><i class="bi bi-save"></i> Script එක සුරකින්න</button>
+            <span class="cdc-script-save-status" data-idx="${idx}" style="font-size:0.78rem;font-weight:700;color:#0d7a38;">${state.scriptOverrides[it.scriptKey] !== undefined ? "සුරැකූ සංස්කරණය ✓" : "ස්වයංක්‍රීය පිටපත"}</span>
+          </div>
+
         </div>
 
       `
@@ -2496,38 +2546,28 @@
 
 
     body.querySelectorAll(".cdc-script-ta").forEach((ta) => {
-
       ta.addEventListener("input", () => {
-
         const i = parseInt(ta.getAttribute("data-idx"), 10);
-
-        if (_currentScriptItems[i]) {
-
-          _currentScriptItems[i].voiceover = ta.value;
-
-          state.scriptOverrides[_currentScriptItems[i].scriptKey || _currentScriptItems[i].groupKey] = ta.value;
-          try { localStorage.setItem("cdc_script_overrides_v1", JSON.stringify(state.scriptOverrides)); } catch (_) {}
-          if (window.CdcDriveWork) {
-            const _it = _currentScriptItems[i];
-            const _d = (_it.items && _it.items[0] && (_it.items[0].date || _it.items[0].activityDate)) || "";
-            const _ym = String(_d).slice(0, 7);
-            const _key = _it.scriptKey || _it.groupKey;
-            try {
-              const _map = JSON.parse(localStorage.getItem("cdc_script_months") || "{}");
-              if (_ym && _key) { _map[_key] = _ym; localStorage.setItem("cdc_script_months", JSON.stringify(_map)); }
-              const _months = JSON.parse(localStorage.getItem("cdc_drive_save_months") || "[]");
-              if (_ym && _months.indexOf(_ym) !== -1) {
-                const _out = {};
-                Object.keys(state.scriptOverrides).forEach((k) => { if (_map[k] === _ym) _out[k] = state.scriptOverrides[k]; });
-                CdcDriveWork.queueScriptsMonthSync(_ym, _out);
-              }
-            } catch (_) {}
-          }
-
-        }
-
+        if (!_currentScriptItems[i]) return;
+        _currentScriptItems[i].voiceover = ta.value;
+        _scriptDirty.add(i);
+        _setScriptStatus(i, "සුරකිමින්...", "#b35c00");
+        if (_scriptSaveTimers[i]) clearTimeout(_scriptSaveTimers[i]);
+        _scriptSaveTimers[i] = setTimeout(() => saveScriptEdit(i), 500);
       });
+      ta.addEventListener("blur", () => {
+        const i = parseInt(ta.getAttribute("data-idx"), 10);
+        if (_scriptDirty.has(i)) saveScriptEdit(i);
+      });
+    });
 
+    body.querySelectorAll(".cdc-script-save-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const i = parseInt(b.getAttribute("data-idx"), 10);
+        _scriptDirty.add(i);
+        saveScriptEdit(i);
+        refreshTabUI();
+      });
     });
 
 
@@ -3168,7 +3208,7 @@
 
       <span class="nav-icon-badge" style="background:linear-gradient(135deg,rgba(245,158,11,0.28),rgba(234,88,12,0.22));color:#92400e;"><i class="bi bi-easel2-fill"></i></span>
 
-      <span>CDC ප්‍රවෘත්ති PPTX</span>
+      <span class="nav-label">CDC ප්‍රවෘත්ති PPTX</span>
 
     `;
 

@@ -890,3 +890,19 @@ html body select.glass-select option:checked{background:#d6e6ff!important;backgr
   #anCompareSelectA,#anCompareSelectB{width:100%!important;max-width:100%;box-sizing:border-box}
   #anCompareResultsContainer{overflow-x:hidden}
 }
+
+/* ===== PPTX sidebar name readable when selected (2026-12-11) =====
+   The injected PPTX button's name span had no .nav-label class, so it
+   missed the active white-text rule other tabs get and showed dark
+   text on the navy selected pill. Class added in JS; this guard also
+   covers any unlabelled span in a selected nav button. */
+.app-sidebar .nav-tab-btn.active>span:not(.tab-badge):not(.nav-icon-badge),
+#navBtnCdcPptx.active,#navBtnCdcPptx.active .nav-label{
+  color:#fff!important;-webkit-text-fill-color:#fff!important}
+.app-sidebar .nav-tab-btn.active:focus,.app-sidebar .nav-tab-btn.active:active{
+  background:linear-gradient(160deg,#1565d8,#0a2a6b)!important;color:#fff!important}
+/* PPTX tab selects/inputs stay light focused (injected dark bg) */
+html body #view-cdc-pptx select:focus,html body #view-cdc-pptx select:active,
+html body #view-cdc-pptx input:focus,html body #view-cdc-pptx textarea:focus{
+  background:#fff!important;background-color:#fff!important;color:#12233f!important;
+  -webkit-text-fill-color:#12233f;border-color:#1565d8!important}
