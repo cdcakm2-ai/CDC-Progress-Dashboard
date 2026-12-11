@@ -4590,7 +4590,13 @@
       const embeddedFontLst = embeddedFonts.length ? `<p:embeddedFontLst>${embeddedFonts.map((f, i) => {
         fontRels.push(`<Relationship Id="rId${901 + i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font${i + 1}.fntdata"/>`);
         const panose = f.meta.panose.map((b) => b.toString(16).padStart(2, "0").toUpperCase()).join("");
-        return `<p:embeddedFont><p:font typeface="${f.typeface}" panose="${panose}" pitchFamily="34" charset="0"/><p:regular r:id="rId${901 + i}"/></p:embeddedFont>`;
+        // Match the slide runs exactly (4u faces are pitchFamily 2 in the
+        // template, Iskoola Pota 34) and point the bold slot at the same
+        // face: the title/footer runs are b="1" but these legacy fonts have
+        // only one face, and a regular-only entry lets some readers fall
+        // back for bold runs instead of using the embedded face.
+        const pitch = f.typeface === "Iskoola Pota" ? 34 : 2;
+        return `<p:embeddedFont><p:font typeface="${f.typeface}" panose="${panose}" pitchFamily="${pitch}" charset="0"/><p:regular r:id="rId${901 + i}"/><p:bold r:id="rId${901 + i}"/></p:embeddedFont>`;
       }).join("")}</p:embeddedFontLst>` : "";
       const newPresXml = origPresXml
         .replace(/<p:sldIdLst>[\s\S]*?<\/p:sldIdLst>/, `<p:sldIdLst>${sldIdsXml.join("")}</p:sldIdLst>`)
@@ -4680,7 +4686,7 @@
 
       a.click();
       _pptxProgress.filename = fname;
-      setProgress(100, "ඉවරයි ✓ Done — PPTX එක බාගත වුණා", `${fname} • Slides ${slideNum} ක්. Audio ටික අයින් කරනකම් තියෙනවා, ඕන වෙලාවක ආයෙත් download කරන්න පුළුවන්.`, "done");
+      setProgress(100, "ඉවරයි ✓ Done — PPTX එක බාගත වුණා", `${fname} • Slides ${slideNum} ක් • Fonts embed: ${embeddedFonts.length ? embeddedFonts.map((f) => f.typeface).join(", ") : "නැහැ"}. Audio ටික අයින් කරනකම් තියෙනවා, ඕන වෙලාවක ආයෙත් download කරන්න පුළුවන්.`, "done");
 
       setTimeout(() => {
 
