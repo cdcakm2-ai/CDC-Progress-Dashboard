@@ -906,3 +906,32 @@ html body #view-cdc-pptx select:focus,html body #view-cdc-pptx select:active,
 html body #view-cdc-pptx input:focus,html body #view-cdc-pptx textarea:focus{
   background:#fff!important;background-color:#fff!important;color:#12233f!important;
   -webkit-text-fill-color:#12233f;border-color:#1565d8!important}
+
+/* ===== PPTX action buttons: white embossed text, clean glossy raised (2026-12-11) =====
+   High-specificity !important so no theme dark-text rule can reach the
+   button, its label span, subtitle or icon. */
+html body #view-cdc-pptx .cdc-action-btns .cdc-script-btn,
+html body #view-cdc-pptx .cdc-action-btns .cdc-gen-btn{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  border:1px solid rgba(255,255,255,.55)!important;border-radius:18px!important;
+  text-shadow:0 1px 2px rgba(4,18,54,.55),0 -1px 0 rgba(255,255,255,.28)!important}
+html body #view-cdc-pptx .cdc-action-btns .cdc-script-btn *,
+html body #view-cdc-pptx .cdc-action-btns .cdc-gen-btn *{
+  color:#fff!important;-webkit-text-fill-color:#fff!important;
+  text-shadow:0 1px 2px rgba(4,18,54,.55),0 -1px 0 rgba(255,255,255,.28)!important}
+html body #view-cdc-pptx .cdc-action-btns .cdc-script-btn small,
+html body #view-cdc-pptx .cdc-action-btns .cdc-gen-btn small{opacity:1!important}
+html body #view-cdc-pptx .cdc-action-btns .cdc-script-btn{
+  background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.06) 46%,rgba(0,0,0,.08) 100%),linear-gradient(160deg,#a06bf2,#7b3fe4 55%,#5e27bd)!important;
+  box-shadow:0 12px 24px -8px rgba(94,39,189,.55),0 4px 10px rgba(94,39,189,.25),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 3px rgba(46,16,101,.45),inset 1px 0 0 rgba(255,255,255,.25),inset -1px 0 0 rgba(46,16,101,.20)!important}
+html body #view-cdc-pptx .cdc-action-btns .cdc-gen-btn{
+  background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.06) 46%,rgba(0,0,0,.08) 100%),linear-gradient(160deg,#4a96f7,#1565d8 55%,#0d3b96)!important;
+  box-shadow:0 12px 24px -8px rgba(13,59,150,.55),0 4px 10px rgba(13,59,150,.25),inset 0 1px 0 rgba(255,255,255,.75),inset 0 -2px 3px rgba(6,30,80,.45),inset 1px 0 0 rgba(255,255,255,.25),inset -1px 0 0 rgba(6,30,80,.20)!important}
+html body #view-cdc-pptx .cdc-action-btns .cdc-script-btn i,
+html body #view-cdc-pptx .cdc-action-btns .cdc-gen-btn i{
+  background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.16))!important;
+  border:1px solid rgba(255,255,255,.45)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -2px 3px rgba(4,18,54,.22),0 3px 8px rgba(4,18,54,.25)!important}
+html body #view-cdc-pptx .cdc-action-btns .cdc-script-btn:active:not(:disabled),
+html body #view-cdc-pptx .cdc-action-btns .cdc-gen-btn:active:not(:disabled){
+  box-shadow:0 5px 12px -6px rgba(4,18,54,.5),inset 0 2px 5px rgba(4,18,54,.35),inset 0 -1px 0 rgba(255,255,255,.45)!important}
