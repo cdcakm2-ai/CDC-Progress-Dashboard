@@ -826,3 +826,44 @@ html body select.glass-select:disabled,html body input.glass-input:disabled{
   -webkit-text-fill-color:#3d5170;opacity:1!important}
 html body select.glass-select option{background:#fff!important;background-color:#fff!important;color:#12233f!important}
 html body select.glass-select option:checked{background:#d6e6ff!important;background-color:#d6e6ff!important;color:#0a2a6b!important}
+
+/* ===== Analytics readable text + phone diversity table (2026-12-11) =====
+   Old dark-theme inline color:#FFF survived on light cards (subtab 3
+   insight bodies, subtab 4 category names/cards, division/peak/
+   diversity/compare values). Scoped to analytics; active buttons and
+   VS badge have no such inline style, so saturated controls stay white. */
+#view-analytics [style*="color: #FFF" i],
+#view-analytics [style*="color:#FFF" i],
+#view-analytics [style*="color: #FFFFFF" i],
+#view-analytics [style*="color: white" i]{color:#12233f!important}
+#view-analytics .glass-table td strong{color:#12233f!important}
+#view-analytics [style*="color: #F472B6" i]{color:#b30f5c!important}
+#view-analytics .text-blue{color:#0369a1!important}
+#view-analytics .text-success{color:#0d7a38!important}
+#view-analytics .text-warning{color:#b35c00!important}
+#view-analytics .an-sector-card>div:nth-child(3){color:#0a2a6b!important}
+#view-analytics .an-month-title{color:#0d3b96!important}
+#view-analytics .an-day-cell.level-0{background:#e8f1ff!important}
+/* comparison entity cards were still dark navy under dark forced headings */
+#view-analytics .an-entity-card.entity-a{background:linear-gradient(165deg,#fff 25%,#ffdcb3)!important;border:1.5px solid #ffc98f!important;box-shadow:0 14px 30px rgba(10,42,107,.14),inset 0 1px 0 #fff!important;color:#12233f!important}
+#view-analytics .an-entity-card.entity-b{background:linear-gradient(165deg,#fff 25%,#cfe2fc)!important;border:1.5px solid #a9c8f2!important;box-shadow:0 14px 30px rgba(10,42,107,.14),inset 0 1px 0 #fff!important;color:#12233f!important}
+#view-analytics .an-metric-row{border-bottom:1px solid #dde6f2!important}
+#view-analytics .an-diff-pill.better{background:#d9f5e3!important;color:#0d7a38!important;border-color:#9fe0b6!important}
+#view-analytics .an-diff-pill.worse{background:#ffe1e1!important;color:#b91c1c!important;border-color:#f3b3b3!important}
+#view-analytics .an-diff-pill.equal{background:#e8f1ff!important;color:#3d5170!important;border-color:#c9dcf5!important}
+@media (max-width:768px){
+  #view-analytics .table-responsive{overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+  /* subtab 6: fit all five columns on the phone, no cut-off right side */
+  #view-analytics .table-responsive:has(#anDiversityTableBody){overflow-x:hidden!important}
+  #view-analytics .table-responsive:has(#anDiversityTableBody) .glass-table{
+    min-width:0!important;width:100%!important;table-layout:fixed}
+  #view-analytics .table-responsive:has(#anDiversityTableBody) th,
+  #view-analytics .table-responsive:has(#anDiversityTableBody) td{
+    padding:.5rem .35rem!important;font-size:.76rem!important;line-height:1.4;
+    white-space:normal!important;overflow-wrap:break-word;vertical-align:top}
+  #view-analytics .table-responsive:has(#anDiversityTableBody) th:nth-child(1){width:22%}
+  #view-analytics .table-responsive:has(#anDiversityTableBody) th:nth-child(2){width:11%}
+  #view-analytics .table-responsive:has(#anDiversityTableBody) th:nth-child(3){width:11%}
+  #view-analytics .table-responsive:has(#anDiversityTableBody) th:nth-child(4){width:28%}
+  #view-analytics .table-responsive:has(#anDiversityTableBody) th:nth-child(5){width:28%}
+}
