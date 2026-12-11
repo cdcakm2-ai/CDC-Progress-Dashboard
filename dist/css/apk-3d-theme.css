@@ -465,3 +465,79 @@ html,body{background:linear-gradient(180deg,#dfe9f8 0%,#e8effa 320px,#eef3fb 900
 #modalGNDivisionVal{color:#0a2a6b!important}
 .modal-slider-nav,.modal-close-btn{color:#fff!important}
 #printableReportDocument thead th:not(.glass-badge){color:#fff!important;background:#1e3a8a!important}
+
+/* ===== Mobile overflow fix (appearance only) =====
+   Causes: global button white-space:nowrap, fit-content toggle bar,
+   1fr grids whose min-content is long Sinhala labels, inline repeat(4,1fr)
+   latest-month KPIs, wide tables. Layout containment only; no function. */
+@media (max-width:768px){
+  html,body{overflow-x:clip!important;max-width:100%!important}
+  .app-layout,.app-main,.tab-content-area,.tab-view{min-width:0!important;max-width:100%!important}
+  .tab-view *, .app-topbar *{box-sizing:border-box}
+  .glass-panel,.chart-card,.filter-card,.hero-banner-card,.editorial-activity-card,.gn-group-card,.subtabs-bar,.report-doc-wrapper{min-width:0!important;max-width:100%!important}
+  img,canvas,video,iframe{max-width:100%!important}
+  /* long Sinhala labels must wrap instead of pushing the page sideways */
+  .tab-view button,.tab-view .glass-badge,.tab-view .btn-gold,.tab-view .btn-glass,.tab-view .btn-submit-portal,.tab-view .editorial-meta-badge{
+    white-space:normal!important;max-width:100%!important;min-width:0!important;overflow-wrap:break-word;line-height:1.35}
+  /* intentional internal sliders keep single-line pills */
+  .gn-slider-track .gn-nav-pill-btn,.gn-nav-pills-wrap .gn-nav-pill-btn{white-space:nowrap!important;flex:0 0 auto}
+  .gn-slider-track,.gn-nav-pills-wrap{min-width:0!important;overflow-x:auto!important}
+  .gn-slider-container{min-width:0!important;max-width:100%!important}
+  /* Programmes view toggle: full-width stacked buttons */
+  div:has(>.view-mode-tabs-wrap){flex-wrap:wrap!important;min-width:0!important}
+  .view-mode-tabs-wrap{display:flex!important;flex-wrap:wrap!important;width:100%!important;max-width:100%!important;box-sizing:border-box}
+  .view-mode-tab-btn{flex:1 1 100%!important;justify-content:center!important;text-align:center;padding:.6rem .7rem!important}
+  #flatSortSelect{max-width:100%!important;width:100%!important}
+  /* slider/grouped toggle + 63 badge wrap inside the card */
+  div:has(>.view-toggle-btns){display:flex!important;flex-wrap:wrap!important;gap:.5rem!important;min-width:0!important;max-width:100%!important}
+  .view-toggle-btns{display:inline-flex!important;flex-wrap:wrap!important;max-width:100%!important}
+  .view-toggle-btn{flex:1 1 auto}
+  /* KPI grids: minmax(0,...) so labels cannot force a column wider than screen */
+  .stats-grid-4,.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .stat-card-3d,.kpi-card{min-width:0!important;overflow:hidden}
+  .latest-month-mini-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .latest-month-mini-kpis>div{min-width:0!important;overflow-wrap:break-word}
+  #latestMonthProgressContainer,#latestMonthProgressContainer>div{min-width:0!important;max-width:100%!important}
+  .hp-meta-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .hp-header{flex-wrap:wrap!important}
+  /* inline multi-column grids in generated/static markup */
+  [style*="grid-template-columns: repeat(4, 1fr)"],[style*="grid-template-columns:repeat(4,1fr)"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  [style*="grid-template-columns: repeat(3, 1fr)"],[style*="grid-template-columns: 1fr 1fr"]{grid-template-columns:minmax(0,1fr)!important}
+  [style*="minmax(230px"],[style*="minmax(260px"],[style*="minmax(300px"]{grid-template-columns:minmax(0,1fr)!important}
+  .cdc-grid-2,#view-cdc-pptx .cdc-grid-2{grid-template-columns:minmax(0,1fr)!important}
+  #view-cdc-pptx .cdc-kpi-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .charts-grid,.overview-latest-month-split-grid,.filter-grid,.activities-grid,.division-cards-grid{grid-template-columns:minmax(0,1fr)!important}
+  .report-photo-grid,.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  select,input,textarea{max-width:100%!important;min-width:0!important}
+  #anMonthDetailSelect{min-width:0!important;width:100%!important}
+  /* tables scroll inside their own box, never the page */
+  .table-responsive,.table-container,.cdc-table-wrap,.report-doc-wrapper,#anCalendarHeatmapWrap{
+    display:block;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+  .report-doc-card{max-width:100%!important;overflow-x:auto!important;padding:1.1rem .9rem!important}
+  #printableReportDocument .report-table{min-width:540px}
+  .comparison-table,.glass-table{min-width:520px}
+  /* topbar fits: smaller search, no forced 220px */
+  .app-topbar .search-input-wrap{min-width:0!important;width:130px!important;max-width:130px!important;flex:0 1 130px!important}
+  .topbar-left,.current-view-breadcrumb{min-width:0!important}
+  .current-view-title{overflow-wrap:break-word}
+  .subtabs-bar{flex-wrap:wrap!important;overflow-x:visible!important}
+  .subtab-btn{white-space:normal!important}
+  .zone-filter-bar{flex-wrap:wrap!important;overflow-x:visible!important}
+  .zone-filter-btn{white-space:normal!important;flex:0 1 auto!important}
+  .modal-container,.modal-content{max-width:calc(100vw - 16px)!important}
+}
+@media (max-width:460px){
+  .stats-grid-4,.kpi-grid{grid-template-columns:minmax(0,1fr)!important}
+  .app-topbar .search-input-wrap{display:none!important}
+  .tab-content-area{padding:.7rem!important}
+  .hero-banner-card,.filter-card,.glass-panel,.chart-card{padding:1rem .85rem!important}
+  .report-photo-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media (max-width:768px){
+  .audit-table-card{overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+  .table-responsive.glass-panel{padding:0!important}
+  .hp-meta-grid[style]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .status-cards-grid{grid-template-columns:minmax(0,1fr)!important}
+  .modal-photos-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media print{#printableReportDocument .report-table,.comparison-table,.glass-table{min-width:0!important}}
