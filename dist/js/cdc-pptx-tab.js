@@ -456,13 +456,13 @@
 
       const weight = bold ? "700" : "400";
 
-      _measureCtx.font = `${weight} ${pxSize.toFixed(2)}px "Iskoola Pota", "Nirmala UI", "Noto Sans Sinhala", sans-serif`;
+      _measureCtx.font = `${weight} ${pxSize.toFixed(2)}px "Noto Sans Sinhala", "Iskoola Pota", "Nirmala UI", sans-serif`;
 
       const pxW = _measureCtx.measureText(String(text || "")).width;
 
       // 1.12x safety buffer accounts for slight Iskoola Pota shaping width differences in Microsoft PowerPoint
 
-      return pxW * 0.75 * 1.04;
+      return pxW * 0.75 * 1.10; // Noto is wider than Iskoola when Noto is not installed locally
 
     } catch (_) {
 
@@ -1685,6 +1685,81 @@
 
 
 
+
+  // ===== Embedded open fonts (PPTX opens the same without installed fonts) =====
+  // Template text was legacy-encoded 4u-Ananda/4u-Emanee (copyright, no licence
+  // we can embed under) + Iskoola Pota. Slides are now Unicode in Noto Sans
+  // Sinhala / Noto Sans (SIL OFL 1.1, fsType=0), embedded full and unsubsetted
+  // as EOT .fntdata parts (PowerPoint format; Word .odttf XOR does not apply),
+  // so text stays editable and its font can still be changed.
+  const PPTX_EMBEDDED_FONTS = [
+    { typeface: "Noto Sans Sinhala", regular: "assets/fonts/noto-sans-sinhala-regular.fntdata.b64", bold: "assets/fonts/noto-sans-sinhala-bold.fntdata.b64" },
+    { typeface: "Noto Sans", regular: "assets/fonts/noto-sans-regular.fntdata.b64", bold: "assets/fonts/noto-sans-bold.fntdata.b64" }
+  ];
+  let _embeddedFontBytes = null;
+  async function fetchBase64Bytes(url) {
+    const resp = await fetch(url + "?v=20261211fonts1");
+    if (!resp.ok) throw new Error(`Asset load failed ${url} (${resp.status})`);
+    const bin = atob((await resp.text()).replace(/\s+/g, ""));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  async function loadEmbeddedFontBytes() {
+    if (!_embeddedFontBytes) {
+      _embeddedFontBytes = await Promise.all(PPTX_EMBEDDED_FONTS.map(async (f) => ({
+        typeface: f.typeface,
+        regular: await fetchBase64Bytes(f.regular),
+        bold: await fetchBase64Bytes(f.bold)
+      })));
+    }
+    return _embeddedFontBytes;
+  }
+  const FONT_TRIO_XML =
+    `<a:latin typeface="Noto Sans" panose="020B0502040504020204" pitchFamily="34" charset="0"/>` +
+    `<a:ea typeface="Noto Sans" panose="020B0502040504020204" pitchFamily="34" charset="0"/>` +
+    `<a:cs typeface="Noto Sans Sinhala" panose="020B0502040504020204" pitchFamily="34" charset="0"/>`;
+  function useEmbeddedFontFaces(xml) {
+    return String(xml || "")
+      .replace(/<a:latin\b[^>]*\/>(?:<a:ea\b[^>]*\/>)?(?:<a:cs\b[^>]*\/>)?/g, FONT_TRIO_XML)
+      .replace(/(<a:buFont typeface=")[^"]+(")/g, "$1Noto Sans$2")
+      .replace(/typeface="(?:Iskoola Pota|4u-Ananda|4u-Emanee)"/g, `typeface="Noto Sans Sinhala"`)
+      .replace(/typeface="(?:Arial|Aptos Display|Aptos)"/g, `typeface="Noto Sans"`);
+  }
+  function unicodeDivisionLines(gn, info) {
+    let clean = String(gn || (info && info.match && info.match[0]) || "").replace(/\s+/g, " ").trim();
+    clean = clean.replace(/^(\d{3})\s+(\S+)\/\s*/, "$1/$2 ");
+    clean = clean.replace(/\s*\/\s*/g, "/");
+    clean = clean.replace(/^(\d{3})\s+(ඒච්|එෆ්|ඒෆ්|බී|සී|ඩී|ඊ|ජී|ඒ)\s+/, "$1/$2 ");
+    const m = clean.match(/^(\d{3}(?:\/\S+)?)\s+(.+)$/);
+    return m ? { l1: m[1], l2: m[2] } : { l1: clean, l2: "" };
+  }
+  function fitLinesPt(lines, maxWidthPt, basePt, minPt) {
+    let pt = basePt;
+    const widest = () => Math.max(...lines.map((t) => measureSinhalaPt(String(t || "").trim(), pt, true)), 1);
+    while (pt > minPt && widest() > maxWidthPt) pt = Math.max(minPt, pt - (pt > 30 ? 2 : 0.5));
+    return Math.round(pt * 100);
+  }
+  function setShapeFontSize(xml, shapeId, szHundredths) {
+    const re = new RegExp(`(<p:sp><p:nvSpPr><p:cNvPr id="${shapeId}"[\\s\\S]*?</p:sp>)`);
+    return xml.replace(re, (shape) => shape.replace(/sz="\d+"/g, `sz="${szHundredths}"`));
+  }
+  function unicodeProgramTemplate(xml) {
+    let out = useEmbeddedFontFaces(xml).replace(/✦/g, "•");
+    // Static legacy footer runs -> the same words in Unicode, in the first run
+    out = out.replace(/(<p:sp><p:nvSpPr><p:cNvPr id="20"[\s\S]*?<\/p:sp>)/, (shape) => {
+      let first = true;
+      return shape.replace(/<a:t>[\s\S]*?<\/a:t>/g, () => {
+        const t = first ? "අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය" : "";
+        first = false;
+        return `<a:t>${t}</a:t>`;
+      });
+    });
+    // Division badge was an ultra-bold display face; keep it bold in Noto
+    out = out.replace(/(<p:sp><p:nvSpPr><p:cNvPr id="2"[\s\S]*?<\/p:sp>)/, (shape) => shape.replace(/ b="0"/g, ' b="1"'));
+    return out;
+  }
+
   async function loadTemplateBuffer() {
 
     if (state.templateBuffer) return state.templateBuffer;
@@ -2660,9 +2735,9 @@
 
             <span class="cdc-spec-tag"><i class="bi bi-tv"></i> TV Frame + Auto-Cropped Collage</span>
 
-            <span class="cdc-spec-tag"><i class="bi bi-award"></i> 4u-Ananda 20pt වසම් Badge (වසම් 63ම)</span>
+            <span class="cdc-spec-tag"><i class="bi bi-award"></i> Embedded Noto වසම් Badge (වසම් 63ම)</span>
 
-            <span class="cdc-spec-tag"><i class="bi bi-calendar-event"></i> 4u-Emanee 18pt දින පෙට්ටිය</span>
+            <span class="cdc-spec-tag"><i class="bi bi-calendar-event"></i> Embedded Noto 18pt දින පෙට්ටිය</span>
 
             <span class="cdc-spec-tag"><i class="bi bi-broadcast"></i> News Line 18pt + Crawl Animation</span>
 
@@ -3880,11 +3955,11 @@
 
 
 
-      const tplTitleXml = await tplZip.file("ppt/slides/slide1.xml").async("string");
+      const tplTitleXml = useEmbeddedFontFaces(await tplZip.file("ppt/slides/slide1.xml").async("string")).replace(/sz="8800" dirty/g, 'sz="8800" b="1" dirty');
 
       const tplTitleRels = await tplZip.file("ppt/slides/_rels/slide1.xml.rels").async("string");
 
-      const tplProgXml = await tplZip.file("ppt/slides/slide2.xml").async("string");
+      const tplProgXml = unicodeProgramTemplate(await tplZip.file("ppt/slides/slide2.xml").async("string"));
 
       const tplProgRels = await tplZip.file("ppt/slides/_rels/slide2.xml.rels").async("string");
 
@@ -3920,17 +3995,26 @@
 
         if (relPath === "ppt/media/image6.jpg") return;
 
-        if (!useIntroBlack && relPath === "ppt/media/cdc_bg_music.mp3") return;
+        if (relPath === "ppt/media/cdc_bg_music.mp3") return; // attenuated copy added below
 
         if (!useSwoosh && relPath === "ppt/media/cdc_title_swoosh.mp3") return;
 
         if (relPath === "ppt/presentation.xml" || relPath === "ppt/_rels/presentation.xml.rels" || relPath === "[Content_Types].xml" || relPath === "docProps/app.xml") return;
 
-        copyTasks.push(entry.async("uint8array").then((bytes) => outZip.file(relPath, bytes)));
+        copyTasks.push(relPath.endsWith(".xml")
+          ? entry.async("string").then((xml) => outZip.file(relPath, useEmbeddedFontFaces(xml)))
+          : entry.async("uint8array").then((bytes) => outZip.file(relPath, bytes)));
 
       });
 
       await Promise.all(copyTasks);
+
+      const embeddedFonts = await loadEmbeddedFontBytes();
+      embeddedFonts.forEach((f, i) => {
+        outZip.file(`ppt/fonts/font${i * 2 + 1}.fntdata`, f.regular);
+        outZip.file(`ppt/fonts/font${i * 2 + 2}.fntdata`, f.bold);
+      });
+      if (useIntroBlack) outZip.file("ppt/media/cdc_bg_music.mp3", await fetchBase64Bytes("assets/cdc-bg-music-low.mp3.b64"));
 
 
 
@@ -3974,11 +4058,10 @@
 
           slideNum++;
 
-          let sXml = tplTitleXml
-
-            .replace("{{DIV_TITLE_L1}}", escapeXml(grp.info.l1))
-
-            .replace("{{DIV_TITLE_L2}}", escapeXml(grp.info.l2));
+          const divLines = unicodeDivisionLines(grp.gn, grp.info);
+          let sXml = setShapeFontSize(tplTitleXml, 2, fitLinesPt([divLines.l1, divLines.l2], 720, 76, 40))
+            .replace("{{DIV_TITLE_L1}}", escapeXml(divLines.l1))
+            .replace("{{DIV_TITLE_L2}}", escapeXml(divLines.l2));
 
           let sRels = tplTitleRels;
 
@@ -4222,7 +4305,7 @@
 
           // Space-align top-left division badge inside both slanted parallelograms without clipping
 
-          const badgeLines = formatBadgeLines(grp.info);
+          const badgeLines = formatBadgeLines(unicodeDivisionLines(grp.gn, grp.info));
 
 
 
@@ -4250,6 +4333,7 @@
 
           );
 
+          pXml = setShapeFontSize(pXml, 2, fitLinesPt([badgeLines.l1, badgeLines.l2], 142, 20, 11));
           // Fallback token replace in case XML attributes ever differ
 
           pXml = pXml.replace("{{PROG_SUBHEADING}}", escapeXml(fittedSub.text));
@@ -4374,16 +4458,28 @@
 
 
 
-      const newPresXml = origPresXml.replace(/<p:sldIdLst>[\s\S]*?<\/p:sldIdLst>/, `<p:sldIdLst>${sldIdsXml.join("")}</p:sldIdLst>`);
+      const fontRels = [];
+      const embeddedFontLst = `<p:embeddedFontLst>${embeddedFonts.map((f, i) => {
+        fontRels.push(
+          `<Relationship Id="rId${900 + i * 2 + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font${i * 2 + 1}.fntdata"/>`,
+          `<Relationship Id="rId${900 + i * 2 + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/font" Target="fonts/font${i * 2 + 2}.fntdata"/>`
+        );
+        return `<p:embeddedFont><p:font typeface="${f.typeface}" panose="020B0502040504020204" pitchFamily="34" charset="0"/><p:regular r:id="rId${900 + i * 2 + 1}"/><p:bold r:id="rId${900 + i * 2 + 2}"/></p:embeddedFont>`;
+      }).join("")}</p:embeddedFontLst>`;
+      const newPresXml = origPresXml
+        .replace(/<p:sldIdLst>[\s\S]*?<\/p:sldIdLst>/, `<p:sldIdLst>${sldIdsXml.join("")}</p:sldIdLst>`)
+        .replace(/saveSubsetFonts="1"/, `embedTrueTypeFonts="1" saveSubsetFonts="0"`)
+        .replace(/(<p:notesSz[^>]*\/>)/, `$1${embeddedFontLst}`);
 
       let newPresRels = origPresRels.replace(/<Relationship[^>]*Type="[^"]*\/slide"[^>]*\/>/g, "");
 
-      newPresRels = newPresRels.replace("</Relationships>", `${presSlideRels.join("")}</Relationships>`);
+      newPresRels = newPresRels.replace("</Relationships>", `${presSlideRels.join("")}${fontRels.join("")}</Relationships>`);
 
 
 
       let newContentTypes = origContentTypes.replace(/<Override[^>]*PartName="\/ppt\/slides\/slide\d+\.xml"[^>]*\/>/g, "");
 
+      if (!newContentTypes.includes('Extension="fntdata"')) newContentTypes = newContentTypes.replace("</Types>", `<Default Extension="fntdata" ContentType="application/x-fontdata"/></Types>`);
       newContentTypes = newContentTypes.replace("</Types>", `${ctOverrides.join("")}</Types>`);
 
 

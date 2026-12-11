@@ -1413,7 +1413,12 @@
 
    * Builds Slide 1: Pure Black opening slide (2.2s) with full-presentation looping
 
-   * background music (cdc_bg_music.mp3, vol=3030, numSld=999, hidden during show).
+   * background music (cdc_bg_music.mp3, numSld=999, hidden during show).
+   * The asset itself is attenuated -22 dB (mean -13.2 -> -35.7 dB, about 8% of
+   * the original amplitude) because some players ignore cMediaNode vol -- the
+   * old vol="3030" (3.03%, 100000 = 100%) still played loud for the user.
+   * vol stays 100000 so compliant players do not attenuate it twice; the
+   * woosh (100000) and voiceovers (80000) are unchanged.
 
    * Matches CDC October 2026.pptx Slide 1 exactly (without Slide 2 video!).
 
@@ -1489,7 +1494,7 @@
 
       `</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>` +
 
-      `<p:audio><p:cMediaNode vol="3030" numSld="999" showWhenStopped="0"><p:cTn id="7" repeatCount="indefinite" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="3"/></p:tgtEl></p:cMediaNode></p:audio>` +
+      `<p:audio><p:cMediaNode vol="100000" numSld="999" showWhenStopped="0"><p:cTn id="7" repeatCount="indefinite" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="3"/></p:tgtEl></p:cMediaNode></p:audio>` +
 
       `</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>` +
 
