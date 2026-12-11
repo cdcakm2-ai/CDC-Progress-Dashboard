@@ -670,3 +670,45 @@ html,body{background:linear-gradient(180deg,#dfe9f8 0%,#e8effa 320px,#eef3fb 900
 .activity-sabha i{flex:none;margin-top:.2em;color:#c26100!important}
 .gallery-card-footer>span{flex:1 1 180px;min-width:0!important;white-space:normal!important;
   overflow:visible!important;line-height:1.55;color:#3d5170!important}
+
+/* ===== Natural-size photo collage (appearance only, 2026-12-11) =====
+   Approved sample: photos full and uncropped in their own proportions,
+   masonry columns, white 3D frame hugging each photo (no letterbox).
+   CSS multicol balances column heights in the browser; DOM order, lazy
+   loading and click/lightbox indices are untouched. Image URLs are
+   lh3 =w800-h600 (bounding box, no -c crop flag), so src is uncropped.
+   Modal slider and lightbox were already object-fit:contain. */
+.photo-collage:not(.collage-count-1){
+  display:block!important;columns:2;column-gap:16px}
+.photo-collage.collage-count-4,.photo-collage.collage-count-many{columns:3}
+.photo-collage .photo-collage-item{
+  display:block!important;width:100%!important;max-width:100%!important;
+  aspect-ratio:auto!important;height:auto!important;max-height:none!important;
+  margin:0 0 16px!important;break-inside:avoid;-webkit-column-break-inside:avoid;
+  grid-column:auto!important;overflow:visible!important}
+.photo-collage .photo-collage-item img{
+  width:100%!important;height:auto!important;max-height:none!important;
+  object-fit:contain!important;display:block}
+.photo-collage-item:hover img{transform:none!important}
+.photo-collage.collage-count-1{display:block!important}
+.photo-collage.collage-count-1 .photo-collage-item{
+  max-width:min(100%,560px)!important;margin:0 auto 16px!important}
+/* modal photo list: same collage instead of fixed 150px contain boxes */
+.modal-photos-gallery-grid{display:block!important;columns:3;column-gap:14px}
+.modal-photos-gallery-grid .act-photo-item{
+  display:block!important;width:100%!important;height:auto!important;
+  margin:0 0 14px!important;break-inside:avoid;-webkit-column-break-inside:avoid;
+  overflow:visible!important}
+.modal-photos-gallery-grid .act-photo-img{
+  width:100%!important;height:auto!important;object-fit:contain!important}
+.modal-photos-gallery-grid .act-photo-item:hover .act-photo-img{transform:none!important}
+@media (max-width:768px){
+  .photo-collage:not(.collage-count-1){columns:2;column-gap:13px}
+  .photo-collage .photo-collage-item{margin-bottom:13px!important}
+  .modal-photos-gallery-grid{columns:2;column-gap:12px}
+  .modal-photos-gallery-grid .act-photo-item{margin-bottom:12px!important}
+}
+@media print{
+  .photo-collage:not(.collage-count-1){columns:3;column-gap:10px}
+  .photo-collage .photo-collage-item{margin-bottom:10px!important}
+}
