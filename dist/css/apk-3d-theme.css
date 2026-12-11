@@ -724,3 +724,33 @@ html,body{background:linear-gradient(180deg,#dfe9f8 0%,#e8effa 320px,#eef3fb 900
   .photo-collage.cdc-collage-balanced{gap:13px!important}
   .modal-photos-gallery-grid.cdc-collage-balanced{gap:12px!important}
 }
+
+/* ===== Light form controls in every state (2026-12-11) =====
+   Root cause of the black Reports select: premium-3d-glass.css
+   .glass-select:focus painted rgba(9,13,18,.85) !important, and that
+   focus selector outranks the plain white rule above, so a select the
+   user had just chosen from (still focused) went dark with dark text.
+   These rules win on specificity in all states; buttons untouched. */
+:root{color-scheme:light}
+html body select,html body textarea,
+html body input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]){
+  color-scheme:light;background-color:#fff!important;color:#12233f!important;
+  border:1px solid #c9dcf5!important;-webkit-text-fill-color:#12233f}
+html body select:focus,html body select:active,html body select:focus-visible,
+html body textarea:focus,html body textarea:active,html body textarea:focus-visible,
+html body input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):focus,
+html body input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):active{
+  background-color:#fff!important;color:#12233f!important;-webkit-text-fill-color:#12233f;
+  border-color:#1565d8!important;outline:none!important;
+  box-shadow:0 0 0 3px rgba(21,101,216,.22),inset 0 2px 5px rgba(10,42,107,.08)!important}
+html body select:disabled,html body textarea:disabled,html body input:disabled,
+html body select[readonly],html body textarea[readonly],html body input[readonly]{
+  background-color:#eef4fc!important;color:#3d5170!important;
+  -webkit-text-fill-color:#3d5170;opacity:1!important}
+html body select option,html body select optgroup{
+  background-color:#fff!important;color:#12233f!important}
+html body select option:checked,html body select option:hover{
+  background-color:#d6e6ff!important;color:#0a2a6b!important}
+html body select option:disabled{background-color:#eef4fc!important;color:#5b6b85!important}
+html body input:-webkit-autofill,html body textarea:-webkit-autofill,html body select:-webkit-autofill{
+  -webkit-box-shadow:0 0 0 1000px #fff inset!important;-webkit-text-fill-color:#12233f!important}
