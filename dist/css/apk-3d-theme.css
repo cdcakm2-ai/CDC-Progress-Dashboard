@@ -712,3 +712,15 @@ html,body{background:linear-gradient(180deg,#dfe9f8 0%,#e8effa 320px,#eef3fb 900
   .photo-collage:not(.collage-count-1){columns:3;column-gap:10px}
   .photo-collage .photo-collage-item{margin-bottom:10px!important}
 }
+
+/* Balanced collage columns (js/collage-balance.js): multicol above is the
+   no-script fallback; once balanced, equal flex columns hold the same
+   photo nodes, each column close in height, colour line still below. */
+.photo-collage.cdc-collage-balanced,.modal-photos-gallery-grid.cdc-collage-balanced{
+  display:flex!important;align-items:flex-start;columns:auto;gap:16px!important}
+.modal-photos-gallery-grid.cdc-collage-balanced{gap:14px!important}
+.cdc-collage-column{flex:1 1 0;min-width:0}
+@media (max-width:768px){
+  .photo-collage.cdc-collage-balanced{gap:13px!important}
+  .modal-photos-gallery-grid.cdc-collage-balanced{gap:12px!important}
+}
