@@ -2013,8 +2013,8 @@
 <script id="cdc-visual-anim-js">(function(){if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;function animBars(root){(root||document).querySelectorAll(".progress-fill,.table-progress-fill").forEach(function(el){if(el.dataset.cdcBarAnim)return;var w=el.style.width;if(!w||w==="0%")return;el.dataset.cdcBarAnim="1";el.style.width="0%";requestAnimationFrame(function(){requestAnimationFrame(function(){el.style.width=w;});});setTimeout(function(){el.style.width=w;},650);});}function animCounters(){["kpiTotalActivities","kpiTotalDivisions","kpiTotalActiveDays","kpiTotalPhotos"].forEach(function(id){var el=document.getElementById(id);if(!el||el.dataset.cdcCntAnim)return;var raw=(el.textContent||"").replace(/,/g,"").trim();var target=parseInt(raw,10);if(!target||target<=0)return;el.dataset.cdcCntAnim="1";var start=performance.now(),dur=900;function step(t){var p=Math.min(1,(t-start)/dur);var e=1-Math.pow(1-p,3);el.textContent=Math.round(target*e).toLocaleString("en-US");if(p<1)requestAnimationFrame(step);else el.textContent=target.toLocaleString("en-US");}requestAnimationFrame(step);});}document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){animBars();animCounters();},350);document.querySelectorAll(".nav-tab-btn,.subtab-btn").forEach(function(b){b.addEventListener("click",function(){setTimeout(function(){animBars();},180);});});});})();</script>
 <script src="js/cdc-pptx-audio.js?v=20261211fonts1"></script>
 <script src="js/cdc-drive-work.js?v=20261210apk3d1"></script>
-<script src="js/cdc-pptx-audio-ui.js?v=20261211script1"></script>
-<script src="js/cdc-pptx-tab.js?v=20261211fonts1"></script>
+<script src="js/cdc-pptx-audio-ui.js?v=20261211progress1"></script>
+<script src="js/cdc-pptx-tab.js?v=20261211progress1"></script>
   <script src="js/collage-balance.js?v=20261211collage1"></script>
 </body>
 </html>

@@ -2286,80 +2286,73 @@
 
 
 
-  function injectProgressModal() {
-
-    if (document.getElementById("cdcPptxProgressModal")) return;
-
-    const modal = document.createElement("div");
-
-    modal.id = "cdcPptxProgressModal";
-
-    modal.innerHTML = `
-
-      <div class="cdc-modal-box">
-
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
-
-          <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
-
-            <i class="bi bi-easel2-fill" style="color:#92400e;"></i>
-
-            <span>CDC PowerPoint සකසමින් පවතී...</span>
-
-          </h3>
-
-          <span id="cdcPptxPct" style="font-weight:800;font-size:1.05rem;color:#0369a1;">0%</span>
-
-        </div>
-
-        <div class="cdc-bar-track"><div class="cdc-bar-fill" id="cdcPptxBarFill"></div></div>
-
-        <div id="cdcPptxStage" style="font-size:0.84rem;color:#334155;min-height:1.3rem;">සූදානම් වෙමින්...</div>
-
-        <div id="cdcPptxDetail" style="font-size:0.76rem;color:#475569;margin-top:0.35rem;min-height:1.1rem;"></div>
-
-        <div style="margin-top:1.1rem;display:flex;justify-content:flex-end;">
-
-          <button type="button" id="cdcPptxCancelBtn" style="background:rgba(239,68,68,0.16);color:#b91c1c;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:0.42rem 0.9rem;font-size:0.8rem;font-weight:600;cursor:pointer;">අවලංගු කරන්න</button>
-
-        </div>
-
-      </div>
-
-    `;
-
-    document.body.appendChild(modal);
-
-    modal.querySelector("#cdcPptxCancelBtn").addEventListener("click", () => {
-
-      state.cancelRequested = true;
-
-      modal.querySelector("#cdcPptxStage").textContent = "අවලංගු කරමින් පවතී...";
-
-    });
-
-  }
-
-
-
-  function setProgress(pct, stage, detail) {
-
+  // Progress lives outside the tab DOM (module state + body-level modal/pill),
+  // so minimising and using other tabs cannot stop or lose a generation.
+  const _pptxProgress = { pct: 0, stage: "", detail: "", status: "running", filename: "", minimized: false, visible: false };
+  function renderPptxProgress() {
+    injectProgressModal();
     const m = document.getElementById("cdcPptxProgressModal");
-
-    if (!m) return;
-
-    m.querySelector("#cdcPptxPct").textContent = `${Math.round(pct)}%`;
-
-    m.querySelector("#cdcPptxBarFill").style.width = `${Math.min(100, Math.max(0, pct))}%`;
-
-    if (stage !== undefined) m.querySelector("#cdcPptxStage").textContent = stage;
-
-    if (detail !== undefined) m.querySelector("#cdcPptxDetail").textContent = detail;
-
+    const pill = document.getElementById("cdcPptxProgressPill");
+    const g = _pptxProgress, done = g.status === "done", bad = g.status === "error";
+    m.classList.toggle("open", g.visible && !g.minimized);
+    pill.style.display = g.visible && g.minimized ? "flex" : "none";
+    m.querySelector("#cdcPptxPct").textContent = done ? "ඉවරයි ✓" : bad ? "දෝෂය ✗" : `${Math.round(g.pct)}%`;
+    m.querySelector("#cdcPptxPct").style.color = done ? "#0d7a38" : bad ? "#b91c1c" : "#0369a1";
+    const fill = m.querySelector("#cdcPptxBarFill");
+    fill.style.width = `${Math.min(100, Math.max(0, g.pct))}%`;
+    fill.style.background = done ? "#1db954" : bad ? "#e53935" : "";
+    m.querySelector("#cdcPptxStage").textContent = g.stage;
+    m.querySelector("#cdcPptxDetail").textContent = g.detail;
+    m.querySelector("#cdcPptxCancelBtn").style.display = g.status === "running" ? "" : "none";
+    m.querySelector("#cdcPptxCloseBtn").style.display = g.status === "running" ? "none" : "";
+    pill.style.background = done ? "#e8f8ee" : bad ? "#fdecec" : "#ffffff";
+    pill.style.borderColor = done ? "#1db954" : bad ? "#e53935" : "#7dd3fc";
+    pill.querySelector("span").textContent = done
+      ? `PPTX ඉවරයි ✓ Done — ${g.filename} බාගත වුණා`
+      : bad ? "PPTX දෝෂය ✗ — බලන්න ඔබන්න" : `PPTX සකසමින්... ${Math.round(g.pct)}%`;
   }
-
-
-
+  function injectProgressModal() {
+    if (document.getElementById("cdcPptxProgressModal")) return;
+    const modal = document.createElement("div");
+    modal.id = "cdcPptxProgressModal";
+    modal.innerHTML = `
+      <div class="cdc-modal-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+          <h3 style="margin:0;font-size:1.05rem;display:flex;align-items:center;gap:0.5rem;">
+            <i class="bi bi-easel2-fill" style="color:#92400e;"></i>
+            <span>CDC PowerPoint</span>
+          </h3>
+          <span id="cdcPptxPct" style="font-weight:800;font-size:1.05rem;color:#0369a1;">0%</span>
+        </div>
+        <div class="cdc-bar-track"><div class="cdc-bar-fill" id="cdcPptxBarFill"></div></div>
+        <div id="cdcPptxStage" style="font-size:0.84rem;color:#334155;min-height:1.3rem;">සූදානම් වෙමින්...</div>
+        <div id="cdcPptxDetail" style="font-size:0.76rem;color:#475569;margin-top:0.35rem;min-height:1.1rem;word-break:break-word;"></div>
+        <div style="margin-top:1.1rem;display:flex;justify-content:flex-end;gap:0.5rem;flex-wrap:wrap;">
+          <button type="button" id="cdcPptxMinBtn" style="background:#e8f1ff;color:#0d3b96;border:1px solid #93c5fd;border-radius:10px;padding:0.42rem 0.9rem;font-size:0.8rem;font-weight:700;cursor:pointer;">පොඩි කරන්න — වෙන වැඩ කරන්න</button>
+          <button type="button" id="cdcPptxCancelBtn" style="background:rgba(239,68,68,0.16);color:#b91c1c;border:1px solid rgba(239,68,68,0.35);border-radius:10px;padding:0.42rem 0.9rem;font-size:0.8rem;font-weight:600;cursor:pointer;">අවලංගු කරන්න</button>
+          <button type="button" id="cdcPptxCloseBtn" style="display:none;background:linear-gradient(135deg,#1db954,#0d7a38);color:#fff;border:none;border-radius:10px;padding:0.42rem 1.1rem;font-size:0.8rem;font-weight:700;cursor:pointer;">වසන්න ✕</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+    const pill = document.createElement("button");
+    pill.id = "cdcPptxProgressPill"; pill.type = "button";
+    pill.style.cssText = "display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99999;max-width:94vw;align-items:center;gap:0.45rem;background:#fff;color:#12233f;border:2px solid #7dd3fc;border-radius:999px;padding:0.6rem 1rem;font-size:0.82rem;font-weight:800;box-shadow:0 10px 28px rgba(10,42,107,0.35);cursor:pointer;";
+    pill.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span><i class="bi bi-arrows-angle-expand"></i>`;
+    document.body.appendChild(pill);
+    modal.querySelector("#cdcPptxCancelBtn").addEventListener("click", () => {
+      state.cancelRequested = true;
+      _pptxProgress.stage = "අවලංගු කරමින් පවතී..."; renderPptxProgress();
+    });
+    modal.querySelector("#cdcPptxMinBtn").addEventListener("click", () => { _pptxProgress.minimized = true; renderPptxProgress(); });
+    modal.querySelector("#cdcPptxCloseBtn").addEventListener("click", () => { _pptxProgress.visible = false; renderPptxProgress(); });
+    pill.addEventListener("click", () => { _pptxProgress.minimized = false; renderPptxProgress(); });
+  }
+  function setProgress(pct, stage, detail, status) {
+    Object.assign(_pptxProgress, { pct, visible: true, status: status || "running" });
+    if (stage !== undefined) _pptxProgress.stage = stage;
+    if (detail !== undefined) _pptxProgress.detail = detail;
+    renderPptxProgress();
+  }
   let _currentScriptItems = [];
 
   let _currentScriptPeriod = "";
@@ -2697,7 +2690,9 @@
 
 
 
-    modal.classList.add("open");
+    Object.assign(_pptxProgress, { minimized: false, filename: "", status: "running", visible: true });
+    const _genBtn0 = document.getElementById("cdcGeneratePptxBtn");
+    if (_genBtn0) _genBtn0.disabled = true;
 
   }
 
@@ -3939,7 +3934,9 @@
 
     const modal = document.getElementById("cdcPptxProgressModal");
 
-    modal.classList.add("open");
+    Object.assign(_pptxProgress, { minimized: false, filename: "", status: "running", visible: true });
+    const _genBtn0 = document.getElementById("cdcGeneratePptxBtn");
+    if (_genBtn0) _genBtn0.disabled = true;
 
     setProgress(2, "CDC Template ගොනුව පූරණය කරමින්...", "assets/cdc-pptx-template.pptx");
 
@@ -4532,7 +4529,7 @@
 
 
 
-      setProgress(100, "සාර්ථකයි! ගොනුව බාගත වෙමින් පවතී...", `Slides ${slideNum} ක් සැකසුණා. Audio ටික අයින් කරනකම් තියෙනවා, ඕන වෙලාවක ආයෙත් PPTX එක download කරන්න පුළුවන්.`);
+      setProgress(99, "ගොනුව බාගත කරමින්...", `Slides ${slideNum} ක් සැකසුණා.`);
 
 
 
@@ -4553,6 +4550,8 @@
       document.body.appendChild(a);
 
       a.click();
+      _pptxProgress.filename = fname;
+      setProgress(100, "ඉවරයි ✓ Done — PPTX එක බාගත වුණා", `${fname} • Slides ${slideNum} ක්. Audio ටික අයින් කරනකම් තියෙනවා, ඕන වෙලාවක ආයෙත් download කරන්න පුළුවන්.`, "done");
 
       setTimeout(() => {
 
@@ -4564,11 +4563,6 @@
 
 
 
-      setTimeout(() => {
-
-        modal.classList.remove("open");
-
-      }, 1100);
 
       setTimeout(() => {
         if (window.CdcDriveWork && CdcDriveWork.isConnected() && confirm("PPT එක හදලා ඉවරද? Drive එකේ audio සහ script delete කරන්නද?")) {
@@ -4582,15 +4576,13 @@
 
       if (err && err.message === "__CANCELLED__") {
 
-        modal.classList.remove("open");
+        _pptxProgress.visible = false; renderPptxProgress();
 
       } else {
 
         console.error("[CDC PPTX Tab] Error:", err);
 
-        setProgress(0, "දෝෂයක් ඇතිවිය: " + (err ? err.message : "Unknown error"), "නැවත උත්සාහ කරන්න.");
-
-        setTimeout(() => modal.classList.remove("open"), 3200);
+        setProgress(0, "දෝෂයක් ඇතිවිය ✗: " + (err ? err.message : "Unknown error"), "නැවත උත්සාහ කරන්න.", "error");
 
       }
 

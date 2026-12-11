@@ -323,26 +323,38 @@
 
 
 
-    function setTtsProgress(show, pct, text) {
-
+    let _ttsProgressTimer = null;
+    // status: "running" (default) | "done" | "error" | "stopped"
+    function setTtsProgress(show, pct, text, status) {
       const wrap = document.getElementById("cdcTtsProgressWrap");
-
       if (!wrap) return;
-
+      clearTimeout(_ttsProgressTimer);
       wrap.style.display = show ? "" : "none";
-
       const txt = document.getElementById("cdcTtsStatusText");
-
       const pctEl = document.getElementById("cdcTtsPctText");
-
       const fill = document.getElementById("cdcTtsBarFill");
-
       if (txt && text !== undefined) txt.textContent = text;
-
-      if (pctEl && pct !== undefined) pctEl.textContent = `${Math.round(pct)}%`;
-
       if (fill && pct !== undefined) fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-
+      const done = status === "done", bad = status === "error";
+      wrap.style.borderColor = done ? "rgba(29,185,84,0.7)" : bad ? "rgba(239,68,68,0.7)" : "rgba(56,189,248,0.4)";
+      wrap.style.background = done ? "#e8f8ee" : bad ? "#fdecec" : "";
+      if (fill) fill.style.background = done ? "#1db954" : bad ? "#e53935" : "";
+      if (pctEl) {
+        pctEl.textContent = done ? "ඉවරයි ✓ Done" : bad ? "දෝෂය ✗" : status === "stopped" ? "නැවතුණා" : (pct !== undefined ? `${Math.round(pct)}%` : pctEl.textContent);
+        pctEl.style.color = done ? "#0d7a38" : bad ? "#b91c1c" : "#0369a1";
+        pctEl.style.whiteSpace = "nowrap";
+      }
+      let close = wrap.querySelector(".cdc-tts-progress-close");
+      if (!close) {
+        close = document.createElement("button");
+        close.type = "button"; close.className = "cdc-tts-progress-close"; close.textContent = "වසන්න ✕";
+        close.style.cssText = "margin-top:0.45rem;background:#fff;color:#12233f;border:1px solid #cbd5e1;border-radius:8px;padding:0.25rem 0.7rem;font-size:0.76rem;font-weight:700;cursor:pointer;";
+        close.addEventListener("click", () => { clearTimeout(_ttsProgressTimer); wrap.style.display = "none"; });
+        wrap.appendChild(close);
+      }
+      close.style.display = (done || bad || status === "stopped") ? "" : "none";
+      // Done does not sit at a full bar forever: clear it shortly after.
+      if (done) _ttsProgressTimer = setTimeout(() => { wrap.style.display = "none"; if (fill) fill.style.width = "0%"; }, 10000);
     }
 
 
@@ -949,17 +961,16 @@
 
             (done / targets.length) * 100,
 
-            `නතර විය (${done}/${targets.length} සාර්ථකයි): ${errMsg} — දැනට සැකසූ Audio සුරැකී ඇත.`
-
+            `නතර විය (${done}/${targets.length} සාර්ථකයි): ${errMsg} — දැනට සැකසූ Audio සුරැකී ඇත.`, "error"
           );
 
         } else if (state.ttsCancelRequested) {
 
-          setTtsProgress(true, (done / targets.length) * 100, `පරිශීලක විසින් නවත්වන ලදී (${done}/${targets.length} සුරැකී ඇත).`);
+          setTtsProgress(true, (done / targets.length) * 100, `පරිශීලක විසින් නවත්වන ලදී (${done}/${targets.length} සුරැකී ඇත).`, "stopped");
 
         } else {
 
-          setTtsProgress(true, 100, `සාර්ථකයි! වසම් ${done} සඳහාම Voiceover Audio හා Exact Slide කාලයන් sync විය. දැන් පහළ PPTX බොත්තම click කරන්න.`);
+          setTtsProgress(true, 100, `සාර්ථකයි! වසම් ${done} සඳහාම Voiceover Audio හා Exact Slide කාලයන් sync විය. දැන් පහළ PPTX බොත්තම click කරන්න.`, "done");
 
         }
 
@@ -1705,23 +1716,14 @@
           setTtsProgress(true, 20, `${grp.gn} සඳහා Gemini TTS Voiceover සකසමින්...`);
 
           renderAudioMappingTable(groups);
-
+          let _ttsErr = null;
           try {
-
             await generateOneDivisionTts(grp, { idx: 0, cooldownUntil: {} });
-
-            setTtsProgress(true, 100, `${grp.gn} — Voiceover සාර්ථකව සැකසුණා ✓`);
-
-          } catch (err) {
-
-            setTtsProgress(true, 0, `${grp.gn} දෝෂය: ${err ? err.message : err}`);
-
-          } finally {
-
+          } catch (err) { _ttsErr = err; } finally {
             state.isTtsGenerating = false;
-
             refreshTabUI();
-
+            if (_ttsErr) setTtsProgress(true, 0, `${grp.gn} දෝෂය: ${_ttsErr.message || _ttsErr}`, "error");
+            else setTtsProgress(true, 100, `${grp.gn} — Voiceover සාර්ථකව සැකසුණා ✓`, "done");
           }
 
         });
