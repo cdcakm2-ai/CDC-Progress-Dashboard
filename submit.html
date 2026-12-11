@@ -554,6 +554,31 @@ input,select,textarea{background:#fff!important;color:#12233f!important;border:1
 @media(max-width:640px){.stepper-top{gap:10px;align-items:flex-start}#stepLabel{min-width:0;flex:1 1 auto;overflow-wrap:break-word;line-height:1.4}#stepCounter{flex:0 0 auto;white-space:nowrap;padding:2px 10px;border:1px solid #c9dcf5;border-radius:999px;background:#e8f1ff}.page-wrap,.glass-card,.section-card{min-width:0;max-width:100%}img{max-width:100%}}
 :root{color-scheme:light}html body select,html body textarea,html body input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]){color-scheme:light;background-color:#fff!important;color:#12233f!important;border:1px solid #c9dcf5!important;-webkit-text-fill-color:#12233f}html body select:focus,html body select:active,html body textarea:focus,html body textarea:active,html body input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):focus{background-color:#fff!important;color:#12233f!important;-webkit-text-fill-color:#12233f;border-color:#1565d8!important;outline:none!important;box-shadow:0 0 0 3px rgba(21,101,216,.22)!important}html body select:disabled,html body textarea:disabled,html body input:disabled{background-color:#eef4fc!important;color:#3d5170!important;-webkit-text-fill-color:#3d5170;opacity:1!important}html body select option{background-color:#fff!important;color:#12233f!important}html body select option:checked,html body select option:hover{background-color:#d6e6ff!important;color:#0a2a6b!important}
 </style>
+<style id="cdc-3d-blue-button">
+/* Raised pop-up 3D primary blue buttons (wizard next + final submit) */
+html body .btn-primary.btn-next,html body .btn-primary.btn-submit-blue{
+  background:linear-gradient(180deg,#6db0ff 0%,#2f7df0 34%,#1565d8 60%,#0d3b96 100%)!important;
+  color:#fff!important;-webkit-text-fill-color:#fff;
+  border:1px solid #0a2a6b!important;border-radius:16px!important;
+  padding:16px 22px!important;margin-bottom:8px;
+  font-weight:800;letter-spacing:.1px;
+  text-shadow:0 1px 2px rgba(4,20,56,.55);
+  transform:translateY(-3px);
+  box-shadow:0 8px 0 #08245e,0 18px 30px rgba(10,42,107,.42),0 7px 13px rgba(10,42,107,.28),inset 0 2px 0 rgba(255,255,255,.85),inset 0 12px 18px rgba(255,255,255,.28),inset 0 -4px 7px rgba(3,16,48,.38)!important;
+  transition:transform .12s ease,box-shadow .12s ease,filter .12s ease;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html body .btn-primary.btn-next:hover,html body .btn-primary.btn-submit-blue:hover{
+  filter:brightness(1.06);transform:translateY(-5px);
+  box-shadow:0 10px 0 #08245e,0 24px 38px rgba(10,42,107,.46),0 9px 16px rgba(10,42,107,.30),inset 0 2px 0 rgba(255,255,255,.9),inset 0 12px 18px rgba(255,255,255,.32),inset 0 -4px 7px rgba(3,16,48,.38)!important}
+html body .btn-primary.btn-next:active,html body .btn-primary.btn-submit-blue:active{
+  filter:brightness(.98);transform:translateY(3px);
+  box-shadow:0 2px 0 #08245e,0 7px 14px rgba(10,42,107,.34),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 5px rgba(3,16,48,.32)!important}
+html body .btn-primary.btn-next:focus-visible,html body .btn-primary.btn-submit-blue:focus-visible{
+  outline:3px solid rgba(21,101,216,.45);outline-offset:3px}
+html body .btn-primary.btn-next:disabled,html body .btn-primary.btn-submit-blue:disabled{
+  opacity:.62;transform:none;filter:saturate(.75);
+  box-shadow:0 4px 0 #334155,0 9px 18px rgba(10,42,107,.25),inset 0 1px 0 rgba(255,255,255,.55)!important}
+</style>
 </head>
 <body>
   <div class="page-wrap">
@@ -589,10 +614,6 @@ input,select,textarea{background:#fff!important;color:#12233f!important;border:1
 
     <!-- Dynamic Wizard Step Container -->
     <div id="wizardContainer"></div>
-
-    <div class="footer-note">
-      අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය • ප්‍රජා සවිබල ගැන්වීමේ නිලධාරීන් සඳහා ස්ථිර වෙබ් පෝරමය
-    </div>
   </div>
 
   <!-- Progress Modal -->
