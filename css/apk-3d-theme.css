@@ -576,3 +576,97 @@ html,body{background:linear-gradient(180deg,#dfe9f8 0%,#e8effa 320px,#eef3fb 900
   .current-view-title{white-space:normal!important}
 }
 @media print{.photo-collage::after{display:none}.photo-collage-item{box-shadow:none!important}}
+
+/* ===== Detail modal + photo lightbox, light 3D (appearance only, 2026-12-11) =====
+   Causes: lightbox had no card at all (gold-edged photo straight on the dim
+   overlay, rgba(8,18,46,.85) caption box, #5b6b85 caption, white inline
+   title) and no max-height, so flex centring pushed its top and the -15px
+   close button off a phone screen; activity modal slider/thumbnails were
+   #000 / #020617 / rgba(0,0,0,.4). CSS only; no JS or function touched. */
+.modal-overlay,.lightbox-overlay{background:rgba(10,42,107,.45)!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  padding:12px!important;align-items:center!important;justify-content:center!important}
+.modal-container,.lightbox-container{
+  background:linear-gradient(168deg,#fff 30%,#eef4fc)!important;
+  border:1.5px solid #c9dcf5!important;border-top:6px solid #1565d8!important;
+  border-radius:22px!important;color:#12233f!important;
+  max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;
+  overflow-y:auto!important;overscroll-behavior:contain;
+  box-shadow:inset 0 1px 0 #fff,0 4px 10px rgba(10,42,107,.12),0 30px 60px -18px rgba(10,42,107,.45)!important}
+.lightbox-container{padding:14px 14px 16px!important;max-width:940px!important;width:100%!important}
+/* close / arrows: raised white circles, always inside the card */
+.modal-close-btn,#lightboxCloseBtn{top:10px!important;right:10px!important;z-index:30!important;
+  background:linear-gradient(180deg,#fff,#e8f1ff)!important;color:#0a2a6b!important;
+  border:1.5px solid #b9d2f2!important;
+  box-shadow:inset 0 1px 0 #fff,0 3px 6px rgba(10,42,107,.18),0 12px 20px -8px rgba(10,42,107,.40)!important}
+.modal-close-btn:hover{background:#e53935!important;border-color:#e53935!important;color:#fff!important}
+.modal-slider-wrap .slider-btn,.lightbox-img-wrap .slider-btn{
+  background:rgba(255,255,255,.96)!important;color:#0a2a6b!important;border:1.5px solid #c9dcf5!important;z-index:20!important;
+  box-shadow:inset 0 1px 0 #fff,0 3px 6px rgba(10,42,107,.16),0 12px 20px -8px rgba(10,42,107,.38)!important}
+.lightbox-img-wrap .slider-btn{top:50%!important;transform:translateY(-50%)}
+/* activity modal photo: white frame floating on the whitish card + colour line */
+.modal-slider-wrap{background:linear-gradient(168deg,#fff,#e6f0fd)!important;
+  padding:14px 14px 22px!important;border-radius:20px 20px 0 0!important}
+.modal-slider-wrap::after{content:"";position:absolute;left:7%;right:7%;bottom:7px;height:4px;border-radius:999px;
+  background:linear-gradient(90deg,#1565d8 0 25%,#1db954 25% 50%,#ff8a1e 50% 75%,#e91e7a 75% 100%);
+  box-shadow:0 3px 7px -2px rgba(10,42,107,.35);pointer-events:none}
+.modal-slide-img{background:#fff!important;padding:5px!important;border:1px solid #d7e3f2!important;
+  border-radius:16px!important;box-sizing:border-box;
+  box-shadow:inset 0 1px 0 #fff,0 2px 4px rgba(10,42,107,.10),0 16px 24px -10px rgba(10,42,107,.32),0 30px 38px -20px rgba(21,101,216,.38)!important}
+#modalSlideIndicator{background:rgba(10,42,107,.88)!important;color:#fff!important;bottom:28px!important}
+#btnModalDownloadPhoto{background:linear-gradient(180deg,#fff,#e8f1ff)!important;color:#0a2a6b!important;
+  border:1.5px solid #b9d2f2!important;bottom:28px!important;
+  box-shadow:0 8px 18px -6px rgba(10,42,107,.40)!important}
+#modalThumbnailsRow{background:#eef4fc!important;padding:.7rem 1rem .2rem!important}
+.modal-thumb-btn{background:#fff!important;padding:3px!important;border:1.5px solid #d7e3f2!important;
+  border-radius:10px!important;opacity:.75;box-shadow:0 6px 12px -5px rgba(10,42,107,.30)!important}
+.modal-thumb-btn.active{border-color:#1565d8!important;opacity:1;box-shadow:0 0 0 2px #b9d2f2,0 8px 16px -6px rgba(21,101,216,.45)!important}
+.modal-thumb-btn img{border-radius:7px!important;background:#fff!important}
+/* activity modal body: pale meta panel, dark navy text everywhere */
+.modal-content-inner{background:transparent!important;color:#12233f!important}
+.modal-content-inner>div[style*="minmax(200px"]{background:linear-gradient(165deg,#fff,#e6f0fd)!important;
+  border:1.5px solid #c9dcf5!important;
+  box-shadow:inset 0 1px 0 #fff,0 12px 24px -12px rgba(10,42,107,.28)!important}
+.modal-content-inner [style*="text-transform: uppercase"]{color:#3d5170!important;font-weight:700}
+#modalDateVal,#modalGNDivisionVal,#modalSabhaVal{color:#0a2a6b!important}
+#modalSubmittedVal{color:#0d3b96!important}
+#modalActionsVal{color:#12233f!important}
+.modal-content-inner>div[style*="border-top"]{border-top-color:#c9dcf5!important}
+.modal-desc-body,.modal-info-val{color:#12233f!important}
+.modal-info-table,.impact-box{background:#eef4fc!important;border-color:#c9dcf5!important}
+/* lightbox photo + caption: same white frame, colour line, readable panel */
+.lightbox-img-wrap{background:transparent!important;max-height:none!important;padding-bottom:16px!important}
+.lightbox-img-wrap::after{content:"";position:absolute;left:7%;right:7%;bottom:3px;height:4px;border-radius:999px;
+  background:linear-gradient(90deg,#1565d8 0 25%,#1db954 25% 50%,#ff8a1e 50% 75%,#e91e7a 75% 100%);
+  box-shadow:0 3px 7px -2px rgba(10,42,107,.35);pointer-events:none}
+.lightbox-img{background:#fff!important;padding:6px!important;border:1px solid #d7e3f2!important;
+  border-radius:16px!important;box-sizing:border-box;max-height:62vh!important;max-height:62dvh!important;
+  box-shadow:inset 0 1px 0 #fff,0 2px 4px rgba(10,42,107,.10),0 16px 24px -10px rgba(10,42,107,.32),0 30px 38px -20px rgba(21,101,216,.38)!important}
+.lightbox-caption-box{background:linear-gradient(165deg,#fff,#e6f0fd)!important;
+  border:1.5px solid #c9dcf5!important;border-radius:16px!important;margin-top:.6rem!important;
+  text-align:left;color:#12233f!important;
+  box-shadow:inset 0 1px 0 #fff,0 12px 24px -12px rgba(10,42,107,.28)!important}
+#lightboxTitle{color:#0a2a6b!important;font-weight:800}
+#lightboxCaption{color:#12233f!important}
+#lightboxMeta{color:#0d3b96!important;font-weight:700}
+#lightboxExtraMeta{color:#3d5170!important}
+@media (max-width:768px){
+  .modal-overlay,.lightbox-overlay{padding:8px!important}
+  .modal-container,.lightbox-container{max-width:calc(100vw - 16px)!important;
+    max-height:calc(100vh - 16px)!important;max-height:calc(100dvh - 16px)!important;border-radius:18px!important}
+  .lightbox-container{padding:10px 10px 12px!important}
+  .lightbox-img{max-height:52vh!important;max-height:52dvh!important;padding:5px!important}
+  .modal-slider-wrap{height:250px!important;padding:10px 10px 20px!important}
+  .modal-content-inner{padding:1.1rem!important}
+  .lightbox-caption-box{padding:1rem!important}
+}
+/* card footer council name: was max-width:62% + nowrap + hidden, cut mid-phrase */
+.editorial-activity-footer,.activity-footer,.gallery-card-footer{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+  justify-content:space-between!important;gap:.6rem .8rem!important}
+.activity-sabha{max-width:100%!important;white-space:normal!important;overflow:visible!important;
+  text-overflow:clip!important;flex:1 1 220px;min-width:0!important;
+  align-items:flex-start!important;line-height:1.55;color:#3d5170!important}
+.activity-sabha i{flex:none;margin-top:.2em;color:#c26100!important}
+.gallery-card-footer>span{flex:1 1 180px;min-width:0!important;white-space:normal!important;
+  overflow:visible!important;line-height:1.55;color:#3d5170!important}
