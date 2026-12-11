@@ -754,3 +754,49 @@ html body select option:checked,html body select option:hover{
 html body select option:disabled{background-color:#eef4fc!important;color:#5b6b85!important}
 html body input:-webkit-autofill,html body textarea:-webkit-autofill,html body select:-webkit-autofill{
   -webkit-box-shadow:0 0 0 1000px #fff inset!important;-webkit-text-fill-color:#12233f!important}
+
+/* Latest-month multi-select dropdowns + sector bars (2026-12-11) */
+.cdc-lm-dd{position:relative;margin-bottom:12px}
+.cdc-lm-btn{width:100%;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;
+  background:linear-gradient(165deg,#fff,#eef4fc);border:1px solid #c9dcf5;border-top:5px solid var(--lm-accent);
+  border-radius:16px;padding:12px 16px;color:#12233f;font-family:inherit;
+  box-shadow:0 12px 24px rgba(10,42,107,.14),0 3px 8px rgba(10,42,107,.08),inset 0 1px 0 #fff}
+.cdc-lm-dot{flex:none;width:26px;height:26px;border-radius:50%;background:var(--lm-accent);
+  box-shadow:0 5px 10px rgba(10,42,107,.25),inset 0 2px 3px rgba(255,255,255,.55)}
+.cdc-lm-btn-text{flex:1;min-width:0;display:flex;flex-direction:column}
+.cdc-lm-btn-text b{font-size:1rem;color:#0a2a6b}
+.cdc-lm-btn-text small{color:#5b6b85;font-size:.8rem}
+.cdc-lm-selbadge{flex:none;min-width:28px;text-align:center;background:#dcf5e4;color:#0d7a38;
+  font-weight:800;border-radius:999px;padding:2px 8px}
+.cdc-lm-arrow{flex:none;color:#0a2a6b;font-size:1rem}
+.cdc-lm-btn[aria-expanded="true"] .cdc-lm-arrow{transform:rotate(180deg)}
+.cdc-lm-panel{background:linear-gradient(165deg,#fff,#f4f7fc);border:1px solid #c9dcf5;
+  border-top:5px solid var(--lm-accent);border-radius:16px;padding:12px;margin-top:8px;
+  box-shadow:0 18px 36px rgba(10,42,107,.20),inset 0 1px 0 #fff}
+.cdc-lm-search{width:100%;padding:10px 14px;border-radius:12px;font-family:inherit;font-size:16px}
+.cdc-lm-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cdc-lm-tools button,.cdc-lm-close{cursor:pointer;font-family:inherit;font-weight:700;border-radius:12px;
+  padding:8px 14px;background:#e8f1ff;color:#0a2a6b;border:1px solid #c9dcf5}
+.cdc-lm-tools .cdc-lm-clear{margin-left:auto;background:#fde8f1;color:#b30e5b;border-color:#f8c3da}
+.cdc-lm-list{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.cdc-lm-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;cursor:pointer;
+  border:1px solid transparent;color:#12233f;font-weight:600;min-width:0}
+.cdc-lm-row.is-on{background:#dcf5e4;border-color:#9fe3b5}
+.cdc-lm-row input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:#128a3e;cursor:pointer}
+.cdc-lm-row-name{flex:1;min-width:0;overflow-wrap:break-word}
+.cdc-lm-count{flex:none;min-width:30px;text-align:center;background:#e8f1ff;color:#0a2a6b;
+  border-radius:999px;padding:2px 8px;font-weight:800}
+.cdc-lm-foot{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.cdc-lm-apply{flex:1;cursor:pointer;font-family:inherit;font-weight:800;font-size:1rem;color:#fff;border:none;
+  border-radius:14px;padding:12px 16px;background:linear-gradient(135deg,#2ee06f,#128a3e);
+  box-shadow:0 10px 20px rgba(29,185,84,.30)}
+.cdc-lm-chart{background:linear-gradient(165deg,#fff,#eef4fc);border:1px solid #c9dcf5;border-top:5px solid #1565d8;
+  border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 14px 30px rgba(10,42,107,.14),inset 0 1px 0 #fff}
+.cdc-lm-chart-title{font-size:1.15rem;font-weight:800;color:#0a2a6b}
+.cdc-lm-chart-sub{color:#5b6b85;font-size:.82rem;margin-bottom:12px}
+.cdc-lm-bar-row{margin-bottom:10px}
+.cdc-lm-bar-head{display:flex;justify-content:space-between;gap:10px;font-weight:700;color:#12233f;font-size:.9rem}
+.cdc-lm-bar-track{height:13px;background:#dde6f2;border-radius:999px;overflow:hidden;margin-top:3px;
+  box-shadow:inset 0 2px 4px rgba(10,42,107,.12)}
+.cdc-lm-bar{height:100%;border-radius:999px;min-width:0;box-shadow:inset 0 2px 3px rgba(255,255,255,.45)}
+.cdc-lm-empty{padding:1rem;text-align:center;color:#3d5170;background:#eef4fc;border-radius:12px}
