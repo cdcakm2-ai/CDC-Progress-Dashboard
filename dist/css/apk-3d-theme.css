@@ -867,3 +867,26 @@ html body select.glass-select option:checked{background:#d6e6ff!important;backgr
   #view-analytics .table-responsive:has(#anDiversityTableBody) th:nth-child(4){width:28%}
   #view-analytics .table-responsive:has(#anDiversityTableBody) th:nth-child(5){width:28%}
 }
+
+/* ===== Analytics subtab 7 phone: stack A / VS / B (2026-12-11) =====
+   .an-compare-grid stayed 1fr auto 1fr on phone; the VS pills'
+   min-content pushed the Division B card off-screen right.
+   Selector row has the same inline grid, so stack it too. */
+@media (max-width:768px){
+  #view-analytics .an-compare-grid{
+    grid-template-columns:minmax(0,1fr)!important;gap:.9rem!important}
+  #view-analytics .an-compare-grid>*{min-width:0!important;max-width:100%}
+  #view-analytics .an-entity-card{width:100%;box-sizing:border-box;overflow-wrap:break-word}
+  /* VS badge + diff pills: centred, pills wrap in a row */
+  #view-analytics .an-compare-grid>div:nth-child(2){padding:0!important}
+  #view-analytics .an-compare-grid>div:nth-child(2)>div:last-child{
+    flex-direction:row!important;flex-wrap:wrap;justify-content:center}
+  #view-analytics .an-compare-vs-badge{margin:0 auto}
+  /* A / VS / B dropdown selectors */
+  #view-analytics div:has(>div>#anCompareSelectA){
+    grid-template-columns:minmax(0,1fr)!important;gap:.5rem!important}
+  #view-analytics div:has(>div>#anCompareSelectA)>*{min-width:0!important}
+  #view-analytics div:has(>div>#anCompareSelectA)>div:nth-child(2){margin-top:0!important}
+  #anCompareSelectA,#anCompareSelectB{width:100%!important;max-width:100%;box-sizing:border-box}
+  #anCompareResultsContainer{overflow-x:hidden}
+}
