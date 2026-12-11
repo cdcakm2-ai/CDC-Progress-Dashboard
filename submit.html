@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ප්‍රජා සංවර්ධන සභා මාසික වැඩසටහන් වාර්තා කිරීම | අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</title>
+  <title>ප්‍රජා සංවර්ධන සභා මගින් සිදු කෙරෙන මාසික වැඩසටහන් පිළිබඳ තොරතුරු | අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@300;400;500;600;700;800&family=Noto+Serif+Sinhala:wght@700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-deep: #0B1219;
@@ -578,6 +578,41 @@ html body .btn-primary.btn-next:disabled,html body .btn-primary.btn-submit-blue:
   opacity:.62;transform:none;filter:saturate(.8);
   box-shadow:0 6px 14px rgba(21,101,216,.18),inset 0 1px 0 rgba(255,255,255,.35)!important}
 </style>
+<style id="cdc-form-banner">
+/* Clean form banner: emblem at side with no panel, serif heading, 10 sector cards */
+html body .hero-header{border-top:1px solid #c9dcf5!important;padding:22px 22px 18px}
+.hero-top{gap:22px}
+.emblem-box{width:auto;height:auto;background:none!important;border:none!important;border-radius:0;overflow:visible;flex-shrink:0}
+.emblem-box img{width:auto;height:122px;object-fit:contain;filter:drop-shadow(0 12px 14px rgba(10,42,107,.30)) drop-shadow(0 3px 5px rgba(10,42,107,.20))}
+.hero-kicker{font-size:13.5px;font-weight:600;color:#1565d8!important;margin-bottom:0}
+.hero-divider{display:flex;align-items:center;gap:10px;width:150px;margin:8px 0 10px}
+.hero-divider::before,.hero-divider::after{content:"";height:1px;flex:1;background:#c9dcf5}
+.hero-divider span{width:7px;height:7px;border-radius:50%;background:#108c5a;flex-shrink:0}
+.hero-title{font-family:'Noto Serif Sinhala',serif;font-size:26px;font-weight:700;color:#0a2a6b!important;line-height:1.5}
+.sector-cards{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;margin-top:20px}
+.sector-cards span{aspect-ratio:339/483;border-radius:10px;background-image:url("assets/form-sector-cards.webp?v=20261211banner1");background-size:1000% 100%;background-repeat:no-repeat;box-shadow:0 8px 16px rgba(10,42,107,.20),0 2px 5px rgba(10,42,107,.12)}
+.sector-cards span:nth-child(1){background-position:0.0000% 0}
+.sector-cards span:nth-child(2){background-position:11.1111% 0}
+.sector-cards span:nth-child(3){background-position:22.2222% 0}
+.sector-cards span:nth-child(4){background-position:33.3333% 0}
+.sector-cards span:nth-child(5){background-position:44.4444% 0}
+.sector-cards span:nth-child(6){background-position:55.5556% 0}
+.sector-cards span:nth-child(7){background-position:66.6667% 0}
+.sector-cards span:nth-child(8){background-position:77.7778% 0}
+.sector-cards span:nth-child(9){background-position:88.8889% 0}
+.sector-cards span:nth-child(10){background-position:100.0000% 0}
+.hero-header .nav-bar-mini{margin-top:16px}
+@media(max-width:640px){
+ html body .hero-header{padding:18px 14px 14px}
+ .hero-top{gap:14px;align-items:center}
+ .emblem-box img{height:96px}
+ .hero-kicker{font-size:12px}
+ .hero-divider{width:110px;margin:6px 0 7px}
+ .hero-title{font-size:18.5px;line-height:1.55}
+ .sector-cards{grid-template-columns:repeat(5,1fr);gap:6px;margin-top:16px}
+ .sector-cards span{border-radius:9px}
+}
+</style>
 </head>
 <body>
   <div class="page-wrap">
@@ -588,9 +623,11 @@ html body .btn-primary.btn-next:disabled,html body .btn-primary.btn-submit-blue:
         </div>
         <div>
           <div class="hero-kicker">අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය</div>
-          <h1 class="hero-title">ප්‍රජා සංවර්ධන සභා මාසික වැඩසටහන් වාර්තා කිරීම</h1>
+          <div class="hero-divider" aria-hidden="true"><span></span></div>
+          <h1 class="hero-title">ප්‍රජා සංවර්ධන සභා මගින් සිදු කෙරෙන මාසික වැඩසටහන් පිළිබඳ තොරතුරු</h1>
         </div>
       </div>
+      <div class="sector-cards" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
       <div class="nav-bar-mini">
         <a class="back-link" href="./">← ප්‍රගති Dashboard වෙත යන්න</a>
         <span class="status-pill" id="connectionPill">● ස්ථිර සබැඳිය සූදානම්</span>
