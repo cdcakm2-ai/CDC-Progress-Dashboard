@@ -1810,6 +1810,13 @@
     });
   }
   function bindFontSlotEvents(sec) {
+    // Defensive: the font card must never be able to kill the whole tab.
+    // (2026-12-11 bug: refreshTabUI called this with an undefined `sec`,
+    //  so every refresh threw before the audio/preview tables rendered.)
+    try {
+    sec = sec || document.getElementById(`view-${TAB_ID}`) || document;
+    if (sec.dataset && sec.dataset.cdcFontsBound) { refreshFontSlotStatus(); return; }
+    if (sec.dataset) sec.dataset.cdcFontsBound = "1";
     PPTX_FONT_SLOTS.forEach((t, i) => {
       const input = sec.querySelector(`#cdcFontInput${i}`);
       const pick = sec.querySelector(`#cdcFontPick${i}`);
@@ -1839,6 +1846,7 @@
       });
     });
     refreshFontSlotStatus();
+    } catch (e) { console.warn("[CDC PPTX] font card:", e); }
   }
 
   async function loadTemplateBuffer() {
@@ -2371,6 +2379,7 @@
   // so minimising and using other tabs cannot stop or lose a generation.
   const _pptxProgress = { pct: 0, stage: "", detail: "", status: "running", filename: "", minimized: false, visible: false };
   function renderPptxProgress() {
+    try {
     injectProgressModal();
     const m = document.getElementById("cdcPptxProgressModal");
     const pill = document.getElementById("cdcPptxProgressPill");
@@ -2391,6 +2400,7 @@
     pill.querySelector("span").textContent = done
       ? `PPTX ඉවරයි ✓ Done — ${g.filename} බාගත වුණා`
       : bad ? "PPTX දෝෂය ✗ — බලන්න ඔබන්න" : `PPTX සකසමින්... ${Math.round(g.pct)}%`;
+    } catch (e) { console.warn("[CDC PPTX] progress:", e); }
   }
   function injectProgressModal() {
     if (document.getElementById("cdcPptxProgressModal")) return;
@@ -3602,8 +3612,6 @@
 
     const divGroups = buildNewsScriptItems(activeMatched);
 
-    bindFontSlotEvents(sec);
-
     const aui = getAudioUI();
 
     const audioReadyCount = aui ? divGroups.filter((g) => Boolean(aui.getDivisionAudio(g)) && !state.excludedAudioKeys.has(g.groupKey)).length : 0;
@@ -4021,6 +4029,8 @@
     const aui = getAudioUI();
 
     if (aui) aui.bindAudioEvents(sec);
+
+    bindFontSlotEvents(sec);
 
   }
 
