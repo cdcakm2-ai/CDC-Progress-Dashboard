@@ -29,7 +29,8 @@ files_to_sync = [
     'js/cdc-pptx-audio-ui.js',
     'js/cdc-pptx-tab.js',
     'assets/cdc-pptx-template.pptx',
-    'assets/cdc-bg-music-low.mp3.b64'
+    'assets/cdc-bg-music-low.mp3.b64',
+    'assets/dashboard-banner-v2.webp'
 ]
 
 for rel_path in files_to_sync:
