@@ -1599,6 +1599,37 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       dd.querySelector(".cdc-lm-close").addEventListener("click", () => { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); });
       apply.addEventListener("click", () => { if (kind === "sector") this._lmSectors = pending(); else this._lmDivisions = pending(); this.renderLatestMonthProgress(); });
       refresh();
+    });
+    /* Latest-month photo lightbox (2026-12-11): actLightboxMap was built
+       above but no click handler was ever bound in this view (unlike the
+       programmes/division cards), so photos did nothing. Bind per item
+       like those cards; collage-balance moves these same nodes, so the
+       handlers and data-photo-idx survive column balancing, and a filter
+       apply re-renders and rebinds with the new filtered indices. */
+    container.querySelectorAll("[data-latest-act-idx]").forEach(card => {
+      const actIdx = parseInt(card.getAttribute("data-latest-act-idx"), 10);
+      const act = filteredActs[actIdx]; const photos = actLightboxMap[actIdx] || [];
+      if (!act || !photos.length) return;
+      const items = photos.map(p => ({
+        url: p.full || p.thumbnail || p.url,
+        titleSi: act.titleSi || act.title || "",
+        captionSi: act.description || act.titleSi || act.title || "",
+        gnDivision: act.gnNameSi || act.gnDivision || "",
+        date: act.date || "",
+        sabhaNameSi: act.sabhaNameSi,
+        categoryNameSi: act.categoryNameSi,
+        locationSi: act.locationSi || act.gnNameSi || act.gnDivision || "",
+        progress: 100,
+        actId: act.id
+      }));
+      card.querySelectorAll(".photo-collage-item").forEach(item => {
+        item.style.cursor = "pointer";
+        item.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const pIdx = parseInt(item.getAttribute("data-photo-idx"), 10) || 0;
+          this.openLightbox(Math.min(pIdx, items.length - 1), items);
+        });
+      });
     }); }
   
 

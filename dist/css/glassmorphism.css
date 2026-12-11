@@ -852,9 +852,10 @@ p, span, div, li, td {
    ========================================================================== */
 
 .glass-input, .glass-select, input, select, textarea {
-  background: rgba(18, 26, 48, 0.85) !important;
-  border: 1.5px solid var(--color-border) !important;
-  color: #FFFFFF !important;
+  background: #ffffff !important;
+  border: 1.5px solid #c9dcf5 !important;
+  color: #12233f !important;
+  color-scheme: light;
   border-radius: 12px !important;
   padding: 0.65rem 1rem !important;
   font-family: var(--font-main) !important;
@@ -871,8 +872,8 @@ p, span, div, li, td {
 }
 
 .glass-select option, select option {
-  background: #0F172A !important;
-  color: #FFFFFF !important;
+  background: #ffffff !important;
+  color: #12233f !important;
 }
 
 .search-input-wrap i {
