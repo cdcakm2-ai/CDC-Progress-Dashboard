@@ -202,7 +202,7 @@ jobs:
               return t.strip()
 
           def is_duplicate_desc(new_desc, existing_text):
-              return token_overlap(core_desc(new_desc), core_desc(existing_text)) >= 0.70
+              return token_overlap(core_desc(new_desc), core_desc(existing_text)) >= 0.35
 
           # User rule (2026-12-15): same day does NOT make a duplicate, and the same
           # programme is sometimes sent on two different dates. Duplicate ONLY if
