@@ -226,8 +226,20 @@ class PssApp {
         // Silently skip if offline
       }
     };
+    // INSTANT LIVE (2026-12-15): also watch the Master Sheet itself, so a
+    // form submission submitted while this page is open appears within
+    // ~30 seconds, before the AI-polish sync finishes.
+    const checkLive = async () => {
+      try {
+        if (window.pssSheetsService && await window.pssSheetsService.hasLiveMasterUpdates(this.data.activities)) {
+          this.showToast("අලුත් වැඩසටහනක් ලැබුණා! යාවත්කාලීන කෙරේ...", "info");
+          setTimeout(() => window.location.reload(), 1200);
+        }
+      } catch (e) {}
+    };
     checkVersion();
     setInterval(checkVersion, 30000);
+    setInterval(checkLive, 30000);
   }
 
   initGoogleOAuthIntegration() {

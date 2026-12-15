@@ -243,9 +243,16 @@ class PssSheetsService {
       base = (typeof window !== "undefined" && window.PSS_DATA) ? window.PSS_DATA : this.masterData;
     }
 
-    // POLISHED-ONLY: no live merge. mergeLiveMasterData() is disabled
-    // and always returns baseData unchanged; do not call it here.
-    return base;
+    // INSTANT LIVE (2026-12-15, user choice): show a new form submission
+    // immediately from the Master Sheet; the GitHub sync later replaces
+    // it with the AI-polished canonical version. Never block the page:
+    // on any fetch failure, fall back to the canonical base data.
+    try {
+      return await this.mergeLiveMasterData(base);
+    } catch (e) {
+      console.warn("Live Master merge skipped:", e);
+      return base;
+    }
   }
 
   // =========================================================================
@@ -431,21 +438,26 @@ class PssSheetsService {
         scannedSlots++;
         const photoIds = this._liveExtractDriveIds(slot < photoCols.length ? row[photoCols[slot]] : row[photoCols[0]]);
         const fp = this._liveNormKey(canonicalGn) + "|" + actDate + "|" + this._liveNormKey(cleanedDesc).slice(0, 120);
-        if (seenFps.has(fp) || localFps.has(fp)) { skippedDuplicates++; continue; }
-        if (photoIds.length && photoIds.some(id => seenPhotoIds.has(id))) { skippedDuplicates++; continue; }
-        const gnDateKey = this._liveNormKey(canonicalGn) + "|" + actDate;
-        const rivals = existingByGnDate[gnDateKey] || [];
-        // Canonical titles/descriptions are AI-polished paraphrases of the
-        // raw sheet text, so compare against the raw text too: photo
-        // captions keep the original sheet description verbatim.
-        const rivalText = (ex) => [ex.title, ex.description, ...((ex.photos || []).map(p => (p && (p.caption || p.titleSi)) || ""))].join(" ");
+        if (localFps.has(fp)) { skippedDuplicates++; continue; }
+        // STRICT DUPLICATE RULE (user, 2026-12-15): duplicate ONLY when
+        // details AND images all match. Same day alone is never a
+        // duplicate; one shared photo is not a duplicate; similar
+        // boilerplate text is not a duplicate. The same programme sent
+        // again on a different date IS a duplicate when its details and
+        // image set are the same.
         const normCleaned = this._liveNormKey(cleanedDesc);
-        if (rivals.some(ex => {
-          if (this._liveTokenOverlap(cleanedDesc, rivalText(ex)) >= 0.42) return true;
-          const normRival = this._liveNormKey(rivalText(ex));
-          return normCleaned.length > 20 && normRival.length > 20 &&
-            (normRival.includes(normCleaned.slice(0, 60)) || normCleaned.includes(normRival.slice(0, 60)));
-        })) { skippedDuplicates++; continue; }
+        const photoSet = new Set(photoIds);
+        const isDup = existing.some(ex => {
+          if (this._liveNormKey(ex.gnDivision || ex.gnNameSi || "") !== this._liveNormKey(canonicalGn)) return false;
+          const exPhotos = new Set((ex.photos || []).map(pp => pp && pp.driveFileId).filter(Boolean));
+          const imagesMatch = photoSet.size > 0 && photoSet.size === exPhotos.size && [...photoSet].every(id => exPhotos.has(id));
+          if (!imagesMatch) return false;
+          const rivalText = [ex.title, ex.description, ...((ex.photos || []).map(pp => (pp && (pp.caption || pp.titleSi)) || ""))].join(" ");
+          const normRival = this._liveNormKey(rivalText);
+          return normCleaned.length > 20 && (normRival.includes(normCleaned.slice(0, 60)) || this._liveTokenOverlap(cleanedDesc, rivalText) >= 0.35);
+        });
+        if (isDup) { skippedDuplicates++; continue; }
+        const gnDateKey = this._liveNormKey(canonicalGn) + "|" + actDate;
 
         seenFps.add(fp);
         localFps.add(fp);
@@ -533,7 +545,14 @@ class PssSheetsService {
    * Master Sheet rows in unpolished; that must never be displayed.
    */
   async mergeLiveMasterData(baseData) {
-    return baseData;
+    const fresh = await this.fetchLiveMasterActivities(baseData);
+    if (!fresh.length) return baseData;
+    const merged = Object.assign({}, baseData);
+    merged.activities = [...(baseData.activities || []), ...fresh];
+    merged.photoGallery = [...(baseData.photoGallery || []), ...fresh.flatMap(a => a.photos || [])];
+    merged.liveMasterCount = fresh.length;
+    console.log(`⚡ Live Master: ${fresh.length} new programme(s) shown instantly (polish pending sync)`);
+    return merged;
   }
 
   /**
@@ -542,7 +561,10 @@ class PssSheetsService {
    * this; it watches data_version.json only.
    */
   async hasLiveMasterUpdates(currentActivities) {
-    return false;
+    try {
+      const fresh = await this.fetchLiveMasterActivities({ activities: currentActivities || [], gnDivisions: (window.PSS_DATA || {}).gnDivisions || [] });
+      return fresh.length > 0;
+    } catch (e) { return false; }
   }
 
   /**
