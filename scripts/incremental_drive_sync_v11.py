@@ -145,7 +145,7 @@ def is_duplicate_desc(new_desc, existing_text):
 # programme is sometimes sent on two different dates. Duplicate ONLY if
 # details + images match (date may differ). Different photos OR different
 # details => keep both programmes.
-def is_exact_duplicate(new_desc, photo_ids, existing_acts):
+def is_exact_duplicate(new_desc, photo_ids, existing_acts, gn='', act_date=''):
     new_photos = set(photo_ids or [])
     for ex in existing_acts or []:
         ex_photos = {p.get("driveFileId") for p in ex.get("photos", []) if p.get("driveFileId")}
@@ -153,6 +153,10 @@ def is_exact_duplicate(new_desc, photo_ids, existing_acts):
         if new_photos:
             # Images must be the exact same set AND details near-identical.
             if new_photos == ex_photos and is_duplicate_desc(new_desc, ex_text):
+                return True
+            # HARD GUARD (2026-12-15): exact photo set + same GN + same date
+            # is the same programme, whatever the text or registry says.
+            if (new_photos == ex_photos and gn and act_date and norm_key(ex.get('gnDivision', '')) == norm_key(gn) and str(ex.get('date', '')) == str(act_date)):
                 return True
         else:
             # No images on either side: details must be identical.
@@ -587,7 +591,7 @@ def sync_incremental():
                             seen_strict_fps.add(strict_fp)
                             continue
                         gn_date_key = (norm_key(canonical_gn), act_date)
-                        if is_exact_duplicate(cleaned_desc, photo_ids, existing_all):
+                        if is_exact_duplicate(cleaned_desc, photo_ids, existing_all, canonical_gn, act_date):
                             seen_fps.add(fp)
                             seen_strict_fps.add(strict_fp)
                             seen_photo_ids.update(photo_ids)
