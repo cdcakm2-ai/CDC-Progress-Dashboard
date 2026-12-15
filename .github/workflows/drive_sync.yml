@@ -66,8 +66,9 @@ jobs:
           - Supports new rows from ANY date (>= 2025-11-01), whether added to an existing sheet,
             a replaced sheet copy (old + new rows), a duplicate copy, or a brand-new sheet.
           - Strictly preserves all existing cleaned v11.5 Sinhala records in js/data.js.
-          - Uses a persistent fingerprint registry (scripts/sync_seen_fingerprints.json) +
-            Drive photo ID + GN/date/text deduplication so old rows are NEVER re-imported.
+          - Uses a persistent fingerprint registry (scripts/sync_seen_fingerprints.json).
+            Duplicate ONLY if details + images match (user rule 2026-12-15), even if
+            the date differs; same date / same title / shared photo alone is NOT one.
           - AI Broadcast Polish (v5): polishes newest-first activities across the Dashboard with
             natural October-style Sinhala TV news headings, descriptions, PPTX subheadings,
             PPTX news lines (<= 64 chars), and spoken News Script clauses.
@@ -178,12 +179,49 @@ jobs:
               raw = f"{norm_key(gn)}|{act_date}|{norm_key(raw_desc)[:120]}"
               return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
 
+          def strict_fingerprint(gn, raw_desc, photo_ids):
+              # Date is deliberately excluded: the same programme is sometimes sent on
+              # two different dates. Duplicate = same GN + same details + same images.
+              raw = f"{norm_key(gn)}|{norm_key(raw_desc)}|{','.join(sorted(photo_ids or []))}"
+              return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
           def token_overlap(a, b):
               ta = set(re.findall(r"[0-9a-zA-Z\u0D80-\u0DFF]{2,}", str(a or "").lower()))
               tb = set(re.findall(r"[0-9a-zA-Z\u0D80-\u0DFF]{2,}", str(b or "").lower()))
               if not ta or not tb:
                   return 0.0
               return len(ta & tb) / max(1, min(len(ta), len(tb)))
+
+          # Boilerplate shared by many submissions (resource person / thanks / attendance)
+          # must not make two DIFFERENT programmes on the same GN+date look like duplicates
+          # (2026-12-15: බලශක්ති programme dropped because it shared resource-person text
+          # with the මිලකරණය programme). Compare only the core programme title text.
+          def core_desc(text):
+              t = re.sub(r"^\s*\[[^\]]+\]\s*", "", str(text or ""))
+              t = re.split(r"සම්පත් දායකත්වය|විශේෂ ස්තූතිය|සහභාගීත්වය|ගෞරවණීය|ස්තූතිය\s*-", t)[0]
+              return t.strip()
+
+          def is_duplicate_desc(new_desc, existing_text):
+              return token_overlap(core_desc(new_desc), core_desc(existing_text)) >= 0.70
+
+          # User rule (2026-12-15): same day does NOT make a duplicate, and the same
+          # programme is sometimes sent on two different dates. Duplicate ONLY if
+          # details + images match (date may differ). Different photos OR different
+          # details => keep both programmes.
+          def is_exact_duplicate(new_desc, photo_ids, existing_acts):
+              new_photos = set(photo_ids or [])
+              for ex in existing_acts or []:
+                  ex_photos = {p.get("driveFileId") for p in ex.get("photos", []) if p.get("driveFileId")}
+                  ex_text = f"{ex.get('title', '')} {ex.get('description', '')}"
+                  if new_photos:
+                      # Images must be the exact same set AND details near-identical.
+                      if new_photos == ex_photos and is_duplicate_desc(new_desc, ex_text):
+                          return True
+                  else:
+                      # No images on either side: details must be identical.
+                      if not ex_photos and norm_key(core_desc(new_desc)) == norm_key(core_desc(ex_text)):
+                          return True
+              return False
 
           def discover_drive_sheets():
               sheets = list(KNOWN_SHEETS)
@@ -523,12 +561,15 @@ jobs:
               bootstrap_mode = not FINGERPRINT_PATH.exists()
               if bootstrap_mode:
                   seen_fps = set()
+                  seen_strict_fps = set()
                   seen_photo_ids = set()
               else:
                   reg = json.loads(FINGERPRINT_PATH.read_text(encoding="utf-8"))
                   seen_fps = set(reg.get("fingerprints", []))
+                  seen_strict_fps = set(reg.get("strictFingerprints", []))
                   seen_photo_ids = set(reg.get("photoIds", []))
 
+              existing_all = list(activities)
               existing_by_gn_date = {}
               existing_max_num = 0
               for act in activities:
@@ -587,26 +628,37 @@ jobs:
                                   p_val = row.get(photo_cols[slot_i]) if slot_i < len(photo_cols) else (row.get(photo_cols[0]) if photo_cols else "")
                                   photo_ids = extract_drive_ids(p_val)
                                   fp = row_fingerprint(canonical_gn, act_date, cleaned_desc)
+                                  strict_fp = strict_fingerprint(canonical_gn, cleaned_desc, photo_ids)
 
                                   if bootstrap_mode:
                                       seen_fps.add(fp)
+                                      seen_strict_fps.add(strict_fp)
                                       seen_photo_ids.update(photo_ids)
                                       continue
 
-                                  # Deduplication: fingerprint OR photo ID OR GN+date text overlap
-                                  if fp in seen_fps:
+                                  # Strict deduplication (user rule 2026-12-15): details
+                                  # + images are primary, date is also considered but
+                                  # never decides alone. Same details + same images =
+                                  # duplicate even on a different date (strict_fp has
+                                  # no date). Same date with different details/images
+                                  # is kept. Old registry fingerprint (GN+date+details)
+                                  # only counts when images also match (all photo IDs
+                                  # already seen, or no photos at all).
+                                  if strict_fp in seen_strict_fps:
                                       continue
-                                  if photo_ids and any(fid in seen_photo_ids for fid in photo_ids):
-                                      seen_fps.add(fp)
+                                  if fp in seen_fps and (not photo_ids or all(fid in seen_photo_ids for fid in photo_ids)):
+                                      seen_strict_fps.add(strict_fp)
                                       continue
                                   gn_date_key = (norm_key(canonical_gn), act_date)
-                                  if any(token_overlap(cleaned_desc, f"{ex.get('title', '')} {ex.get('description', '')}") >= 0.42 for ex in existing_by_gn_date.get(gn_date_key, [])):
+                                  if is_exact_duplicate(cleaned_desc, photo_ids, existing_all):
                                       seen_fps.add(fp)
+                                      seen_strict_fps.add(strict_fp)
                                       seen_photo_ids.update(photo_ids)
                                       continue
 
                                   # Genuinely NEW activity from ANY date!
                                   seen_fps.add(fp)
+                                  seen_strict_fps.add(strict_fp)
                                   existing_max_num += 1
                                   year_str, ym_str, month_num = act_date[:4], act_date[:7], int(act_date[5:7])
                                   month_si = f"{year_str} {SINHALA_MONTHS.get(month_num, '')}".strip()
@@ -652,16 +704,17 @@ jobs:
                                   }
                                   new_activities.append(new_act)
                                   existing_by_gn_date.setdefault(gn_date_key, []).append(new_act)
+                                  existing_all.append(new_act)
                   except Exception as e:
                       print(f" - Notice reading {sname}: {e}")
 
-              _new_reg = {"fingerprints": sorted(seen_fps), "photoIds": sorted(seen_photo_ids)}
+              _new_reg = {"fingerprints": sorted(seen_fps), "strictFingerprints": sorted(seen_strict_fps), "photoIds": sorted(seen_photo_ids)}
               _old_reg = {}
               try:
                   _old_reg = json.loads(FINGERPRINT_PATH.read_text(encoding="utf-8"))
               except Exception:
                   _old_reg = {}
-              if _old_reg.get("fingerprints") != _new_reg["fingerprints"] or _old_reg.get("photoIds") != _new_reg["photoIds"]:
+              if _old_reg.get("fingerprints") != _new_reg["fingerprints"] or _old_reg.get("strictFingerprints") != _new_reg["strictFingerprints"] or _old_reg.get("photoIds") != _new_reg["photoIds"]:
                   FINGERPRINT_PATH.write_text(json.dumps({"updatedAt": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"), **_new_reg}, indent=2), encoding="utf-8")
 
               if bootstrap_mode:
