@@ -1687,6 +1687,8 @@
 
     includeIntroBlackSlide: true,
 
+    includeProgressSlides: true, // append monthly + cumulative progress slides at the end
+
     includeDivTitles: true,
 
     includeTitleSwoosh: true,
@@ -4170,6 +4172,396 @@
 
 
 
+
+  // === CDC progress slides (start) ===
+  // Two closing slides appended after the programme slides:
+  //   1) selected-month progress   2) cumulative progress (up to that month)
+  // Figures always come from ALL activities (getActivities()), never from the
+  // filtered/excluded selection, so excluding a programme from the deck does
+  // not change the reported progress. Bars/cards are plain shapes in the
+  // slide XML (no chart parts). Background reuses the template's image1.png
+  // (full-slide picture on template slides 1 and 2) via rId2; rId1 is the
+  // same slideLayout2 the division-title slide uses. All text is Unicode
+  // Sinhala, so it is set in Iskoola Pota (bold for headings) like the
+  // programme subheading/news line — 4u-Ananda/4u-Emanee in the template
+  // only carry legacy-encoded division names and would garble Unicode.
+  const PROGRESS_SECTORS = [
+    "ප්‍රජා දැනුවත් කිරීම්",
+    "ඩෙංගු මර්ධන",
+    "ආගමික හා සංස්කෘතික",
+    "කෘෂිකාර්මික/ගෙවතු",
+    "පරිසර හා ශ්‍රමදාන",
+    "ස්වයං රැකියා/ජීවනෝපාය",
+    "අධ්‍යාපන/ළමා/ක්‍රීඩා",
+    "සෞඛ්‍ය සායන",
+    "සමාජ සුභසාධන",
+    "යටිතල පහසුකම්"
+  ];
+  const PROGRESS_SECTOR_COLORS = ["38BDF8", "34D399", "FBBF24", "A3E635", "22D3EE", "FB923C", "F472B6", "F87171", "A78BFA", "94A3B8"];
+  const PROGRESS_MONTH_SHORT_SI = {
+    "01": "ජන", "02": "පෙබ", "03": "මාර්", "04": "අප්‍රේ", "05": "මැයි", "06": "ජූනි",
+    "07": "ජූලි", "08": "අගෝ", "09": "සැප්", "10": "ඔක්", "11": "නොවැ", "12": "දෙසැ"
+  };
+  const PROGRESS_WEEKDAY_SI = ["සඳුදා", "අඟහරුවාදා", "බදාදා", "බ්‍රහස්පතින්දා", "සිකුරාදා", "සෙනසුරාදා", "ඉරිදා"]; // Mon..Sun
+  const PROGRESS_WEEKDAY_SHORT_SI = ["සඳු", "අඟ", "බදා", "බ්‍රහස්", "සිකු", "සෙන", "ඉරි"];
+  const PROGRESS_SLIDE_RELS =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout2.xml"/>` +
+    `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>` +
+    `</Relationships>`;
+
+  function progressDateOf(act) {
+    const d = String((act && (act.date || act.activityDate)) || "").trim();
+    const m = d.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    return { date: `${m[1]}-${m[2]}-${m[3]}`, ym: `${m[1]}-${m[2]}`, year: m[1], month: m[2], day: m[3] };
+  }
+
+  function progressPrevYm(ym) {
+    let y = Number(ym.slice(0, 4));
+    let mo = Number(ym.slice(5, 7)) - 1;
+    if (mo < 1) { mo = 12; y -= 1; }
+    return `${y}-${String(mo).padStart(2, "0")}`;
+  }
+
+  function progressNextYm(ym) {
+    let y = Number(ym.slice(0, 4));
+    let mo = Number(ym.slice(5, 7)) + 1;
+    if (mo > 12) { mo = 1; y += 1; }
+    return `${y}-${String(mo).padStart(2, "0")}`;
+  }
+
+  // allActivities: every activity in the dashboard.
+  // filteredActivities: the programmes going into this deck (only used to
+  // pick the month in date-range mode). selectedMonths/mode mirror `state`.
+  function computeProgressStats(allActivities, filteredActivities, selectedMonths, mode) {
+    const dated = [];
+    (Array.isArray(allActivities) ? allActivities : []).forEach((act) => {
+      const p = progressDateOf(act);
+      if (p) dated.push({ act, ...p });
+    });
+    if (!dated.length) return null;
+    dated.sort((a, b) => a.date.localeCompare(b.date));
+
+    const sel = Array.from(selectedMonths || []).filter((ym) => /^\d{4}-\d{2}$/.test(String(ym))).sort();
+    let monthYm = "";
+    if (mode !== "range" && sel.length) {
+      monthYm = sel[sel.length - 1]; // latest selected month
+    } else {
+      (Array.isArray(filteredActivities) ? filteredActivities : []).forEach((act) => {
+        const p = progressDateOf(act);
+        if (p && p.ym > monthYm) monthYm = p.ym;
+      });
+      if (!monthYm) monthYm = dated[dated.length - 1].ym;
+    }
+    const multiMonth = mode !== "range" && sel.length > 1;
+
+    const inMonth = dated.filter((r) => r.ym === monthYm);
+    const prevYm = progressPrevYm(monthYm);
+    const prevCount = dated.filter((r) => r.ym === prevYm).length;
+    // Cumulative = everything up to the end of the selected month, so an
+    // October deck regenerated later still reports October's cumulative.
+    const cum = dated.filter((r) => r.ym <= monthYm);
+    if (!cum.length) return null;
+
+    const gnOf = (r) => String(r.act.gnNameSi || r.act.gnDivision || "").trim();
+    const sectorRows = (rows) => {
+      const counts = {};
+      rows.forEach((r) => {
+        const s = String(r.act.sector || "").trim();
+        if (s) counts[s] = (counts[s] || 0) + 1;
+      });
+      // All 10 sectors always shown (even at 0); any unexpected sector
+      // value in the data is appended rather than silently dropped.
+      const names = PROGRESS_SECTORS.concat(Object.keys(counts).filter((s) => !PROGRESS_SECTORS.includes(s)));
+      return names
+        .map((name) => ({
+          name,
+          count: counts[name] || 0,
+          color: PROGRESS_SECTOR_COLORS[PROGRESS_SECTORS.indexOf(name)] || "CBD5E1"
+        }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    };
+
+    const weekday = [0, 0, 0, 0, 0, 0, 0]; // Mon..Sun
+    inMonth.forEach((r) => {
+      const dow = new Date(Date.UTC(Number(r.year), Number(r.month) - 1, Number(r.day))).getUTCDay(); // 0=Sun
+      weekday[(dow + 6) % 7] += 1;
+    });
+
+    const divCounts = {};
+    inMonth.forEach((r) => { const g = gnOf(r); if (g) divCounts[g] = (divCounts[g] || 0) + 1; });
+    const topCount = Object.values(divCounts).reduce((mx, n) => Math.max(mx, n), 0);
+    const topDivisions = Object.keys(divCounts).filter((g) => divCounts[g] === topCount).sort();
+
+    const monthCounts = {};
+    cum.forEach((r) => { monthCounts[r.ym] = (monthCounts[r.ym] || 0) + 1; });
+    const months = [];
+    for (let ym = cum[0].ym; ym <= monthYm; ym = progressNextYm(ym)) {
+      months.push({
+        ym,
+        count: monthCounts[ym] || 0,
+        shortLabel: PROGRESS_MONTH_SHORT_SI[ym.slice(5, 7)] || ym.slice(5, 7),
+        yearShort: ym.slice(2, 4),
+        label: `${MONTH_NAMES_SI[ym.slice(5, 7)] || ym.slice(5, 7)} ${ym.slice(0, 4)}`
+      });
+    }
+    const peakMonth = months.reduce((best, m) => (m.count > (best ? best.count : -1) ? m : best), null);
+
+    return {
+      monthYm,
+      multiMonth,
+      year: monthYm.slice(0, 4),
+      monthName: MONTH_NAMES_SI[monthYm.slice(5, 7)] || monthYm.slice(5, 7),
+      monthCount: inMonth.length,
+      monthDivisions: new Set(inMonth.map(gnOf).filter(Boolean)).size,
+      monthActiveDays: new Set(inMonth.map((r) => r.date)).size,
+      prevYm,
+      prevMonthName: MONTH_NAMES_SI[prevYm.slice(5, 7)] || prevYm.slice(5, 7),
+      prevCount,
+      pctChange: prevCount > 0 ? ((inMonth.length - prevCount) / prevCount) * 100 : null,
+      weekday,
+      sectorsMonth: sectorRows(inMonth),
+      topDivisions,
+      topCount,
+      cumTotal: cum.length,
+      cumDivisions: new Set(cum.map(gnOf).filter(Boolean)).size,
+      cumActiveDays: new Set(cum.map((r) => r.date)).size,
+      cumStart: cum[0].date,
+      cumEnd: cum[cum.length - 1].date,
+      months,
+      peakMonth,
+      sectorsCum: sectorRows(cum)
+    };
+  }
+
+  function buildProgressSlides(allActivities, filteredActivities, selectedMonths, mode) {
+    const st = computeProgressStats(allActivities, filteredActivities, selectedMonths, mode);
+    if (!st) return null;
+
+    const emu = (pt) => Math.round(pt * EMU_PER_PT);
+    const fillXml = (color, alpha) =>
+      `<a:solidFill><a:srgbClr val="${color}">${alpha != null ? `<a:alpha val="${Math.round(alpha * 1000)}"/>` : ""}</a:srgbClr></a:solidFill>`;
+
+    // One slide builder per slide so shape ids restart and stay unique.
+    function makeSlide() {
+      let sid = 1;
+      const parts = [];
+      const shape = (x, y, w, h, geom, fill, alpha, lineColor, linePt) => {
+        sid += 1;
+        const adj = geom === "roundRect" ? `<a:avLst><a:gd name="adj" fmla="val 6000"/></a:avLst>` : "<a:avLst/>";
+        const line = lineColor
+          ? `<a:ln w="${emu(linePt || 1)}">${fillXml(lineColor)}</a:ln>`
+          : "<a:ln><a:noFill/></a:ln>";
+        parts.push(
+          `<p:sp><p:nvSpPr><p:cNvPr id="${sid}" name="CDCProgress${sid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
+          `<p:spPr><a:xfrm><a:off x="${emu(x)}" y="${emu(y)}"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm>` +
+          `<a:prstGeom prst="${geom}">${adj}</a:prstGeom>${fill ? fillXml(fill, alpha) : "<a:noFill/>"}${line}</p:spPr></p:sp>`
+        );
+      };
+      const text = (x, y, w, h, str, opts) => {
+        const o = Object.assign({ size: 12, bold: false, color: "FFFFFF", align: "l", anchor: "t" }, opts || {});
+        sid += 1;
+        const paras = String(str == null ? "" : str).split("\n").map((lineText) =>
+          `<a:p><a:pPr algn="${o.align}"><a:lnSpc><a:spcPct val="105000"/></a:lnSpc></a:pPr>` +
+          `<a:r><a:rPr lang="si-LK" sz="${Math.round(o.size * 100)}"${o.bold ? ' b="1"' : ""} dirty="0">${fillXml(o.color)}` +
+          `<a:latin typeface="Iskoola Pota" panose="020B0502040204020203" pitchFamily="34" charset="0"/>` +
+          `<a:ea typeface="Iskoola Pota" panose="02020603050405020304" pitchFamily="18" charset="0"/>` +
+          `<a:cs typeface="Iskoola Pota" panose="020B0502040204020203" pitchFamily="34" charset="0"/></a:rPr>` +
+          `<a:t>${escapeXml(lineText)}</a:t></a:r></a:p>`
+        ).join("");
+        parts.push(
+          `<p:sp><p:nvSpPr><p:cNvPr id="${sid}" name="CDCProgressText${sid}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>` +
+          `<p:spPr><a:xfrm><a:off x="${emu(x)}" y="${emu(y)}"/><a:ext cx="${emu(w)}" cy="${emu(h)}"/></a:xfrm>` +
+          `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>` +
+          `<p:txBody><a:bodyPr wrap="square" anchor="${o.anchor}" lIns="0" tIns="0" rIns="0" bIns="0"><a:noAutofit/></a:bodyPr>` +
+          `<a:lstStyle/>${paras}</p:txBody></p:sp>`
+        );
+      };
+      const chrome = (title, subtitle, footer) => {
+        sid += 1;
+        parts.push(
+          `<p:pic><p:nvPicPr><p:cNvPr id="${sid}" name="CDCProgressBackground"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>` +
+          `<p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>` +
+          `<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(960)}" cy="${emu(540)}"/></a:xfrm>` +
+          `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`
+        );
+        shape(0, 0, 960, 540, "rect", "020617", 38); // even out the background photo
+        shape(0, 0, 960, 6, "rect", "DC2626");
+        shape(0, 0, 300, 6, "rect", "FBBF24");
+        text(560, 18, 364, 20, "ප්‍රජා සංවර්ධන සභා • අක්මීමන", { size: 11, bold: true, color: "FCD34D", align: "r" });
+        text(36, 16, 700, 44, title, { size: 30, bold: true });
+        text(36, 62, 780, 26, subtitle, { size: 14, color: "C7D2FE" });
+        text(36, 510, 888, 18, footer, { size: 9.5, color: "94A3B8" });
+      };
+      const kpiCards = (cards) => {
+        cards.forEach((card, i) => {
+          const x = 36 + i * 226;
+          shape(x, 96, 210, 78, "roundRect", "10275E", 92, "1E40AF", 1);
+          shape(x, 96, 210, 5, "roundRect", card.accent || "38BDF8");
+          text(x + 8, 108, 194, 38, card.value, { size: 29, bold: true, color: card.valueColor || "FFFFFF", align: "ctr" });
+          text(x + 8, 148, 194, 22, card.label, { size: 11.5, color: "BFD7FF", align: "ctr" });
+        });
+      };
+      const panel = (x, y, w, h, title) => {
+        shape(x, y, w, h, "roundRect", "081A3F", 94, "1E3A6E", 1);
+        shape(x + 16, y + 14, 4, 18, "rect", "FBBF24");
+        text(x + 28, y + 11, w - 44, 24, title, { size: 15, bold: true });
+      };
+      // Horizontal sector bars with the label on the left (wide panel).
+      const sectorBarsWide = (x, y, w, rows) => {
+        const max = Math.max(1, ...rows.map((r) => r.count));
+        const labelW = 182;
+        const barX = x + 14 + labelW + 8;
+        const barW = w - 14 - labelW - 8 - 52;
+        rows.forEach((r, i) => {
+          const ry = y + 44 + i * 25.5;
+          text(x + 14, ry - 1, labelW, 18, r.name, { size: 11, color: "E2E8F0" });
+          shape(barX, ry + 2, barW, 12, "roundRect", "1E293B", 75);
+          if (r.count > 0) shape(barX, ry + 2, Math.max(4, (barW * r.count) / max), 12, "roundRect", r.color);
+          text(barX + barW + 8, ry - 2, 42, 18, String(r.count), { size: 12, bold: true, color: r.count ? "FFFFFF" : "64748B" });
+        });
+      };
+      // Compact sector rows: label + value on one line, thin bar below.
+      const sectorBarsCompact = (x, y, w, rows) => {
+        const max = Math.max(1, ...rows.map((r) => r.count));
+        rows.forEach((r, i) => {
+          const ry = y + 42 + i * 26.5;
+          text(x + 14, ry, w - 72, 16, r.name, { size: 10.5, color: "E2E8F0" });
+          text(x + w - 56, ry - 1, 42, 16, String(r.count), { size: 11.5, bold: true, align: "r", color: r.count ? "FFFFFF" : "64748B" });
+          shape(x + 14, ry + 17, w - 28, 6, "roundRect", "1E293B", 75);
+          if (r.count > 0) shape(x + 14, ry + 17, Math.max(4, ((w - 28) * r.count) / max), 6, "roundRect", r.color);
+        });
+      };
+      const xml = () =>
+        `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+        `<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ` +
+        `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ` +
+        `xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">` +
+        `<p:cSld><p:spTree>` +
+        `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>` +
+        `<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>` +
+        parts.join("") +
+        `</p:spTree></p:cSld>` +
+        // 10s each, click does not advance (same as programme slides), so the
+        // background music started on the intro slide keeps playing over them.
+        `<p:transition advClick="0" advTm="10000"><p:fade thruBlk="0"/></p:transition>` +
+        `</p:sld>`;
+      return { shape, text, chrome, kpiCards, panel, sectorBarsWide, sectorBarsCompact, xml };
+    }
+
+    const sourceNote = "සියලුම දත්ත ඇසුරින් සකසා ඇත";
+    const pctText = st.pctChange == null ? "—" : `${st.pctChange > 0 ? "+" : ""}${st.pctChange.toFixed(1)}%`;
+
+    // ---- Slide 1: selected month ----
+    const s1 = makeSlide();
+    s1.chrome(
+      `${st.year} ${st.monthName} මාසික ප්‍රගතිය`,
+      `ග්‍රාම නිලධාරී වසම් ${st.monthDivisions} • වැඩසටහන් ${st.monthCount}`,
+      st.multiMonth
+        ? `${sourceNote} • තෝරාගත් මාස කිහිපයෙන් අලුත්ම මාසය (${st.monthName}) පෙන්වයි`
+        : sourceNote
+    );
+    s1.kpiCards([
+      { value: String(st.monthCount), label: `${st.monthName} වැඩසටහන්`, accent: "38BDF8" },
+      { value: String(st.monthDivisions), label: "වැඩසටහන් පැවැති වසම්", accent: "34D399" },
+      { value: String(st.monthActiveDays), label: "ක්‍රියාකාරී දින ගණන", accent: "FBBF24" },
+      {
+        value: pctText,
+        label: `${st.prevMonthName} (${st.prevCount}) හා සසඳන විට`,
+        accent: "F472B6",
+        valueColor: st.pctChange == null ? "FFFFFF" : st.pctChange < 0 ? "FCA5A5" : "6EE7B7"
+      }
+    ]);
+    s1.panel(36, 188, 556, 312, `ක්ෂේත්‍ර අනුව වැඩසටහන් (${st.monthCount})`);
+    s1.sectorBarsWide(36, 188, 556, st.sectorsMonth);
+
+    s1.panel(608, 188, 316, 312, `සතියේ දින අනුව (${st.monthName})`);
+    {
+      const max = Math.max(1, ...st.weekday);
+      const baseY = 188 + 196;
+      const colW = (316 - 32) / 7;
+      st.weekday.forEach((n, i) => {
+        const cx = 608 + 16 + i * colW;
+        const barH = n > 0 ? Math.max(5, (118 * n) / max) : 0;
+        if (n > 0) s1.shape(cx + (colW - 22) / 2, baseY - barH, 22, barH, "roundRect", i >= 5 ? "FB923C" : "38BDF8");
+        s1.text(cx, baseY - barH - 20, colW, 16, String(n), { size: 11, bold: true, align: "ctr", color: n ? "FFFFFF" : "64748B" });
+        s1.text(cx - 4, baseY + 6, colW + 8, 16, PROGRESS_WEEKDAY_SHORT_SI[i], { size: 10, align: "ctr", color: "BFD7FF" });
+      });
+      s1.shape(608 + 16, baseY, 316 - 32, 1.2, "rect", "334155");
+      s1.shape(608 + 16, 188 + 234, 316 - 32, 1, "rect", "1E3A6E");
+      const shown = st.topDivisions.slice(0, 4).join(" • ");
+      const extra = st.topDivisions.length > 4 ? ` ඇතුළු වසම් ${st.topDivisions.length}ක්` : "";
+      const topText = st.topCount > 0
+        ? (st.topDivisions.length > 1
+          ? `වැඩිම වැඩසටහන් (${st.topCount} බැගින්): ${shown}${extra}`
+          : `වැඩිම වැඩසටහන් පැවැති වසම: ${shown} (${st.topCount})`)
+        : "මෙම මාසයේ වැඩසටහන් වාර්තා වී නැත";
+      s1.text(608 + 16, 188 + 242, 316 - 32, 62, topText, { size: 12, color: "FDE68A" });
+    }
+
+    // ---- Slide 2: cumulative ----
+    const s2 = makeSlide();
+    s2.chrome(
+      "සමුච්චිත ප්‍රගතිය",
+      `${st.cumStart} සිට ${st.cumEnd} දක්වා • මාස ${st.months.length}ක්`,
+      sourceNote
+    );
+    s2.kpiCards([
+      { value: String(st.cumTotal), label: "මුළු වැඩසටහන්", accent: "38BDF8" },
+      {
+        value: `${st.cumDivisions}/63`,
+        label: `ආවරණය කළ වසම් (${Math.round((st.cumDivisions / 63) * 100)}%)`,
+        accent: "34D399"
+      },
+      { value: String(st.cumActiveDays), label: "ක්‍රියාකාරී දින ගණන", accent: "FBBF24" },
+      {
+        value: st.peakMonth ? String(st.peakMonth.count) : "—",
+        label: st.peakMonth ? `උපරිම මාසය: ${st.peakMonth.label}` : "උපරිම මාසය",
+        accent: "F472B6"
+      }
+    ]);
+    s2.panel(36, 188, 556, 312, "මාසික ප්‍රගතිය");
+    {
+      const months = st.months;
+      const max = Math.max(1, ...months.map((m) => m.count));
+      const areaX = 36 + 16;
+      const areaW = 556 - 32;
+      const colW = areaW / months.length;
+      const barW = Math.min(26, Math.max(8, colW - 10));
+      const baseY = 188 + 240;
+      const labelStep = Math.ceil(months.length / 16);
+      months.forEach((m, i) => {
+        const cx = areaX + i * colW;
+        const barH = m.count > 0 ? Math.max(4, (168 * m.count) / max) : 0;
+        const isSelected = m.ym === st.monthYm;
+        if (m.count > 0) {
+          s2.shape(cx + (colW - barW) / 2, baseY - barH, barW, barH, "roundRect", isSelected ? "FBBF24" : "38BDF8");
+        }
+        s2.text(cx - 6, baseY - barH - 19, colW + 12, 15, String(m.count),
+          { size: 10, bold: true, align: "ctr", color: m.count ? (isSelected ? "FDE68A" : "FFFFFF") : "64748B" });
+        if (i % labelStep === 0 || isSelected) {
+          s2.text(cx - 8, baseY + 6, colW + 16, 30, `${m.shortLabel}\n'${m.yearShort}`,
+            { size: 9, align: "ctr", color: isSelected ? "FDE68A" : "BFD7FF" });
+        }
+      });
+      s2.shape(areaX, baseY, areaW, 1.2, "rect", "334155");
+    }
+    s2.panel(608, 188, 316, 312, "ක්ෂේත්‍ර 10 අනුව සමුච්චිත එකතුව");
+    s2.sectorBarsCompact(608, 188, 316, st.sectorsCum);
+
+    return {
+      stats: st,
+      slides: [
+        { xml: s1.xml(), rels: PROGRESS_SLIDE_RELS },
+        { xml: s2.xml(), rels: PROGRESS_SLIDE_RELS }
+      ]
+    };
+  }
+  // === CDC progress slides (end) ===
+
+
   async function generateCdcPptx() {
 
     if (state.isGenerating) return;
@@ -4668,6 +5060,27 @@
 
         }
 
+      }
+
+
+
+      // Closing progress slides: selected month + cumulative, computed from
+      // ALL activities (not the filtered/excluded selection). A failure here
+      // must never lose the programme deck, so it only warns.
+      if (state.includeProgressSlides !== false && !state.cancelRequested) {
+        try {
+          const progress = buildProgressSlides(getActivities(), activities, state.selectedMonths, state.mode);
+          if (progress) {
+            progress.slides.forEach((slide) => {
+              slideNum++;
+              outZip.file(`ppt/slides/slide${slideNum}.xml`, slide.xml);
+              outZip.file(`ppt/slides/_rels/slide${slideNum}.xml.rels`, slide.rels);
+            });
+            setProgress(92, "ප්‍රගති Slides එකතු කරමින්...", `${progress.stats.monthName} ${progress.stats.year} • සමුච්චිත ${progress.stats.cumTotal}`);
+          }
+        } catch (progressErr) {
+          console.warn("[CDC PPTX Tab] Progress slides skipped:", progressErr);
+        }
       }
 
 
