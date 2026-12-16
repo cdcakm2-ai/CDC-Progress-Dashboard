@@ -1450,7 +1450,7 @@
 
       `<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr>` +
 
-      `<p:nvPr><a:audioFile r:link="rId2"/><p:extLst><p:ext uri="{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}"><p14:media xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" r:embed="rId1"><p14:fade out="500"/></p14:media></p:ext></p:extLst></p:nvPr>` +
+      `<p:nvPr><a:audioFile r:link="rId2"/><p:extLst><p:ext uri="{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}"><p14:media xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" r:embed="rId1"/></p:ext></p:extLst></p:nvPr>` +
 
       `</p:nvPicPr>` +
 
@@ -1494,7 +1494,7 @@
 
       `</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>` +
 
-      `<p:audio><p:cMediaNode vol="100000" numSld="999" showWhenStopped="0"><p:cTn id="7" repeatCount="indefinite" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="3"/></p:tgtEl></p:cMediaNode></p:audio>` +
+      `<p:audio><p:cMediaNode vol="100000" numSld="999" showWhenStopped="0"><p:cTn id="7" dur="indefinite" repeatCount="indefinite" restart="always" fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst><p:endCondLst><p:cond evt="onStopAudio" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:endCondLst></p:cTn><p:tgtEl><p:spTgt spid="3"/></p:tgtEl></p:cMediaNode></p:audio>` +
 
       `</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>` +
 
@@ -1570,7 +1570,7 @@
 
       `<p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>` +
 
-      `<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="20" dur="3050" fill="hold"/><p:tgtEl><p:spTgt spid="5"/></p:tgtEl></p:cBhvr></p:cmd>` +
+      `<p:cmd type="call" cmd="playFrom(0.0)"><p:cBhvr><p:cTn id="20" dur="1900" fill="hold"/><p:tgtEl><p:spTgt spid="5"/></p:tgtEl></p:cBhvr></p:cmd>` +
 
       `</p:childTnLst></p:cTn></p:par>`;
 
@@ -1590,7 +1590,13 @@
 
     const chainAnchor = `</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst>`;
 
-    let xml = slideXml.replace("</p:spTree>", `${picXml}</p:spTree>`);
+    // 2026-12-16: remove any transition sound or pre-existing audio node
+    // from the template title slide so only the woosh is heard.
+    let xml = slideXml
+      .replace(/<p:sndAc>[\s\S]*?<\/p:sndAc>/g, "")
+      .replace(/<p:snd[^>]*\/>/g, "")
+      .replace(/<p:audio>[\s\S]*?<\/p:audio>/g, "");
+    xml = xml.replace("</p:spTree>", `${picXml}</p:spTree>`);
 
     xml = xml.replace(chainAnchor, `${cmdParXml}${chainAnchor}`);
 
@@ -1680,7 +1686,13 @@
 
     const chainAnchor = `</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn><p:prevCondLst>`;
 
-    let xml = slideXml.replace("</p:spTree>", `${picXml}</p:spTree>`);
+    // 2026-12-16: remove any transition sound or pre-existing audio node
+    // from the template title slide so only the woosh is heard.
+    let xml = slideXml
+      .replace(/<p:sndAc>[\s\S]*?<\/p:sndAc>/g, "")
+      .replace(/<p:snd[^>]*\/>/g, "")
+      .replace(/<p:audio>[\s\S]*?<\/p:audio>/g, "");
+    xml = xml.replace("</p:spTree>", `${picXml}</p:spTree>`);
 
     xml = xml.replace(chainAnchor, `${cmdParXml}${chainAnchor}`);
 

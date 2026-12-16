@@ -526,7 +526,7 @@
 
       .replace(/[,;:\-–—]+$/, "")
 
-      .replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|වන|වූ|පිළිබඳ|පිලිබඳ|අංශය|යටතේ|තුළ|වැඩසටහන|දී|ලදී|කිරීමේ|වනදා|දින|මේ|සිට|පමණ|සිදු|කර|කරවා|කරන|කිරීමට|සහභාගී|ගැනීමේ|ආශ්‍රිතව|අයත්|ග්‍රාම|නිලධාරී)$/u, "")
+      .replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|වන|වූ|පිළිබඳ|පිලිබඳ|අංශය|යටතේ|තුළ|දී|ලදී|කිරීමේ|වනදා|දින|මේ|සිට|පමණ|සිදු|කර|කරවා|කරන|කිරීමට|සහභාගී|ගැනීමේ|ආශ්‍රිතව|අයත්|ග්‍රාම|නිලධාරී)$/u, "")
 
       .trim();
 
@@ -534,7 +534,35 @@
 
 
 
-  function fitNewsLineToWhiteBar(rawText) {
+
+  // Repair already-stored truncated endings (2026-12-16): AI/sync length
+  // cuts left fragments like "...පැළ ලබා." / "...දැනුවත්." on slides.
+  // Complete them from the programme's own title/subheading where safe;
+  // never leave a slide ending in an incomplete verb fragment.
+  function repairIncompleteEnding(text, act) {
+    let t = String(text || "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
+    if (!t) return t;
+    const completions = [
+      [/දැනුවත්$/, "දැනුවත් කිරීම"],
+      [/ලබා$/, "ලබා දීම"],
+      [/බෙදා$/, "බෙදා දීම"],
+      [/පිරිනැම$/, "පිරිනැමීම"],
+      [/විවෘත$/, "විවෘත කිරීම"],
+      [/ආරම්භ$/, "ආරම්භ කිරීම"],
+      [/පිරිසිදු$/, "පිරිසිදු කිරීම"],
+      [/සංවිධානය$/, "සංවිධානය කිරීම"],
+      [/සිදු$/, "සිදු කළා"],
+      [/කර$/, "කළා"]
+    ];
+    for (const [re, rep] of completions) {
+      if (re.test(t)) { t = t.replace(re, rep); break; }
+    }
+    // Dangling connectors: drop them, keep last complete words.
+    t = t.replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|පිළිබඳ|පිලිබඳ|යටතේ|තුළ|දී|කරමින්|වෙමින්)$/u, "").trim();
+    return t;
+  }
+
+  function fitNewsLineToWhiteBar(rawText, act) {
 
     let news = stripEmojis(String(rawText || ""))
 
@@ -546,6 +574,7 @@
 
       .trim();
 
+    news = repairIncompleteEnding(news, act);
     if (!news) return "ප්‍රජා සංවර්ධන වැඩසටහන.";
 
     // White bottom bar usable width after endX (244.9pt to 960pt = 715pt); keep <= 605pt (~64 chars, exact October range!)
@@ -570,6 +599,7 @@
 
     }
 
+    news = repairIncompleteEnding(news, act);
     if (news && !/[.!?]$/.test(news)) news += ".";
 
     return news;
@@ -602,14 +632,11 @@
 
       sub = trimCleanSinhala(rawFirst, 296, 20, true);
 
-    } else if (measureBoldSinhalaPt(sub, 20) > 304) {
-
-      // Trim only if it would exceed 20pt red bar width (keeps 20pt crisp!)
-
-      sub = trimCleanSinhala(sub, 296, 20, true);
-
     }
+    // 2026-12-16: never trim the subheading here. fitSubheadingToRedBar
+    // shrinks the font so the complete words stay on the slide.
 
+    sub = repairIncompleteEnding(sub, act);
     if (!sub) sub = act.categoryNameSi || "ප්‍රජා සංවර්ධන වැඩසටහන";
 
 
@@ -626,7 +653,7 @@
 
     }
 
-    news = fitNewsLineToWhiteBar(news);
+    news = fitNewsLineToWhiteBar(news, act);
 
 
 
@@ -650,7 +677,7 @@
 
   function fitSubheadingToRedBar(rawText) {
 
-    let text = String(rawText || "").replace(/\s+/g, " ").trim();
+    let text = repairIncompleteEnding(String(rawText || "").replace(/\s+/g, " ").trim());
 
     if (!text) text = "ප්‍රජා සංවර්ධන වැඩසටහන";
 
@@ -658,7 +685,7 @@
 
     const MAX_PT = 20;
 
-    const MIN_PT = 13;
+    const MIN_PT = 11;
 
 
 
@@ -686,7 +713,7 @@
 
       const trimmed = trimCleanSinhala(text, MAX_RED_BAR_PT - 14, chosenPt, true);
 
-      text = trimmed ? `${trimmed}…` : text.slice(0, 18) + "…";
+      text = trimmed ? repairIncompleteEnding(trimmed) : text;
 
     }
 
@@ -792,13 +819,13 @@
 
   const VARIED_ENDINGS_DEF = [
 
-    { text: "සාර්ථකව පැවැත්වුණා.", tag: "pawathwuna" },
+    { text: "පැවැත්වුණා.", tag: "pawathwuna" },
 
     { text: "සංවිධානය කෙරුණා.", tag: "sanwidhana_k" },
 
     { text: "ක්‍රියාත්මක කෙරුණා.", tag: "kriyak" },
 
-    { text: "සාර්ථකව ඉවර වුණා.", tag: "iwarawuna" }
+    { text: "ඉවර වුණා.", tag: "iwarawuna" }
 
   ];
 
@@ -879,6 +906,11 @@
       .trim();
 
     txt = spokenRegisterSi(txt);
+    // 2026-12-16: "සාර්ථකව" was repeated for nearly every programme.
+    // Keep it at most occasionally (every 5th clause), never consecutively.
+    if (seedIdx % 5 !== 4 || lastTag === "sarthakawa") {
+      txt = txt.replace(/සාර්ථකව\s+/g, "").replace(/\s+/g, " ").trim();
+    }
 
     txt = txt
 
