@@ -535,134 +535,149 @@
 
 
 
-  // Complete-sentence repair (2026-12-16): news lines were half sentences
-  // ("...ශ්‍රමදානයකින්", "...පුහුණුවක්", "...දැනුවත්.") with no coherence.
-  // A slide news line must be ONE complete sentence fitted to the white
-  // bar by font size, never cut mid-sentence.
-  const COMPLETE_ENDINGS = /(පැවැත්වුණා|පැවැත්වුවා|කළා|දුන්නා|වුණා|කෙරුණා|එක්වුණා|ලැබුණා|ආරම්භ වුණා|විවෘත කෙරුණා|සංවිධානය කෙරුණා|ක්‍රියාත්මක වුණා|පිරිනැමුණා|බෙදා දුන්නා|ලබා දුන්නා|පිරිසිදු කළා|සමාලෝචනය කළා)$/u;
-  function isCompleteSentence(t) {
-    const x = String(t || "").trim().replace(/[.!?]+$/, "");
-    return x.length >= 25 && COMPLETE_ENDINGS.test(x);
-  }
-  function completeSentenceEnding(text) {
+// Short written news line (2026-12-16 user correction): TV-news
+  // ticker style, WRITTEN register, SHORT (35-60 chars), complete
+  // meaningful phrase. NOT spoken language: no පැවැත්වුණා / කළා /
+  // දුන්නා / වුණා endings. Nominal endings instead: කිරීම, දීම,
+  // පැවැත්වීම, ප්‍රදානය, ශ්‍රමදානය, වැඩසටහන.
+  // Geometry (template slide2.xml, slide 960x540pt): news TextBox 21
+  // off x=2788920 EMU = 219.6pt, ext cx=9080500 EMU = 715pt wide,
+  // wrap="none". Crawl animMotion ends at CRAWL_END_X=0.02631
+  // (relative to slide width) = +25.3pt, so at rest the text starts
+  // at 244.9pt. Text width <= 690pt => right edge <= 934.9pt, fully
+  // inside the 960pt slide / white bar after movement finishes.
+  // Crawl may START off-slide (user confirmed that is fine).
+  const NEWS_MAX_CHARS = 60;
+  const NEWS_MAX_WIDTH_PT = 690;
+  const NEWS_END_LEFT_PT = 244.9;
+  const SLIDE_W_PT = 960;
+  const SPOKEN_TO_WRITTEN = [
+    [/සාර්ථකව\s+/g, ""],
+    [/පැවැත්වුණා$/u, "පැවැත්වීම"], [/පැවැත්වුවා$/u, "පැවැත්වීම"],
+    [/පැවැත්විණි$/u, "පැවැත්වීම"], [/පවත්වන ලදී$/u, "පැවැත්වීම"],
+    [/ලබා දුන්නා$/u, "ලබා දීම"], [/බෙදා දුන්නා$/u, "බෙදා දීම"],
+    [/පිරිසිදු කළා$/u, "පිරිසිදු කිරීම"], [/සමාලෝචනය කළා$/u, "සමාලෝචනය"],
+    [/විවෘත කෙරුණා$/u, "විවෘත කිරීම"], [/සංවිධානය කෙරුණා$/u, "සංවිධානය කිරීම"],
+    [/ආරම්භ කෙරුණා$/u, "ආරම්භ කිරීම"], [/ක්‍රියාත්මක වුණා$/u, "ක්‍රියාත්මක කිරීම"],
+    [/\sසිදු කළා$/u, ""], [/\sසිදු කෙරුණා$/u, ""], [/කරන ලදී$/u, "කිරීම"], [/කෙරුණා$/u, "කිරීම"], [/කළා$/u, "කිරීම"],
+    [/දුන්නා$/u, "දීම"], [/පිරිනැමුණා$/u, "පිරිනැමීම"],
+    [/ලැබුණා$/u, "ලැබීම"], [/එක්වුණා$/u, "එක්වීම"], [/වුණා$/u, "වීම"],
+    [/වැඩසටහනක් පැවැත්වීම$/u, "වැඩසටහන"], [/වැඩසටහන පැවැත්වීම$/u, "වැඩසටහන"],
+    [/පුහුණුවක් පැවැත්වීම$/u, "පුහුණුව"], [/සායනයක් පැවැත්වීම$/u, "සායනය"],
+    [/දේශනාවක් පැවැත්වීම$/u, "දේශනාව"], [/රැස්වීමක් පැවැත්වීම$/u, "රැස්වීම"],
+    [/ශ්‍රමදානයක් ක්‍රියාත්මක කිරීම$/u, "ශ්‍රමදානය"],
+    [/වැඩසටහනක් ක්‍රියාත්මක කිරීම$/u, "වැඩසටහන"],
+    [/සේවාවක් ක්‍රියාත්මක කිරීම$/u, "සේවාව"],
+    [/ශ්‍රමදානයකින්$/u, "ශ්‍රමදානයකින් පිරිසිදු කිරීම"],
+    [/දැනුවත්$/u, "දැනුවත් කිරීම"], [/ලබා$/u, "ලබා දීම"], [/බෙදා$/u, "බෙදා දීම"],
+    [/විවෘත කර සුබ පැතීම$/u, "විවෘත කිරීම"],
+    [/\sසිදු කිරීම$/u, " කිරීම"], [/සිදු$/u, "කිරීම"], [/කර$/u, "කිරීම"],
+    [/දැනුවත් කිරීමේ වැඩසටහන$/u, "දැනුවත් කිරීම"]
+  ];
+  const DANGLING_END = /(කින්|දී|සඳහා|වෙත|පිළිබඳ|පිලිබඳ|අතර|කරමින්|වෙමින්|මගින්|මඟින්|යටතේ|තුළ|හා|සහ|වෙනුවෙන්|උදෙසා|ගැන|ආකාරය)$/u;
+  const WRITTEN_ENDING = /(කිරීම|ලබා දීම|බෙදා දීම|සැපයීම|බෙදාදීම|දීම|පැවැත්වීම|ප්‍රදානය|ශ්‍රමදානය|වැඩසටහන|පුහුණුව|සායනය|සේවය|සේවාව|රැස්වීම|දේශනාව|සල්පිල|සමාලෝචනය|පිරිනැමීම|ආරක්ෂාව|පැවැත්ම)$/u;
+  function toWrittenNewsStyle(text) {
     let t = String(text || "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
-    if (!t || isCompleteSentence(t)) return t;
-    const rules = [
-      [/දැනුවත්$/, "දැනුවත් කිරීමේ වැඩසටහනක් පැවැත්වුණා"],
-      [/ලබා$/, "ලබා දුන්නා"],
-      [/බෙදා$/, "බෙදා දුන්නා"],
-      [/පැවැත්වීම$/, "පැවැත්වුණා"],
-      [/සංවිධානය කිරීම$/, "සංවිධානය කෙරුණා"],
-      [/විවෘත කිරීම$/, "විවෘත කෙරුණා"],
-      [/ආරම්භ කිරීම$/, "ආරම්භ කෙරුණා"],
-      [/පිරිසිදු කිරීම$/, "පිරිසිදු කළා"],
-      [/ශ්‍රමදානය$/, "ශ්‍රමදානයක් ක්‍රියාත්මක වුණා"],
-      [/ශ්‍රමදානයකින්$/, "ශ්‍රමදානයකින් පිරිසිදු කළා"],
-      [/වැඩසටහනක්$/, "වැඩසටහනක් පැවැත්වුණා"],
-      [/පුහුණුවක්$/, "පුහුණුවක් පැවැත්වුණා"],
-      [/සායනයක්$/, "සායනයක් පැවැත්වුණා"],
-      [/දේශනයක්$/, "දේශනයක් පැවැත්වුණා"],
-      [/රැස්වීමක්$/, "රැස්වීමක් පැවැත්වුණා"],
-      [/කිරීම$/, "කිරීමේ වැඩසටහනක් පැවැත්වුණා"],
-      [/ලබා දීම$/, "ලබා දුන්නා"],
-      [/බෙදා දීම$/, "බෙදා දුන්නා"],
-      [/සැපයීම$/, "සැපයීම සිදු කළා"],
-      [/ප්‍රදානය$/, "ප්‍රදානය කෙරුණා"],
-      [/ජංගම සේවාව$/, "ජංගම සේවාවක් ක්‍රියාත්මක වුණා"],
-      [/සේවය$/, "සේවාවක් ක්‍රියාත්මක වුණා"],
-      [/සිදු$/, "සිදු කළා"],
-      [/කර$/, "කළා"]
-    ];
-    for (const [re, rep] of rules) {
-      if (re.test(t)) return t.replace(re, rep);
+    t = t.replace(/^(✦|●|•)\s*/, "");
+    t = t.replace(/යේදී(\s|$)/gu, "යේ$1").replace(/^සිදුකළ\s+/u, "");
+    for (const [re, rep] of SPOKEN_TO_WRITTEN) t = t.replace(re, rep);
+    // Drop dangling connector words, then re-apply ending repair.
+    let words = t.split(" ").filter(Boolean);
+    while (words.length > 3 && DANGLING_END.test(words[words.length - 1])) words.pop();
+    t = words.join(" ");
+    for (const [re, rep] of SPOKEN_TO_WRITTEN) t = t.replace(re, rep);
+    return t.trim();
+  }
+  function shortenNewsLine(text) {
+    let t = toWrittenNewsStyle(text);
+    if (t.length <= NEWS_MAX_CHARS) return t;
+    // 1) Drop leading agent/instrument clause (…සහභාගීත්වයෙන් etc.)
+    t = t.replace(/^.{0,45}?(සහභාගීත්වයෙන්|අනුග්‍රහයෙන්|මඟපෙන්වීමෙන්|සම්පත්දායකත්වයෙන්|මෙහෙයවීමෙන්|දායකත්වයෙන්)\s+/u, (m) => (t.length - m.length >= 28 ? "" : m));
+    if (t.length <= NEWS_MAX_CHARS) return toWrittenNewsStyle(t);
+    // 2) Drop leading purpose/beneficiary clause
+    t = t.replace(/^.{0,40}?(වෙනුවෙන්|උදෙසා)\s+/u, (m) => (t.length - m.length >= 28 ? "" : m));
+    t = t.replace(/\s+විශේෂ\s+/g, " ").replace(/^විශේෂ\s+/u, "");
+    if (t.length <= NEWS_MAX_CHARS) return toWrittenNewsStyle(t);
+    // 3) Compress verbose phrases
+    t = t.replace(/නිවැරදිව සිදු කරන ආකාරය පිළිබඳ\s*/u, "පිළිබඳ ")
+         .replace(/සිදු කරන ආකාරය පිළිබඳ\s*/u, "පිළිබඳ ")
+         .replace(/කරන ආකාරය පිළිබඳ\s*/u, "පිළිබඳ ")
+         .replace(/දැනුවත් කිරීමේ වැඩසටහන$/u, "දැනුවත් කිරීම")
+         .replace(/පුහුණු වැඩසටහන$/u, "පුහුණුව");
+    if (t.length <= NEWS_MAX_CHARS) return toWrittenNewsStyle(t);
+    // 4) Keep the tail (programme object + nominal ending), whole
+    // words only. This preserves what was done instead of dropping
+    // the object noun (e.g. "මහන මැෂින් ලබා දීම").
+    const words = t.split(" ");
+    let tail = "";
+    for (let i = words.length - 1; i >= 0; i--) {
+      const cand = tail ? words[i] + " " + tail : words[i];
+      if (cand.length > NEWS_MAX_CHARS) break;
+      tail = cand;
     }
-    // Dangling instrumental/locative/purpose endings: trim back to the
-    // last clause that can stand, then complete it. Never leave
-    // …කින් / …දී / …සඳහා / …වෙත / …පිළිබඳ / …අතර / …කරමින් hanging.
-    if (/(කින්|දී|සඳහා|වෙත|පිළිබඳ|පිලිබඳ|අතර|කරමින්|වෙමින්|මගින්|මඟින්|යටතේ|තුළ|හා|සහ|වෙනුවෙන්)$/u.test(t)) {
-      const words = t.split(" ");
-      while (words.length > 4 && /(කින්|දී|සඳහා|වෙත|පිළිබඳ|පිලිබඳ|අතර|කරමින්|වෙමින්|මගින්|මඟින්|යටතේ|තුළ|හා|සහ|වෙනුවෙන්)$/u.test(words[words.length - 1])) words.pop();
-      t = words.join(" ");
-      if (isCompleteSentence(t)) return t;
-      for (const [re, rep] of rules) if (re.test(t)) return t.replace(re, rep);
-      return t + " වැඩසටහනක් පැවැත්වුණා";
-    }
-    return t;
+    let tailWords = tail.split(" ").filter(Boolean);
+    while (tailWords.length > 3 && /(ගේ|වන්ගේ|යන්ගේ|කින්|දී|සඳහා|වෙත|පිළිබඳ|හා|සහ)$/u.test(tailWords[0])) tailWords.shift();
+    if (tailWords.join(" ").length >= 28) return toWrittenNewsStyle(tailWords.join(" "));
+    return toWrittenNewsStyle(tail);
   }
   function repairIncompleteEnding(text, act) {
-    return completeSentenceEnding(text);
+    return shortenNewsLine(text);
   }
-  // Subheading is a complete noun phrase, not a sentence: complete
-  // fragments (දැනුවත් -> දැනුවත් කිරීම) and drop dangling connectors,
-  // never append a verb ending.
+  // Subheading/sub-topic: says WHAT the programme is, short complete
+  // noun phrase for the red bar. Never a spoken sentence.
   function repairSubheading(text) {
-    let t = String(text || "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
-    const rules = [[/දැනුවත්$/, "දැනුවත් කිරීම"], [/ලබා$/, "ලබා දීම"], [/බෙදා$/, "බෙදා දීම"],
-      [/විවෘත$/, "විවෘත කිරීම"], [/ආරම්භ$/, "ආරම්භ කිරීම"], [/පිරිසිදු$/, "පිරිසිදු කිරීම"],
-      [/පැවැත්වීම$/, "වැඩසටහන"], [/සිදු$/, "සිදු කිරීම"]];
+    let t = toWrittenNewsStyle(text);
+    const rules = [[/දැනුවත්$/u, "දැනුවත් කිරීම"], [/ලබා$/u, "ලබා දීම"], [/බෙදා$/u, "බෙදා දීම"],
+      [/විවෘත$/u, "විවෘත කිරීම"], [/ආරම්භ$/u, "ආරම්භ කිරීම"], [/පිරිසිදු$/u, "පිරිසිදු කිරීම"],
+      [/පැවැත්වීම$/u, "වැඩසටහන"]];
     for (const [re, rep] of rules) if (re.test(t)) { t = t.replace(re, rep); break; }
-    t = t.replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|පිළිබඳ|පිලිබඳ|යටතේ|තුළ|දී|කරමින්|වෙමින්|කින්|වෙත|අතර)$/u, "").trim();
     return t;
   }
-  // Build the best complete news sentence for a programme: prefer the
-  // description's first complete sentence (richest, coherent), then the
-  // stored news line completed, then the script clause.
-  function buildCompleteNewsLine(act, rawNews) {
+  // Build the short written news line: prefer stored AI news line,
+  // then title core, then description first sentence. Score for
+  // 35-60 chars, written nominal ending, concrete numbers, and not
+  // merely repeating the subheading.
+  function buildShortNewsLine(act, rawNews) {
+    act = act || {};
+    const sub = repairSubheading(act.pptxSubheadingSi || "");
     const candidates = [];
-    const desc = extractCoreDescription(act || {});
-    if (desc) {
-      const sents = desc.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
-      if (sents[0]) candidates.push(sents[0]);
-      if (sents[0] && sents[1] && (sents[0].length + sents[1].length) <= 115) candidates.push(sents[0] + " " + sents[1]);
-    }
     if (rawNews) candidates.push(String(rawNews));
-    if (act && act.pptxNewsLineSi) candidates.push(String(act.pptxNewsLineSi));
-    if (act && act.newsScriptClauseSi) candidates.push(String(act.newsScriptClauseSi));
-    let best = "";
-    let bestScore = -1;
-    for (const c of candidates) {
-      let t = stripEmojis(c).replace(/^[✦●•]\s*/, "").replace(/\s+/g, " ").trim();
-      t = completeSentenceEnding(t);
-      if (!t) continue;
-      let score = 0;
-      if (isCompleteSentence(t)) score += 50;
-      if (t.length >= 55 && t.length <= 115) score += 30;
-      else if (t.length >= 40 && t.length < 55) score += 18;
-      else if (t.length > 115 && t.length <= 140) score += 12;
-      if (/\d/.test(t)) score += 4; // concrete numbers read well on ticker
+    if (act.pptxNewsLineSi) candidates.push(String(act.pptxNewsLineSi));
+    const titleCore = String(act.titleSi || act.title || "").split(/\s*[–—-]\s*/).slice(1).join(" - ");
+    if (titleCore) candidates.push(titleCore);
+    const desc = extractCoreDescription(act);
+    if (desc) candidates.push(desc.split(/(?<=[.!?])\s+/)[0]);
+    let best = "", bestScore = -1;
+    candidates.forEach((c, idx) => {
+      const t = shortenNewsLine(stripEmojis(c));
+      if (!t || t.length < 15) return;
+      let score = Math.max(0, 12 - idx * 6);
+      if (t.length >= 35 && t.length <= NEWS_MAX_CHARS) score += 40;
+      else if (t.length >= 25 && t.length < 35) score += 25;
+      if (WRITTEN_ENDING.test(t)) score += 30;
+      if (/\d/.test(t)) score += 6;
+      if (/(ලබා දීම|බෙදා දීම|පිරිසිදු කිරීම|දැනුවත් කිරීම)$/u.test(t)) score += 8;
+      if (/\sදීම$/u.test(t) && !/(ලබා|බෙදා) දීම$/u.test(t)) score -= 15;
+      if (sub && t === sub) score -= 20;
+      if (/(පැවැත්වුණා|කළා|දුන්නා|වුණා|කෙරුණා)$/u.test(t)) score -= 50;
       if (score > bestScore) { bestScore = score; best = t; }
-    }
-    if (!best) best = "ප්‍රජා සංවර්ධන වැඩසටහනක් පැවැත්වුණා";
-    // Too long even at min font: shorten by dropping leading adverbial
-    // clause / trailing subordinate clause at word boundaries, keeping
-    // a complete ending. Never cut mid-sentence.
-    if (best.length > 125) {
-      const parts = best.split(/,\s+/);
-      if (parts.length > 1) {
-        const tail = completeSentenceEnding(parts.slice(1).join(", "));
-        if (tail.length >= 40 && tail.length <= 125 && isCompleteSentence(tail)) best = tail;
-      }
-    }
-    if (best.length > 125) {
-      const words = best.replace(/[.!?]+$/, "").split(" ");
-      // keep first ~18 words + complete ending verb from the end
-      const ending = words.slice(-2).join(" ");
-      let core = words.slice(0, 16).join(" ");
-      core = completeSentenceEnding(core);
-      best = isCompleteSentence(core) ? core : (core + " " + ending);
-    }
-    best = completeSentenceEnding(best);
-    if (!/[.!?]$/.test(best)) best += ".";
+    });
+    if (!best) best = sub || "ප්‍රජා සංවර්ධන වැඩසටහන";
     return best;
   }
-  // Fit to the white bar by shrinking font (18pt -> 12.5pt min readable),
-  // using the full usable width. Returns {text, szHundredths}.
+  function buildCompleteNewsLine(act, rawNews) {
+    return buildShortNewsLine(act, rawNews);
+  }
+  // Fit inside white bar at crawl END: shrink font only if the short
+  // line still exceeds 690pt (right edge would pass 934.9pt).
   function fitNewsLineWithFont(rawText, act) {
-    const MAX_WHITE_BAR_PT = 690; // usable white-bar width (bar ~715pt)
-    let news = buildCompleteNewsLine(act || {}, rawText);
+    const news = buildShortNewsLine(act || {}, rawText);
     let pt = 18;
-    while (pt > 12.5 && measureSinhalaPt("✦ " + news, pt, false) > MAX_WHITE_BAR_PT) pt -= 0.5;
-    return { text: news, szHundredths: Math.round(pt * 100), fontPt: pt };
+    while (pt > 14 && measureSinhalaPt("✦ " + news, pt, false) > NEWS_MAX_WIDTH_PT) pt -= 0.5;
+    const textWidthPt = measureSinhalaPt("✦ " + news, pt, false);
+    return { text: news, szHundredths: Math.round(pt * 100), fontPt: pt,
+             textWidthPt, endLeftPt: NEWS_END_LEFT_PT,
+             endRightPt: NEWS_END_LEFT_PT + textWidthPt, slideWPt: SLIDE_W_PT };
   }
   function fitNewsLineToWhiteBar(rawText, act) {
     return fitNewsLineWithFont(rawText, act).text;
@@ -701,7 +716,7 @@
 
 
 
-    // 2. News Line: prefer AI-generated pptxNewsLineSi (42-62 chars, exact October style & fits inside white bar!)
+    // 2. News Line: short written TV-news style (35-60 chars), fits white bar at crawl end
 
     let news = stripEmojis(String(act.pptxNewsLineSi || "")).trim();
 
