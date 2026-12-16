@@ -78,6 +78,78 @@
 
 
 
+  const AUDIO_TOMBSTONE_STORAGE = "cdc_audio_deleted_v1";
+
+  // A stored division audio is identified by division + month(s) + programme
+  // IDs. The exact ID set is preferred, but removing/adding a programme
+  // (e.g. deleting a duplicate) must not orphan the audio: a stored set that
+  // is a subset/superset of the current set, or overlaps it by >= 50% of the
+  // larger set, still matches. A different month never matches when both
+  // months are known; legacy records without a month match on IDs alone.
+  function parseAudioPersistKey(key) {
+    const s = String(key || "");
+    const i = s.indexOf("::");
+    if (i < 0) return null;
+    return { divKey: s.slice(0, i), ids: s.slice(i + 2).split(",").map((x) => x.trim()).filter(Boolean) };
+  }
+
+  function audioSetMatch(candidate, target) {
+    if (!candidate || !target || !candidate.divKey || candidate.divKey !== target.divKey) return null;
+    const candMonths = candidate.months || [];
+    const tgtMonths = target.months || [];
+    if (candMonths.length && tgtMonths.length && !candMonths.some((m) => tgtMonths.includes(m))) return null;
+    const candIds = [...new Set(candidate.ids || [])];
+    const tgtIds = [...new Set(target.ids || [])];
+    if (!candIds.length || !tgtIds.length) {
+      return candMonths.length && tgtMonths.length
+        ? { exact: false, overlap: 0, ratio: 0, candidateSubset: true, candidateSuperset: true, monthOnly: true }
+        : null;
+    }
+    const tgtSet = new Set(tgtIds);
+    const overlap = candIds.filter((id) => tgtSet.has(id)).length;
+    if (!overlap) return null;
+    const candidateSubset = overlap === candIds.length; // stored set ⊆ current set (programme added)
+    const candidateSuperset = overlap === tgtIds.length; // current set ⊆ stored set (programme removed)
+    const exact = candidateSubset && candidateSuperset;
+    const ratio = overlap / Math.max(candIds.length, tgtIds.length);
+    if (!exact && !candidateSubset && !candidateSuperset && ratio < 0.5) return null;
+    return { exact, overlap, ratio, candidateSubset, candidateSuperset, monthOnly: false };
+  }
+
+  function bestAudioMatch(candidates, target) {
+    const scored = [];
+    for (const c of candidates || []) {
+      const match = audioSetMatch(c, target);
+      if (match) scored.push({ ...c, match });
+    }
+    scored.sort((a, b) =>
+      Number(b.match.exact) - Number(a.match.exact) ||
+      b.match.overlap - a.match.overlap ||
+      b.match.ratio - a.match.ratio ||
+      (b.savedAt || b.generatedAt || 0) - (a.savedAt || a.generatedAt || 0)
+    );
+    return scored[0] || null;
+  }
+
+  // Deleted audio must not resurrect through the fallback above: a tombstone
+  // (division + months + IDs at deletion time) blocks any copy saved before
+  // the deletion. Audio generated/uploaded after the deletion is newer and
+  // is not blocked; explicit regenerate/upload also clears the tombstone.
+  function tombstoneBlocksAudio(tombstones, candidate, target) {
+    for (const tomb of tombstones || []) {
+      if (!tomb || tomb.divKey !== target.divKey) continue;
+      const tombMonths = tomb.months || [];
+      const tgtMonths = target.months || [];
+      if (tombMonths.length && tgtMonths.length && !tombMonths.some((m) => tgtMonths.includes(m))) continue;
+      const candTime = candidate.savedAt || candidate.generatedAt || 0;
+      if (candTime && tomb.deletedAt && candTime > tomb.deletedAt) continue;
+      const tombTarget = { divKey: tomb.divKey, ids: tomb.ids || [], months: tombMonths };
+      if (audioSetMatch(candidate, tombTarget) || audioSetMatch(target, tombTarget)) return true;
+      if (candTime && tomb.deletedAt && candTime <= tomb.deletedAt) return true;
+    }
+    return false;
+  }
+
   function createController(ctx) {
 
     const { state, getActiveGroups, refreshTabUI, loadJSZip, flushScriptEdits, openScriptEditor } = ctx;
@@ -116,9 +188,43 @@
       const d = (grp.items && grp.items[0] && (grp.items[0].date || grp.items[0].activityDate)) || "";
       return String(d).slice(0, 7);
     }
+    function _grpDivKey(grp) {
+      return (grp.info && grp.info.key) ? grp.info.key : grp.groupKey;
+    }
+    function _grpIds(grp) {
+      return [...new Set((grp.items || []).map((i) => i.id || i.activityId || "").filter(Boolean))].sort();
+    }
+    function _grpMonths(grp) {
+      return [...new Set((grp.items || []).map((i) => String(i.date || i.activityDate || "").slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m)))].sort();
+    }
+    function _audioTarget(grp) {
+      return { divKey: _grpDivKey(grp), ids: _grpIds(grp), months: _grpMonths(grp) };
+    }
     function _persistKey(grp) {
-      const ids = (grp.items || []).map((i) => i.id || i.activityId || "").filter(Boolean).sort().join(",");
-      return `${grp.info && grp.info.key ? grp.info.key : grp.groupKey}::${ids}`;
+      return `${_grpDivKey(grp)}::${_grpIds(grp).join(",")}`;
+    }
+    function _readTombstones() {
+      try {
+        const v = JSON.parse(localStorage.getItem(AUDIO_TOMBSTONE_STORAGE) || "[]");
+        return Array.isArray(v) ? v : [];
+      } catch (_) { return []; }
+    }
+    function _writeTombstones(list) {
+      try { localStorage.setItem(AUDIO_TOMBSTONE_STORAGE, JSON.stringify(list.slice(-200))); } catch (_) {}
+    }
+    function _addTombstone(grp) {
+      const t = _audioTarget(grp);
+      const list = _readTombstones().filter((x) => !(x.divKey === t.divKey && JSON.stringify(x.months || []) === JSON.stringify(t.months)));
+      list.push({ ...t, deletedAt: Date.now() });
+      _writeTombstones(list);
+    }
+    function _clearTombstone(grp) {
+      const t = _audioTarget(grp);
+      _writeTombstones(_readTombstones().filter((x) => !(x.divKey === t.divKey &&
+        (!(x.months || []).length || !t.months.length || x.months.some((m) => t.months.includes(m))))));
+    }
+    function _isTombstoned(grp, candidate) {
+      return tombstoneBlocksAudio(_readTombstones(), candidate, _audioTarget(grp));
     }
     function _idbOpen() {
       return new Promise((resolve, reject) => {
@@ -135,15 +241,30 @@
     async function _idbDelete(key) {
       try { const db = await _idbOpen(); await new Promise((res, rej) => { const tx = db.transaction(_IDB_STORE, "readwrite"); tx.objectStore(_IDB_STORE).delete(key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); db.close(); } catch (_) {}
     }
-    async function _idbDeleteDivision(grp) {
-      const prefix = `${grp.info && grp.info.key ? grp.info.key : grp.groupKey}::`;
+    async function _idbDeleteMatching(grp, keepKey) {
+      const target = _audioTarget(grp);
+      const pk = _persistKey(grp);
       try {
         const db = await _idbOpen();
         await new Promise((res, rej) => {
           const tx = db.transaction(_IDB_STORE, "readwrite");
-          const rq = tx.objectStore(_IDB_STORE).getAllKeys();
-          rq.onsuccess = () => { (rq.result || []).forEach((k) => { if (String(k).startsWith(prefix)) tx.objectStore(_IDB_STORE).delete(k); }); };
-          tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+          const rq = tx.objectStore(_IDB_STORE).getAll();
+          rq.onsuccess = () => {
+            (rq.result || []).forEach((rec) => {
+              if (!rec || rec.key === keepKey) return;
+              const parsed = parseAudioPersistKey(rec.key);
+              const cand = {
+                divKey: rec.divKey || (parsed && parsed.divKey),
+                ids: rec.ids || (parsed && parsed.ids) || [],
+                months: rec.months || (rec.ym ? [rec.ym] : [])
+              };
+              if (rec.key === pk || audioSetMatch(cand, target)) {
+                tx.objectStore(_IDB_STORE).delete(rec.key);
+              }
+            });
+          };
+          tx.oncomplete = res;
+          tx.onerror = () => rej(tx.error);
         });
         db.close();
       } catch (_) {}
@@ -160,78 +281,136 @@
         db.close();
       } catch (_) { return 0; }
       if (!recs.length) return 0;
-      const byKey = new Map(recs.map((r) => [r.key, r]));
+      const candidates = recs.filter((r) => r && r.key && r.bytes).map((r) => {
+        const p = parseAudioPersistKey(r.key);
+        return {
+          key: r.key, rec: r,
+          divKey: r.divKey || (p && p.divKey),
+          ids: r.ids || (p && p.ids) || [],
+          months: r.months || (r.ym ? [r.ym] : []),
+          savedAt: r.savedAt || r.generatedAt || 0
+        };
+      });
+      const claimed = new Set();
       let loaded = 0;
       for (const grp of groups) {
         const key = _persistKey(grp);
         if (_restoredKeys.has(key) || getDivisionAudio(grp)) continue;
-        const rec = byKey.get(key);
-        if (!rec || !rec.bytes) continue;
+        const best = bestAudioMatch(candidates.filter((c) => !claimed.has(c.key)), _audioTarget(grp));
+        if (!best) continue;
+        if (_isTombstoned(grp, best)) continue;
+        claimed.add(best.key);
         _restoredKeys.add(key);
         try {
+          const rec = best.rec;
           const buf = rec.bytes instanceof ArrayBuffer ? rec.bytes : new Uint8Array(rec.bytes).buffer;
           const analyzed = await AudioEngine.decodeAndAnalyzeAudio(buf.slice(0), rec.name || "voiceover.wav", grp.sentences, grp.items.length, "auto");
-          analyzed.matchReason = rec.matchReason || "Save කළ Audio";
+          analyzed.matchReason = best.match.exact
+            ? (rec.matchReason || "Save කළ Audio")
+            : `${rec.matchReason || "Save කළ Audio"} • වැඩසටහන් ලැයිස්තුව වෙනස් වුණත් තියාගත් Audio — අවශ්‍ය නම් නැවත සාදන්න`;
           if (rec.generatedAt) analyzed.generatedAt = rec.generatedAt;
-          setDivisionAudio(grp, analyzed);
+          analyzed._savedAt = rec.savedAt || rec.generatedAt || 0;
+          // setDivisionAudio writes the record under the current set key
+          // (migration); untick state and any tombstone are preserved.
+          setDivisionAudio(grp, analyzed, { restore: true, preserveExcluded: true, keepTombstone: true });
+          if (!best.match.exact && (best.match.candidateSubset || best.match.candidateSuperset) && best.key !== key) {
+            _idbDelete(best.key);
+          }
           loaded++;
-        } catch (_) {}
+        } catch (_) { _restoredKeys.delete(key); }
       }
       if (loaded) refreshTabUI();
       return loaded;
     }
 
     function getDivisionAudio(grp) {
-
       if (!grp) return null;
-
-      return state.divisionAudios[_persistKey(grp)] || null;
-
+      const pk = _persistKey(grp);
+      if (state.divisionAudios[pk]) return state.divisionAudios[pk];
+      const candidates = Object.keys(state.divisionAudios).map((k) => {
+        const p = parseAudioPersistKey(k);
+        const e = state.divisionAudios[k];
+        return {
+          key: k, entry: e,
+          divKey: (p && p.divKey) || "",
+          ids: (e && e._ids) || (p && p.ids) || [],
+          months: (e && e._months) || [],
+          savedAt: (e && (e._savedAt || e.generatedAt)) || 0
+        };
+      });
+      const best = bestAudioMatch(candidates, _audioTarget(grp));
+      if (!best || !best.entry) return null;
+      // Re-key in memory to the current programme set so the audio stays
+      // offered when the set changes mid-session. The IndexedDB record is
+      // migrated on restore/set and fallback-matches until then.
+      delete state.divisionAudios[best.key];
+      state.divisionAudios[pk] = best.entry;
+      best.entry._ids = _grpIds(grp);
+      best.entry._months = _grpMonths(grp);
+      if (!best.match.exact && best.entry.matchReason && !best.entry.matchReason.includes("වැඩසටහන් ලැයිස්තුව වෙනස්")) {
+        best.entry.matchReason += " • වැඩසටහන් ලැයිස්තුව වෙනස් වුණත් තියාගත් Audio — අවශ්‍ය නම් නැවත සාදන්න";
+      }
+      return best.entry;
     }
 
-
-
-    function setDivisionAudio(grp, entry) {
-
+    function setDivisionAudio(grp, entry, opts = {}) {
       const divKey = grp.info && grp.info.key ? grp.info.key : "";
-
       const pk = _persistKey(grp);
-
-      const oldEntry = state.divisionAudios[pk];
-      if (oldEntry && oldEntry.objectUrl && oldEntry.objectUrl !== (entry && entry.objectUrl)) {
-        try { URL.revokeObjectURL(oldEntry.objectUrl); } catch (_) {}
-      }
-      delete state.divisionAudios[pk];
-
-      if (state.excludedAudioKeys) {
+      const target = _audioTarget(grp);
+      const wasExcluded = !!(state.excludedAudioKeys &&
+        (state.excludedAudioKeys.has(grp.groupKey) || (divKey && state.excludedAudioKeys.has(divKey))));
+      // Remove every in-memory copy matching this division+month+set, so a
+      // deleted or replaced audio cannot reappear under an old set key.
+      Object.keys(state.divisionAudios).forEach((k) => {
+        const e = state.divisionAudios[k];
+        if (entry && e === entry) return;
+        const p = parseAudioPersistKey(k);
+        const cand = {
+          divKey: (p && p.divKey) || "",
+          ids: (e && e._ids) || (p && p.ids) || [],
+          months: (e && e._months) || []
+        };
+        if (k === pk || audioSetMatch(cand, target)) {
+          if (e && e.objectUrl && e.objectUrl !== (entry && entry.objectUrl)) {
+            try { URL.revokeObjectURL(e.objectUrl); } catch (_) {}
+          }
+          delete state.divisionAudios[k];
+        }
+      });
+      if (state.excludedAudioKeys && !opts.preserveExcluded) {
         state.excludedAudioKeys.delete(grp.groupKey);
         if (divKey) state.excludedAudioKeys.delete(divKey);
       }
-
       if (!entry) {
-
-        _idbDelete(pk);
+        _addTombstone(grp);
+        _idbDeleteMatching(grp, null);
         if (window.CdcDriveWork && CdcDriveWork.isConnected()) CdcDriveWork.removeAudio(_grpYm(grp), divKey).catch(() => {});
-
-      } else {
-
-        state.divisionAudios[pk] = entry;
-
-        if (state.excludedAudioKeys) state.excludedAudioKeys.delete(grp.groupKey);
-
-        if (entry.bytes) {
-          const b = entry.bytes;
-          _idbPut({ key: pk, name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "", bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), savedAt: Date.now(), generatedAt: entry.generatedAt || 0 });
-          if (entry.generatedAt && !entry._fromDrive && _isDriveSaveOn(_grpYm(grp)) && window.CdcDriveWork && CdcDriveWork.isConnected()) {
-            CdcDriveWork.pushAudio(_grpYm(grp), divKey, b, { generatedAt: entry.generatedAt, slideDurations: entry.slideDurations || null, name: entry.name || "voiceover.wav" }).catch(() => {});
-          }
-        }
-
+        return;
       }
-
+      if (!opts.keepTombstone) _clearTombstone(grp);
+      entry._ids = target.ids;
+      entry._months = target.months;
+      if (!entry._savedAt) entry._savedAt = Date.now();
+      state.divisionAudios[pk] = entry;
+      if (opts.preserveExcluded && wasExcluded && state.excludedAudioKeys) {
+        state.excludedAudioKeys.add(grp.groupKey);
+      }
+      if (entry.bytes) {
+        const b = entry.bytes;
+        _idbPut({
+          key: pk, divKey: target.divKey, ids: target.ids, months: target.months, ym: _grpYm(grp),
+          name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "",
+          bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
+          savedAt: entry._savedAt, generatedAt: entry.generatedAt || 0
+        });
+        // Explicit generate/upload replaces older matching records; restore
+        // paths keep them (migration/pruning is handled by the caller).
+        if (!opts.restore) _idbDeleteMatching(grp, pk);
+        if (entry.generatedAt && !entry._fromDrive && _isDriveSaveOn(_grpYm(grp)) && window.CdcDriveWork && CdcDriveWork.isConnected()) {
+          CdcDriveWork.pushAudio(_grpYm(grp), divKey, b, { generatedAt: entry.generatedAt, slideDurations: entry.slideDurations || null, name: entry.name || "voiceover.wav" }).catch(() => {});
+        }
+      }
     }
-
-
 
     function ensureSlideDurationsMatchCount(entry, grp) {
 
@@ -1096,6 +1275,7 @@
 
             const grpMonths = new Set((grp.items || []).map((i) => String(i.date || i.activityDate || "").slice(0, 7)).filter(Boolean));
             if (grpMonths.size !== 1 || !grpMonths.has(ym)) continue;
+            if (!force && _isTombstoned(grp, { divKey: grp.info && grp.info.key, ids: _grpIds(grp), months: [ym], savedAt: item.generatedAt || 0 })) continue;
 
             try {
 
@@ -1123,7 +1303,7 @@
 
               analyzed.matchReason = `Server Audio (${item.voice || "Leda"} • Key අවශ්‍ය නැත)`;
 
-              setDivisionAudio(grp, analyzed);
+              setDivisionAudio(grp, analyzed, { restore: true, preserveExcluded: true, keepTombstone: !force });
 
               loadedCount++;
 
@@ -1198,12 +1378,13 @@
         try {
           const got = await CdcDriveWork.pullAudio(_grpYm(grp), grp.info && grp.info.key);
           if (!got || !got.bytes) continue;
+          if (_isTombstoned(grp, { divKey: grp.info && grp.info.key, ids: _grpIds(grp), months: [_grpYm(grp)], savedAt: (got.meta && got.meta.generatedAt) || 0 })) continue;
           const analyzed = await AudioEngine.decodeAndAnalyzeAudio(got.bytes.slice(0), (got.meta && got.meta.name) || "voiceover.wav", grp.sentences, grp.items.length, "auto");
           analyzed.matchReason = "Drive එකෙන් Load කළ Audio";
           analyzed.generatedAt = (got.meta && got.meta.generatedAt) || Date.now();
           if (got.meta && Array.isArray(got.meta.slideDurations)) analyzed.slideDurations = got.meta.slideDurations;
           analyzed._fromDrive = true;
-          setDivisionAudio(grp, analyzed);
+          setDivisionAudio(grp, analyzed, { restore: true, preserveExcluded: true, keepTombstone: true });
           loaded++;
         } catch (_) {}
       }
@@ -2348,6 +2529,8 @@
 
           });
 
+          getActiveGroups().forEach((g) => _addTombstone(g));
+
           state.divisionAudios = {};
 
           _idbClear();
@@ -2384,7 +2567,10 @@
 
 
 
-  window.CDCPptxAudioUI = { createController };
+  window.CDCPptxAudioUI = {
+    createController,
+    audioMatch: { parseAudioPersistKey, audioSetMatch, bestAudioMatch, tombstoneBlocksAudio }
+  };
 
 })();
 
