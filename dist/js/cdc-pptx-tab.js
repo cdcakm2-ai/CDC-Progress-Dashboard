@@ -535,78 +535,138 @@
 
 
 
-  // Repair already-stored truncated endings (2026-12-16): AI/sync length
-  // cuts left fragments like "...පැළ ලබා." / "...දැනුවත්." on slides.
-  // Complete them from the programme's own title/subheading where safe;
-  // never leave a slide ending in an incomplete verb fragment.
-  function repairIncompleteEnding(text, act) {
+  // Complete-sentence repair (2026-12-16): news lines were half sentences
+  // ("...ශ්‍රමදානයකින්", "...පුහුණුවක්", "...දැනුවත්.") with no coherence.
+  // A slide news line must be ONE complete sentence fitted to the white
+  // bar by font size, never cut mid-sentence.
+  const COMPLETE_ENDINGS = /(පැවැත්වුණා|පැවැත්වුවා|කළා|දුන්නා|වුණා|කෙරුණා|එක්වුණා|ලැබුණා|ආරම්භ වුණා|විවෘත කෙරුණා|සංවිධානය කෙරුණා|ක්‍රියාත්මක වුණා|පිරිනැමුණා|බෙදා දුන්නා|ලබා දුන්නා|පිරිසිදු කළා|සමාලෝචනය කළා)$/u;
+  function isCompleteSentence(t) {
+    const x = String(t || "").trim().replace(/[.!?]+$/, "");
+    return x.length >= 25 && COMPLETE_ENDINGS.test(x);
+  }
+  function completeSentenceEnding(text) {
     let t = String(text || "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
-    if (!t) return t;
-    const completions = [
-      [/දැනුවත්$/, "දැනුවත් කිරීම"],
-      [/ලබා$/, "ලබා දීම"],
-      [/බෙදා$/, "බෙදා දීම"],
-      [/පිරිනැම$/, "පිරිනැමීම"],
-      [/විවෘත$/, "විවෘත කිරීම"],
-      [/ආරම්භ$/, "ආරම්භ කිරීම"],
-      [/පිරිසිදු$/, "පිරිසිදු කිරීම"],
-      [/සංවිධානය$/, "සංවිධානය කිරීම"],
+    if (!t || isCompleteSentence(t)) return t;
+    const rules = [
+      [/දැනුවත්$/, "දැනුවත් කිරීමේ වැඩසටහනක් පැවැත්වුණා"],
+      [/ලබා$/, "ලබා දුන්නා"],
+      [/බෙදා$/, "බෙදා දුන්නා"],
+      [/පැවැත්වීම$/, "පැවැත්වුණා"],
+      [/සංවිධානය කිරීම$/, "සංවිධානය කෙරුණා"],
+      [/විවෘත කිරීම$/, "විවෘත කෙරුණා"],
+      [/ආරම්භ කිරීම$/, "ආරම්භ කෙරුණා"],
+      [/පිරිසිදු කිරීම$/, "පිරිසිදු කළා"],
+      [/ශ්‍රමදානය$/, "ශ්‍රමදානයක් ක්‍රියාත්මක වුණා"],
+      [/ශ්‍රමදානයකින්$/, "ශ්‍රමදානයකින් පිරිසිදු කළා"],
+      [/වැඩසටහනක්$/, "වැඩසටහනක් පැවැත්වුණා"],
+      [/පුහුණුවක්$/, "පුහුණුවක් පැවැත්වුණා"],
+      [/සායනයක්$/, "සායනයක් පැවැත්වුණා"],
+      [/දේශනයක්$/, "දේශනයක් පැවැත්වුණා"],
+      [/රැස්වීමක්$/, "රැස්වීමක් පැවැත්වුණා"],
+      [/කිරීම$/, "කිරීමේ වැඩසටහනක් පැවැත්වුණා"],
+      [/ලබා දීම$/, "ලබා දුන්නා"],
+      [/බෙදා දීම$/, "බෙදා දුන්නා"],
+      [/සැපයීම$/, "සැපයීම සිදු කළා"],
+      [/ප්‍රදානය$/, "ප්‍රදානය කෙරුණා"],
+      [/ජංගම සේවාව$/, "ජංගම සේවාවක් ක්‍රියාත්මක වුණා"],
+      [/සේවය$/, "සේවාවක් ක්‍රියාත්මක වුණා"],
       [/සිදු$/, "සිදු කළා"],
       [/කර$/, "කළා"]
     ];
-    for (const [re, rep] of completions) {
-      if (re.test(t)) { t = t.replace(re, rep); break; }
+    for (const [re, rep] of rules) {
+      if (re.test(t)) return t.replace(re, rep);
     }
-    // Dangling connectors: drop them, keep last complete words.
-    t = t.replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|පිළිබඳ|පිලිබඳ|යටතේ|තුළ|දී|කරමින්|වෙමින්)$/u, "").trim();
+    // Dangling instrumental/locative/purpose endings: trim back to the
+    // last clause that can stand, then complete it. Never leave
+    // …කින් / …දී / …සඳහා / …වෙත / …පිළිබඳ / …අතර / …කරමින් hanging.
+    if (/(කින්|දී|සඳහා|වෙත|පිළිබඳ|පිලිබඳ|අතර|කරමින්|වෙමින්|මගින්|මඟින්|යටතේ|තුළ|හා|සහ|වෙනුවෙන්)$/u.test(t)) {
+      const words = t.split(" ");
+      while (words.length > 4 && /(කින්|දී|සඳහා|වෙත|පිළිබඳ|පිලිබඳ|අතර|කරමින්|වෙමින්|මගින්|මඟින්|යටතේ|තුළ|හා|සහ|වෙනුවෙන්)$/u.test(words[words.length - 1])) words.pop();
+      t = words.join(" ");
+      if (isCompleteSentence(t)) return t;
+      for (const [re, rep] of rules) if (re.test(t)) return t.replace(re, rep);
+      return t + " වැඩසටහනක් පැවැත්වුණා";
+    }
     return t;
   }
-
-  function fitNewsLineToWhiteBar(rawText, act) {
-
-    let news = stripEmojis(String(rawText || ""))
-
-      .replace(/^[✦●•]\s*/, "")
-
-      .replace(/\s*\n+\s*/g, " ")
-
-      .replace(/^[\s.,\-–—:]+/, "")
-
-      .trim();
-
-    news = repairIncompleteEnding(news, act);
-    if (!news) return "ප්‍රජා සංවර්ධන වැඩසටහන.";
-
-    // White bottom bar usable width after endX (244.9pt to 960pt = 715pt); keep <= 605pt (~64 chars, exact October range!)
-
-    // so the news line NEVER overflows outside the white shape at 18pt Iskoola Pota.
-
-    const MAX_WHITE_BAR_PT = 645;
-
-    if (measureSinhalaPt("✦ " + news, 18, false) > MAX_WHITE_BAR_PT) {
-
-      const firstSent = news.split(/(?<=[.!?])\s+/)[0];
-
-      if (firstSent && firstSent.length >= 20 && measureSinhalaPt("✦ " + firstSent, 18, false) <= MAX_WHITE_BAR_PT) {
-
-        news = firstSent;
-
-      } else {
-
-        news = trimCleanSinhala(news.replace(/[.!?]+$/, ""), MAX_WHITE_BAR_PT - 22, 18, false);
-
-      }
-
-    }
-
-    news = repairIncompleteEnding(news, act);
-    if (news && !/[.!?]$/.test(news)) news += ".";
-
-    return news;
-
+  function repairIncompleteEnding(text, act) {
+    return completeSentenceEnding(text);
   }
-
-
+  // Subheading is a complete noun phrase, not a sentence: complete
+  // fragments (දැනුවත් -> දැනුවත් කිරීම) and drop dangling connectors,
+  // never append a verb ending.
+  function repairSubheading(text) {
+    let t = String(text || "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
+    const rules = [[/දැනුවත්$/, "දැනුවත් කිරීම"], [/ලබා$/, "ලබා දීම"], [/බෙදා$/, "බෙදා දීම"],
+      [/විවෘත$/, "විවෘත කිරීම"], [/ආරම්භ$/, "ආරම්භ කිරීම"], [/පිරිසිදු$/, "පිරිසිදු කිරීම"],
+      [/පැවැත්වීම$/, "වැඩසටහන"], [/සිදු$/, "සිදු කිරීම"]];
+    for (const [re, rep] of rules) if (re.test(t)) { t = t.replace(re, rep); break; }
+    t = t.replace(/\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|පිළිබඳ|පිලිබඳ|යටතේ|තුළ|දී|කරමින්|වෙමින්|කින්|වෙත|අතර)$/u, "").trim();
+    return t;
+  }
+  // Build the best complete news sentence for a programme: prefer the
+  // description's first complete sentence (richest, coherent), then the
+  // stored news line completed, then the script clause.
+  function buildCompleteNewsLine(act, rawNews) {
+    const candidates = [];
+    const desc = extractCoreDescription(act || {});
+    if (desc) {
+      const sents = desc.split(/(?<=[.!?])\s+/).map(x => x.trim()).filter(Boolean);
+      if (sents[0]) candidates.push(sents[0]);
+      if (sents[0] && sents[1] && (sents[0].length + sents[1].length) <= 115) candidates.push(sents[0] + " " + sents[1]);
+    }
+    if (rawNews) candidates.push(String(rawNews));
+    if (act && act.pptxNewsLineSi) candidates.push(String(act.pptxNewsLineSi));
+    if (act && act.newsScriptClauseSi) candidates.push(String(act.newsScriptClauseSi));
+    let best = "";
+    let bestScore = -1;
+    for (const c of candidates) {
+      let t = stripEmojis(c).replace(/^[✦●•]\s*/, "").replace(/\s+/g, " ").trim();
+      t = completeSentenceEnding(t);
+      if (!t) continue;
+      let score = 0;
+      if (isCompleteSentence(t)) score += 50;
+      if (t.length >= 55 && t.length <= 115) score += 30;
+      else if (t.length >= 40 && t.length < 55) score += 18;
+      else if (t.length > 115 && t.length <= 140) score += 12;
+      if (/\d/.test(t)) score += 4; // concrete numbers read well on ticker
+      if (score > bestScore) { bestScore = score; best = t; }
+    }
+    if (!best) best = "ප්‍රජා සංවර්ධන වැඩසටහනක් පැවැත්වුණා";
+    // Too long even at min font: shorten by dropping leading adverbial
+    // clause / trailing subordinate clause at word boundaries, keeping
+    // a complete ending. Never cut mid-sentence.
+    if (best.length > 125) {
+      const parts = best.split(/,\s+/);
+      if (parts.length > 1) {
+        const tail = completeSentenceEnding(parts.slice(1).join(", "));
+        if (tail.length >= 40 && tail.length <= 125 && isCompleteSentence(tail)) best = tail;
+      }
+    }
+    if (best.length > 125) {
+      const words = best.replace(/[.!?]+$/, "").split(" ");
+      // keep first ~18 words + complete ending verb from the end
+      const ending = words.slice(-2).join(" ");
+      let core = words.slice(0, 16).join(" ");
+      core = completeSentenceEnding(core);
+      best = isCompleteSentence(core) ? core : (core + " " + ending);
+    }
+    best = completeSentenceEnding(best);
+    if (!/[.!?]$/.test(best)) best += ".";
+    return best;
+  }
+  // Fit to the white bar by shrinking font (18pt -> 12.5pt min readable),
+  // using the full usable width. Returns {text, szHundredths}.
+  function fitNewsLineWithFont(rawText, act) {
+    const MAX_WHITE_BAR_PT = 690; // usable white-bar width (bar ~715pt)
+    let news = buildCompleteNewsLine(act || {}, rawText);
+    let pt = 18;
+    while (pt > 12.5 && measureSinhalaPt("✦ " + news, pt, false) > MAX_WHITE_BAR_PT) pt -= 0.5;
+    return { text: news, szHundredths: Math.round(pt * 100), fontPt: pt };
+  }
+  function fitNewsLineToWhiteBar(rawText, act) {
+    return fitNewsLineWithFont(rawText, act).text;
+  }
 
   function cleanProgramTitleAndNews(act) {
 
@@ -636,7 +696,7 @@
     // 2026-12-16: never trim the subheading here. fitSubheadingToRedBar
     // shrinks the font so the complete words stay on the slide.
 
-    sub = repairIncompleteEnding(sub, act);
+    sub = repairSubheading(sub);
     if (!sub) sub = act.categoryNameSi || "ප්‍රජා සංවර්ධන වැඩසටහන";
 
 
@@ -653,7 +713,7 @@
 
     }
 
-    news = fitNewsLineToWhiteBar(news, act);
+    news = buildCompleteNewsLine(act, news);
 
 
 
@@ -677,7 +737,7 @@
 
   function fitSubheadingToRedBar(rawText) {
 
-    let text = repairIncompleteEnding(String(rawText || "").replace(/\s+/g, " ").trim());
+    let text = repairSubheading(String(rawText || "").replace(/\s+/g, " ").trim());
 
     if (!text) text = "ප්‍රජා සංවර්ධන වැඩසටහන";
 
@@ -713,7 +773,7 @@
 
       const trimmed = trimCleanSinhala(text, MAX_RED_BAR_PT - 14, chosenPt, true);
 
-      text = trimmed ? repairIncompleteEnding(trimmed) : text;
+      text = trimmed ? repairSubheading(trimmed) : text;
 
     }
 
@@ -4462,7 +4522,8 @@
 
           // Fit News Line strictly inside bottom white strip at 18pt so it NEVER overflows
 
-          const fittedNews = fitNewsLineToWhiteBar(textData.newsline);
+          const fittedNewsObj = fitNewsLineWithFont(textData.newsline, act);
+          const fittedNews = fittedNewsObj.text;
 
           // Space-align top-left division badge inside both slanted parallelograms without clipping
 
@@ -4481,6 +4542,11 @@
             .replace("{{PROG_DATE}}", escapeXml(dateStr))
 
             .replace("{{PROG_NEWSLINE}}", escapeXml(fittedNews));
+          // News line font: shrink to fit full sentence in white bar
+          pXml = pXml.replace(
+            new RegExp("(<a:rPr[^>]*\\ssz=\")\\d+(\"[\\s\\S]{0,200}?<a:t>" + fittedNews.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").slice(0, 30) + ")"),
+            "$1" + fittedNewsObj.szHundredths + "$2"
+          );
 
 
 
