@@ -216,10 +216,10 @@ jobs:
                   if new_photos:
                       # Images must be the exact same set AND details near-identical.
                       if new_photos == ex_photos and is_duplicate_desc(new_desc, ex_text):
-                        return True
-                    # HARD GUARD (2026-12-15): exact photo set + same GN + same date
-                    # is the same programme, whatever the text or registry says.
-                    if (new_photos == ex_photos and gn and act_date and norm_key(ex.get('gnDivision', '')) == norm_key(gn) and str(ex.get('date', '')) == str(act_date)):
+                          return True
+                      # HARD GUARD (2026-12-15): exact photo set + same GN + same date
+                      # is the same programme, whatever the text or registry says.
+                      if (new_photos == ex_photos and gn and act_date and norm_key(ex.get('gnDivision', '')) == norm_key(gn) and str(ex.get('date', '')) == str(act_date)):
                           return True
                   else:
                       # No images on either side: details must be identical.
