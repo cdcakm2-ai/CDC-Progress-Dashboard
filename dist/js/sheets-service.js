@@ -456,7 +456,20 @@ class PssSheetsService {
           const normRival = this._liveNormKey(rivalText);
           return normCleaned.length > 20 && (normRival.includes(normCleaned.slice(0, 60)) || this._liveTokenOverlap(cleanedDesc, rivalText) >= 0.35);
         });
-        if (isDup) { skippedDuplicates++; continue; }
+        // Resubmission guard (2026-12-16): same GN+date+same count number
+        // + >=3 shared content words = same programme sent again, even
+        // with different photos. Different programmes same day are kept.
+        const _nums = t => { const n = new Set(String(t||"").match(/\d+/g) || []); if (/දහ\s*අට|අටළොස්/.test(t)) n.add("18"); return n; };
+        const _toks = t => new Set((String(t||"").toLowerCase().match(/[0-9a-zA-Z\u0D80-\u0DFF]{3,}/g) || []));
+        const _newNums = _nums(cleanedDesc), _newToks = _toks(cleanedDesc);
+        const isResub = _newNums.size > 0 && existing.some(ex => {
+          if (this._liveNormKey(ex.gnDivision || ex.gnNameSi || "") !== this._liveNormKey(canonicalGn)) return false;
+          if (String(ex.date || "") !== actDate) return false;
+          const exText = (ex.title || "") + " " + (ex.description || "");
+          if (![..._newNums].some(n => _nums(exText).has(n))) return false;
+          return [..._newToks].filter(t => _toks(exText).has(t)).length >= 3;
+        });
+        if (isDup || isResub) { skippedDuplicates++; continue; }
         const gnDateKey = this._liveNormKey(canonicalGn) + "|" + actDate;
 
         seenFps.add(fp);
