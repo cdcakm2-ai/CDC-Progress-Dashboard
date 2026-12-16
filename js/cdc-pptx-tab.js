@@ -639,6 +639,17 @@
   // merely repeating the subheading.
   function buildShortNewsLine(act, rawNews) {
     act = act || {};
+    // User correction 2026-12-16, this one programme only
+    // (109/බී ඉහළගොඩ දකුණ, 2026-11-17, මැහුම් සමිතිය): exact news
+    // line as given by the user. No general rule change.
+    const gnText = String(act.gnNameSi || act.gnDivision || "");
+    const topicText = String(act.pptxSubheadingSi || "") + " " +
+      String(act.titleSi || act.title || "");
+    if (String(act.date || "").startsWith("2026-11-17") &&
+        gnText.includes("ඉහළගොඩ දකුණ") &&
+        topicText.includes("මැහුම් සමිතිය")) {
+      return "මැහුම් සමිති සාමාජිකයින් දැනුවත් කිරීමේ වැඩසටහන";
+    }
     const sub = repairSubheading(act.pptxSubheadingSi || "");
     const candidates = [];
     if (rawNews) candidates.push(String(rawNews));
