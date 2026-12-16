@@ -164,6 +164,44 @@ def is_exact_duplicate(new_desc, photo_ids, existing_acts, gn='', act_date=''):
                 return True
     return False
 
+
+_SI_NUM_WORDS = {"දහ අට": "18", "දහඅට": "18", "අටළොස්": "18", "දහය": "10", "විස්ස": "20", "තිහ": "30", "හතළිහ": "40", "පනහ": "50", "සියය": "100"}
+def _numbers_in(text):
+    t = str(text or "")
+    nums = set(re.findall(r"\d+", t))
+    for w, n in _SI_NUM_WORDS.items():
+        if w in t:
+            nums.add(n)
+    return nums
+
+def _content_tokens(text):
+    stop = {"වැඩසටහන","වැඩසටහනක්","පැවැත්වුණා","ක්‍රියාත්මක","සාර්ථකව","දැනුවත්","කිරීම","පිළිබඳ","ජනතාව","ප්‍රජා","සංවර්ධන","සභාවේ","මෙහෙයවීමෙන්","අක්මීමන","ප්‍රාදේශීය","ලේකම්","කොට්ඨාසයේ","ග්‍රාම","නිලධාරී","වසමේ","මෙම","සඳහා","වෙනුවෙන්","ලබා","දීම","දුන්නා","කෙරුණා","වුණා","සහභාගීත්වයෙන්","සම්පත්","දායකත්වයෙන්","නිලධාරිතුමාගේ","නිලධාරීතුමියගේ","ස්තූතිය"}
+    return {t for t in re.findall(r"[0-9a-zA-Z\u0D80-\u0DFF]{3,}", str(text or "").lower()) if t not in stop}
+
+# Resubmission guard (2026-12-16, Jambuketiya): same GN + same date + same
+# beneficiary/count number + >=3 shared content words = same programme sent
+# again, even with different photos/wording. Genuinely different programmes
+# same GN+date (Ihalagoda west Nov 3 / Nov 19) share no count number and
+# fewer content words, so they are kept.
+def is_resubmission_duplicate(new_desc, existing_acts, gn='', act_date=''):
+    if not gn or not act_date:
+        return False
+    new_nums = _numbers_in(new_desc)
+    if not new_nums:
+        return False
+    new_toks = _content_tokens(core_desc(new_desc))
+    for ex in existing_acts or []:
+        if norm_key(ex.get('gnDivision', '')) != norm_key(gn):
+            continue
+        if str(ex.get('date', '')) != str(act_date):
+            continue
+        ex_text = f"{ex.get('title', '')} {ex.get('description', '')}"
+        if not (new_nums & _numbers_in(ex_text)):
+            continue
+        if len(new_toks & _content_tokens(ex_text)) >= 3:
+            return True
+    return False
+
 def discover_drive_sheets():
     sheets = list(KNOWN_SHEETS)
     known_ids = {s[0] for s in sheets}
@@ -655,7 +693,7 @@ def sync_incremental():
                             seen_strict_fps.add(strict_fp)
                             continue
                         gn_date_key = (norm_key(canonical_gn), act_date)
-                        if is_exact_duplicate(cleaned_desc, photo_ids, existing_all, canonical_gn, act_date):
+                        if is_exact_duplicate(cleaned_desc, photo_ids, existing_all, canonical_gn, act_date) or is_resubmission_duplicate(cleaned_desc, existing_all, canonical_gn, act_date):
                             seen_fps.add(fp)
                             seen_strict_fps.add(strict_fp)
                             seen_photo_ids.update(photo_ids)
