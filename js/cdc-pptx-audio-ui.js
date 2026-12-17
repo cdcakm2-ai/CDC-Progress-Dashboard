@@ -126,6 +126,7 @@
       Number(b.match.exact) - Number(a.match.exact) ||
       b.match.overlap - a.match.overlap ||
       b.match.ratio - a.match.ratio ||
+      Number(!!a.fromServer) - Number(!!b.fromServer) ||
       (b.savedAt || b.generatedAt || 0) - (a.savedAt || a.generatedAt || 0)
     );
     return scored[0] || null;
@@ -202,6 +203,29 @@
     }
     function _persistKey(grp) {
       return `${_grpDivKey(grp)}::${_grpIds(grp).join(",")}`;
+    }
+    // Content time of an audio, in ms. generatedAt is when the audio itself
+    // was made; _savedAt is only a fallback for manual uploads. A re-push /
+    // re-restore must NEVER restamp this to Date.now(): that made an old
+    // server/Drive copy look brand-new and overwrite the real newest audio
+    // on the other PC.
+    function _timeMs(v) {
+      if (typeof v === "number" && Number.isFinite(v)) return v;
+      const t = Date.parse(String(v || ""));
+      return Number.isFinite(t) ? t : 0;
+    }
+    function _audioTime(entry) {
+      if (!entry) return 0;
+      return _timeMs(entry.generatedAt) || _timeMs(entry._savedAt) || 0;
+    }
+    function _driveMeta(grp, entry) {
+      return {
+        generatedAt: _audioTime(entry) || Date.now(),
+        slideDurations: entry.slideDurations || null,
+        name: entry.name || "voiceover.wav",
+        ids: _grpIds(grp), months: _grpMonths(grp),
+        source: entry._fromServer ? "server" : (entry._fromDrive ? "drive" : "local")
+      };
     }
     function _readTombstones() {
       try {
@@ -288,7 +312,8 @@
           divKey: r.divKey || (p && p.divKey),
           ids: r.ids || (p && p.ids) || [],
           months: r.months || (r.ym ? [r.ym] : []),
-          savedAt: r.savedAt || r.generatedAt || 0
+          fromServer: !!(r.fromServer || String(r.matchReason || "").indexOf("Server Audio") === 0),
+          savedAt: r.generatedAt || r.savedAt || 0
         };
       });
       const claimed = new Set();
@@ -309,7 +334,9 @@
             ? (rec.matchReason || "Save කළ Audio")
             : `${rec.matchReason || "Save කළ Audio"} • වැඩසටහන් ලැයිස්තුව වෙනස් වුණත් තියාගත් Audio — අවශ්‍ය නම් නැවත සාදන්න`;
           if (rec.generatedAt) analyzed.generatedAt = rec.generatedAt;
-          analyzed._savedAt = rec.savedAt || rec.generatedAt || 0;
+          analyzed._savedAt = rec.generatedAt || rec.savedAt || 0;
+          analyzed._fromDrive = !!rec.fromDrive;
+          analyzed._fromServer = !!(rec.fromServer || String(rec.matchReason || "").indexOf("Server Audio") === 0);
           // setDivisionAudio writes the record under the current set key
           // (migration); untick state and any tombstone are preserved.
           setDivisionAudio(grp, analyzed, { restore: true, preserveExcluded: true, keepTombstone: true });
@@ -335,7 +362,8 @@
           divKey: (p && p.divKey) || "",
           ids: (e && e._ids) || (p && p.ids) || [],
           months: (e && e._months) || [],
-          savedAt: (e && (e._savedAt || e.generatedAt)) || 0
+          fromServer: !!(e && e._fromServer),
+          savedAt: _audioTime(e)
         };
       });
       const best = bestAudioMatch(candidates, _audioTarget(grp));
@@ -401,15 +429,16 @@
           key: pk, divKey: target.divKey, ids: target.ids, months: target.months, ym: _grpYm(grp),
           name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "",
           bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
-          savedAt: entry._savedAt, generatedAt: entry.generatedAt || 0
+          savedAt: entry._savedAt, generatedAt: entry.generatedAt || 0,
+          fromDrive: !!entry._fromDrive, fromServer: !!entry._fromServer
         });
         // Explicit generate/upload replaces older matching records; restore
         // paths keep them (migration/pruning is handled by the caller).
         if (!opts.restore) _idbDeleteMatching(grp, pk);
-        if (!opts.restore && _isDriveSaveOn(_grpYm(grp)) && window.CdcDriveWork) {
+        if (!opts.restore && !entry._fromServer && _isDriveSaveOn(_grpYm(grp)) && window.CdcDriveWork) {
           (async () => {
             if (!CdcDriveWork.isConnected()) await CdcDriveWork.trySilentConnect(true);
-            await CdcDriveWork.pushAudio(_grpYm(grp), divKey, b, { generatedAt: entry.generatedAt || Date.now(), slideDurations: entry.slideDurations || null, name: entry.name || "voiceover.wav" });
+            await CdcDriveWork.pushAudio(_grpYm(grp), divKey, b, _driveMeta(grp, entry));
             entry._fromDrive = true;
           })().catch((err) => { alert("Audio එක Drive එකට save වුණේ නැහැ: " + (err && err.message ? err.message : err) + "\nDrive save button එක ආයෙත් ඔබන්න."); });
         }
@@ -1268,8 +1297,10 @@
           for (const grp of groups) {
 
             const existingAudio = getDivisionAudio(grp);
-            if (existingAudio && existingAudio.generatedAt) continue;
-            if (!force && existingAudio) continue;
+            // Server audios only fill gaps. They never replace a local/Drive
+            // audio; even on explicit force they replace only a copy that is
+            // itself from the server or strictly older than the server item.
+            if (existingAudio && !force) continue;
 
             const slug = grp.info && grp.info.key ? String(grp.info.key).toLowerCase() : "";
 
@@ -1279,7 +1310,9 @@
 
             const grpMonths = new Set((grp.items || []).map((i) => String(i.date || i.activityDate || "").slice(0, 7)).filter(Boolean));
             if (grpMonths.size !== 1 || !grpMonths.has(ym)) continue;
-            if (!force && _isTombstoned(grp, { divKey: grp.info && grp.info.key, ids: _grpIds(grp), months: [ym], savedAt: item.generatedAt || 0 })) continue;
+            const serverTime = _timeMs(item.generatedAt) || _timeMs(manifest.generatedAt) || 0;
+            if (existingAudio && !existingAudio._fromServer && _audioTime(existingAudio) >= serverTime) continue;
+            if (!force && _isTombstoned(grp, { divKey: grp.info && grp.info.key, ids: _grpIds(grp), months: [ym], savedAt: serverTime })) continue;
 
             try {
 
@@ -1306,6 +1339,15 @@
               );
 
               analyzed.matchReason = `Server Audio (${item.voice || "Leda"} • Key අවශ්‍ය නැත)`;
+              // Stamp the manifest's real generation time (not now), so this
+              // copy can never look newer than a later local/Drive audio.
+              analyzed.generatedAt = serverTime;
+              analyzed._savedAt = serverTime || 1;
+              analyzed._fromServer = true;
+              // A local/Drive audio may have arrived while fetching.
+              const arrived = getDivisionAudio(grp);
+              if (arrived && arrived !== existingAudio && !arrived._fromServer) continue;
+              if (arrived && _audioTime(arrived) > serverTime) continue;
 
               setDivisionAudio(grp, analyzed, { restore: true, preserveExcluded: true, keepTombstone: !force });
 
@@ -1364,6 +1406,7 @@
     async function restoreFromDrive(groups) {
       if (!window.CdcDriveWork || !CdcDriveWork.isConnected() || !groups || !groups.length) return 0;
       let loaded = 0;
+      const driveState = new Map(); // grp -> { exists, time, duplicates }
       try {
         const yms = Array.from(new Set(groups.map((g) => _grpYm(g)).filter(Boolean)));
         for (const ym of yms) {
@@ -1377,31 +1420,85 @@
       for (const grp of groups) {
         const grpMonths = new Set((grp.items || []).map((i) => String(i.date || i.activityDate || "").slice(0, 7)).filter(Boolean));
         if (grpMonths.size !== 1 || !grpMonths.has(_grpYm(grp))) continue;
-        if (getDivisionAudio(grp)) continue;
         try {
-          const got = await CdcDriveWork.pullAudio(_grpYm(grp), grp.info && grp.info.key);
+          // Always check Drive, even when a local audio exists: the old code
+          // skipped this whenever IndexedDB had ANY copy, so the other PC
+          // kept its old audio forever and a later Save pushed that old copy
+          // back over the newest one in Drive.
+          const peek = CdcDriveWork.peekAudio
+            ? await CdcDriveWork.peekAudio(_grpYm(grp), grp.info && grp.info.key)
+            : await CdcDriveWork.pullAudio(_grpYm(grp), grp.info && grp.info.key);
+          if (!peek) { driveState.set(grp, { exists: false, time: 0, duplicates: 0 }); continue; }
+          const driveTime = _timeMs(peek.generatedAt) || _timeMs(peek.meta && peek.meta.generatedAt) || _timeMs(peek.modifiedTime) || 0;
+          driveState.set(grp, { exists: true, time: driveTime, duplicates: peek.duplicateCount || 0 });
+          const local = getDivisionAudio(grp);
+          const localTime = _audioTime(local);
+          // Older/equal Drive audio never replaces a newer local one. A
+          // server copy is the exception: Drive (the user's own saved work)
+          // wins over the published server copy at equal/unknown times.
+          if (local && !local._fromServer && localTime >= driveTime) {
+            if (peek.duplicateCount && CdcDriveWork.cleanupDuplicates) {
+              await CdcDriveWork.cleanupDuplicates(_grpYm(grp), grp.info && grp.info.key).catch(() => {});
+            }
+            continue;
+          }
+          if (local && local._fromServer && driveTime && localTime > driveTime) continue;
+          const got = peek.bytes ? peek : await CdcDriveWork.pullAudio(_grpYm(grp), grp.info && grp.info.key);
           if (!got || !got.bytes) continue;
-          if (_isTombstoned(grp, { divKey: grp.info && grp.info.key, ids: _grpIds(grp), months: [_grpYm(grp)], savedAt: (got.meta && got.meta.generatedAt) || 0 })) continue;
+          if (_isTombstoned(grp, { divKey: grp.info && grp.info.key, ids: _grpIds(grp), months: [_grpYm(grp)], savedAt: driveTime })) continue;
+          // Programme-set guard: a Drive audio saved for a completely
+          // different programme set of this division is a different audio,
+          // not this month's. Subset/superset (programme added/removed)
+          // still loads, as with IndexedDB restore. Legacy meta has no ids.
+          const metaIds = got.meta && Array.isArray(got.meta.ids) ? got.meta.ids : null;
+          let setNote = "";
+          if (metaIds && metaIds.length) {
+            const match = audioSetMatch(
+              { divKey: _grpDivKey(grp), ids: metaIds, months: (got.meta && got.meta.months) || [_grpYm(grp)] },
+              _audioTarget(grp));
+            if (!match) continue;
+            if (!match.exact) setNote = " • වැඩසටහන් ලැයිස්තුව වෙනස් වුණත් තියාගත් Audio — අවශ්‍ය නම් නැවත සාදන්න";
+          }
           const analyzed = await AudioEngine.decodeAndAnalyzeAudio(got.bytes.slice(0), (got.meta && got.meta.name) || "voiceover.wav", grp.sentences, grp.items.length, "auto");
-          analyzed.matchReason = "Drive එකෙන් Load කළ Audio";
-          analyzed.generatedAt = (got.meta && got.meta.generatedAt) || Date.now();
-          if (got.meta && Array.isArray(got.meta.slideDurations)) analyzed.slideDurations = got.meta.slideDurations;
+          analyzed.matchReason = "Drive එකෙන් Load කළ Audio" + setNote;
+          analyzed.generatedAt = driveTime;
+          analyzed._savedAt = driveTime || 1;
+          if (got.meta && Array.isArray(got.meta.slideDurations) && got.meta.slideDurations.length === grp.items.length) {
+            analyzed.slideDurations = got.meta.slideDurations;
+          }
           analyzed._fromDrive = true;
+          analyzed._fromServer = !!(got.meta && got.meta.source === "server");
+          // A newer local audio may have arrived while downloading/decoding.
+          const arrived = getDivisionAudio(grp);
+          if (arrived && arrived !== local && !arrived._fromServer && _audioTime(arrived) >= driveTime) continue;
           setDivisionAudio(grp, analyzed, { restore: true, preserveExcluded: true, keepTombstone: true });
           loaded++;
+          // Newest Drive copy is now loaded+decoded: older exact-name
+          // duplicates can be removed safely (reported via chip until then).
+          if (got.duplicateCount && CdcDriveWork.cleanupDuplicates) {
+            await CdcDriveWork.cleanupDuplicates(_grpYm(grp), grp.info && grp.info.key).catch(() => {});
+          }
         } catch (_) {}
       }
-      // Push ALL current audios (not only newly generated) so later audios
-      // missed by an expired token / earlier save are uploaded too.
-      let pushed = 0; const pushErrors = [];
+      // Push only audios that Drive does not already have at the same/newer
+      // content time. Pushing EVERYTHING (incl. just-restored Drive copies
+      // and old server copies, restamped to now) is what overwrote the
+      // newest Drive audio with an older one from the other PC. Server
+      // audios fill gaps locally and are not uploaded to Drive.
+      let pushed = 0; let upToDate = 0; let duplicatesIgnored = 0; const pushErrors = [];
       for (const grp of groups) {
         const a = getDivisionAudio(grp);
-        if (a && a.bytes && _isDriveSaveOn(_grpYm(grp))) {
-          try { await CdcDriveWork.pushAudio(_grpYm(grp), grp.info && grp.info.key, a.bytes, { generatedAt: a.generatedAt || Date.now(), slideDurations: a.slideDurations || null, name: a.name || "voiceover.wav" }); a._fromDrive = true; pushed++; }
-          catch (e) { pushErrors.push((grp.info && grp.info.key) + ": " + (e && e.message ? e.message : e)); }
-        }
+        if (!a || !a.bytes || !_isDriveSaveOn(_grpYm(grp))) continue;
+        const ds = driveState.get(grp);
+        if (ds) duplicatesIgnored += ds.duplicates || 0;
+        if (a._fromServer) { upToDate++; continue; }
+        if (ds && ds.exists && ds.time >= _audioTime(a)) { upToDate++; continue; }
+        try {
+          await CdcDriveWork.pushAudio(_grpYm(grp), grp.info && grp.info.key, a.bytes, _driveMeta(grp, a));
+          a._fromDrive = true; pushed++;
+        } catch (e) { pushErrors.push((grp.info && grp.info.key) + ": " + (e && e.message ? e.message : e)); }
       }
-      restoreFromDrive._lastPush = { pushed, errors: pushErrors };
+      restoreFromDrive._lastPush = { pushed, upToDate, duplicatesIgnored, errors: pushErrors };
       renderDriveConnectState();
       if (loaded) refreshTabUI();
       return loaded;
@@ -1509,15 +1606,18 @@
       }
       try {
         const files = await CdcDriveWork.listFiles(true);
-        const counts = {};
+        const counts = {}; const dupCounts = {}; const seenNames = new Set();
         (files || []).forEach((f) => {
           const m = String(f.name || "").match(/^audio__(\d{4}-\d{2})__.*\.wav$/);
-          if (m) counts[m[1]] = (counts[m[1]] || 0) + 1;
+          if (!m) return;
+          if (seenNames.has(f.name)) { dupCounts[m[1]] = (dupCounts[m[1]] || 0) + 1; return; }
+          seenNames.add(f.name);
+          counts[m[1]] = (counts[m[1]] || 0) + 1;
         });
         const yms = Object.keys(counts).sort();
         if (!yms.length) { box.innerHTML = `<span>Drive එකේ කරගෙන යන PPT නැහැ.</span>`; return; }
         box.innerHTML = `<span style="font-weight:700;color:#334155;">කරගෙන යන PPT:</span>` + yms.map((ym) =>
-          `<button type="button" class="cdc-sec-btn cdc-drive-ym-btn" data-ym="${ym}" style="color:#0d7a38;border-color:rgba(52,211,153,0.4);">${ym} (Audio ${counts[ym]})</button>`).join("");
+          `<button type="button" class="cdc-sec-btn cdc-drive-ym-btn" data-ym="${ym}" style="color:#0d7a38;border-color:rgba(52,211,153,0.4);">${ym} (Audio ${counts[ym]}${dupCounts[ym] ? " + duplicate " + dupCounts[ym] : ""})</button>`).join("");
         box.querySelectorAll(".cdc-drive-ym-btn").forEach((b) => {
           b.addEventListener("click", () => {
             const ym = b.getAttribute("data-ym");
@@ -2479,10 +2579,10 @@
             yms.forEach((ym) => _setDriveSave(ym, true));
             await restoreFromDrive(groups);
             for (const ym of yms) await CdcDriveWork.syncScriptsMonthNow(ym, _monthScriptOverrides(ym, groups));
-            const res = restoreFromDrive._lastPush || { pushed: 0, errors: [] };
+            const res = restoreFromDrive._lastPush || { pushed: 0, upToDate: 0, errors: [] };
             if (res.errors.length) throw new Error("Audio " + res.pushed + "ක් save වුණා, " + res.errors.length + "ක් fail: " + res.errors.join("; "));
             renderDriveSaveState();
-            alert("Drive එකට Audio " + res.pushed + "ක් save වුණා ✓");
+            alert("Drive එකට Audio " + res.pushed + "ක් save වුණා ✓" + (res.upToDate ? " (තව " + res.upToDate + "ක් දැනටමත් Drive එකේ අලුත්ම එක තියෙනවා)" : ""));
             refreshTabUI();
           } catch (err) {
             alert("Drive save වුණේ නැහැ: " + (err && err.message ? err.message : err));
