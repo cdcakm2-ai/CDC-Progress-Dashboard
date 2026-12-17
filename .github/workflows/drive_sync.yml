@@ -71,7 +71,10 @@ jobs:
             the date differs; same date / same title / shared photo alone is NOT one.
           - AI Broadcast Polish (v5): polishes newest-first activities across the Dashboard with
             natural October-style Sinhala TV news headings, descriptions, PPTX subheadings,
-            PPTX news lines (<= 64 chars), and spoken News Script clauses.
+            PPTX news lines (35-60 chars preferred, up to ~80 when needed to
+            preserve essential facts), and spoken News Script clauses. Completeness
+            over brevity: counts, beneficiaries, place, programme type and names in
+            the source must never be dropped to make a line shorter (2026-12-17).
           """
           import hashlib, json, os, re, time
           from datetime import datetime
@@ -293,7 +296,7 @@ jobs:
 
 
           # --- Display-text cleanup + AI Broadcast Polish (v5) -------------------------
-          AI_POLISH_VERSION = 7
+          AI_POLISH_VERSION = 8  # v8 (2026-12-17): preserve-essential-facts prompt + validation; re-polishes newest-first in batches
 
           def _core_title(act):
               t = str(act.get("titleSi") or act.get("title") or "").strip()
@@ -305,7 +308,9 @@ jobs:
           def _trim_partial_tail(text):
               t = re.sub(r"\s+", " ", str(text or "")).strip()
               parts = t.split(" ")
-              while len(parts) > 3 and len(parts[-1].strip(".,🌸")) <= 2:
+              while len(parts) > 3 and re.search(
+                      r"(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|පිළිබඳ|පිලිබඳ|යටතේ|තුළ|දී|වෙත|අතර|කරමින්|වෙමින්)$",
+                      parts[-1].strip(".,🌸")):
                   parts.pop()
               return " ".join(parts).strip(" ,")
 
@@ -315,8 +320,10 @@ jobs:
               cat = str(act.get("categorySi") or act.get("categoryNameSi") or act.get("sectorSi") or "").strip()
               core = _trim_partial_tail(_core_title(act))
               before = {k: act.get(k) for k in ("titleSi", "purposeSi", "actionsSi", "resultsSi")}
-              if cat:
-                  act["resultsSi"] = f"{cat} අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී."
+              if cat and not str(act.get("resultsSi") or "").strip():
+                  # Only fill an EMPTY results field. Never overwrite real result
+                  # facts (counts/beneficiaries) with a generic sentence.
+                  act["resultsSi"] = f"{cat} අංශය යටතේ වැඩසටහන ක්‍රියාත්මක වුණා."
               if core:
                   act["purposeSi"] = _trim_partial_tail(re.sub(r"^\[[^\]]+\]\s*", "", str(act.get("purposeSi") or core)))
                   act["actionsSi"] = _trim_partial_tail(re.sub(r"^\[[^\]]+\]\s*", "", str(act.get("actionsSi") or core)))
@@ -466,8 +473,7 @@ jobs:
                        (r"ශ්‍රමදානයක් ක්‍රියාත්මක කිරීම$", "ශ්‍රමදානය"),
                        (r"ශ්‍රමදානයකින්$", "ශ්‍රමදානයකින් පිරිසිදු කිරීම"),
                        (r"දැනුවත්$", "දැනුවත් කිරීම"), (r"ලබා$", "ලබා දීම"), (r"බෙදා$", "බෙදා දීම"),
-                       (r"විවෘත කර සුබ පැතීම$", "විවෘත කිරීම"),
-                       (r"දැනුවත් කිරීමේ වැඩසටහන$", "දැනුවත් කිරීම")]
+                       (r"විවෘත කර සුබ පැතීම$", "විවෘත කිරීම")]
               for pat, rep in rules:
                   t = re.sub(pat, rep, t)
               words = t.split(" ")
@@ -479,34 +485,80 @@ jobs:
                   t = re.sub(pat, rep, t)
               return t.strip()
 
-          def _short_written_news_line(text):
-              """Enforce 35-60 char short written news line by shortening the
-              wording at clause/word boundaries, never truncating mid-word."""
+          NEWS_LINE_PREFERRED_CHARS = 60
+          NEWS_LINE_MAX_CHARS = 80  # may exceed 60 to preserve essential facts; builder shrinks font / crawl
+
+          _BENEFICIARY_NOUNS = ("ප්‍රතිලාභී", "සාමාජික", "ශිල්පී", "ගොවි", "සිසු", "ශිෂ්‍ය",
+                                "දරුව", "ළම", "මව්වරු", "වැඩිහිටි", "කාන්තා", "තරුණ",
+                                "ප්‍රදේශවාසී", "ජනතාව", "පිරිස", "දෙනෙකු", "දෙනෙක්", "දෙනා")
+
+          def _essential_numbers(texts, gn="", date_str=""):
+              """Counts/quantities in the source that must survive polishing.
+              Excludes the division number, the activity date parts and 4-digit
+              years (the builder speaks division/date itself)."""
+              exclude = set()
+              m = re.search(r"\d+", str(gn or ""))
+              if m:
+                  exclude.add(m.group(0))
+              if len(str(date_str or "")) >= 10:
+                  exclude.update({str(date_str)[0:4], str(int(str(date_str)[5:7])),
+                                  str(int(str(date_str)[8:10]))})
+              out = []
+              for t in texts:
+                  for n in re.findall(r"\d+(?:[.,]\d+)?", str(t or "")):
+                      n = n.replace(",", "")
+                      if n in exclude or (len(n) == 4 and n.isdigit() and 1900 <= int(n) <= 2100):
+                          continue
+                      if n not in out:
+                          out.append(n)
+                  # Counts written as words (ප්‍රදේශවාසීන් විස්සක්) are essential too.
+                  for w in ("එකක්", "දෙකක්", "තුනක්", "හතරක්", "පහක්", "හයක්",
+                            "හතක්", "අටක්", "නවයක්", "දහයක්", "එකොළහක්", "දොළහක්",
+                            "විස්සක්", "තිහක්", "හතළිහක්", "පනහක්", "හැටක්",
+                            "සියයක්", "දෙසියයක්"):
+                      if w in str(t or "") and w not in out:
+                          out.append(w)
+              return out
+
+          def _missing_numbers(text, numbers):
+              have = {n.replace(",", "") for n in re.findall(r"\d+(?:[.,]\d+)?", str(text or ""))}
+              return [n for n in numbers
+                      if n not in have and not (not n[0].isdigit() and n in str(text or ""))]
+
+          def _is_incomplete_phrase(text):
+              t = str(text or "").strip().rstrip(".!?")
+              if len(t) < 15:
+                  return True
+              return bool(re.search(
+                  r"(කින්|දී|සඳහා|වෙත|පිළිබඳ|පිලිබඳ|අතර|කරමින්|වෙමින්|මගින්|මඟින්|"
+                  r"යටතේ|තුළ|හා|සහ|වෙනුවෙන්|උදෙසා|ගැන|ගේ|වන්ගේ|යන්ගේ|ලබා|බෙදා|"
+                  r"දැනුවත්|විවෘත|ආරම්භ|පිරිසිදු|සිදු|කර)$", t))
+
+          def _short_written_news_line(text, essential_numbers=None):
+              """Written TV-news nominal phrase, 35-60 chars preferred and up to
+              ~80 when needed. Completeness over brevity (2026-12-17): never drop
+              a beneficiary/count clause and never keep only the tail (that dropped
+              the subject and the count, e.g. 'අගාවුඩ් පැළ 23ක් ... බෙදා දීම'
+              became '... පැළ ලබා'). Only filler wording is compressed; if the
+              complete phrase is still long it is returned whole and the PPTX
+              builder fits it by font size so the crawl ends inside the slide."""
+              essential_numbers = essential_numbers or []
               t = _to_written_news_style(text)
-              if len(t) <= 60:
+              if len(t) <= NEWS_LINE_MAX_CHARS:
                   return t
-              m = re.match(r"^.{0,45}?(සහභාගීත්වයෙන්|අනුග්‍රහයෙන්|මඟපෙන්වීමෙන්|සම්පත්දායකත්වයෙන්|මෙහෙයවීමෙන්|දායකත්වයෙන්)\s+", t)
-              if m and len(t) - m.end() >= 28:
-                  t = t[m.end():]
-              if len(t) <= 60:
-                  return _to_written_news_style(t)
-              m = re.match(r"^.{0,40}?(වෙනුවෙන්|උදෙසා)\s+", t)
-              if m and len(t) - m.end() >= 28:
-                  t = t[m.end():]
+              # Compress verbose filler only; no clause is removed.
               t = t.replace(" විශේෂ ", " ")
-              if len(t) <= 60:
-                  return _to_written_news_style(t)
-              words = t.split(" ")
-              tail = ""
-              for w in reversed(words):
-                  cand = (w + " " + tail).strip()
-                  if len(cand) > 60:
-                      break
-                  tail = cand
-              tw = tail.split(" ")
-              while len(tw) > 3 and re.search(r"(ගේ|වන්ගේ|යන්ගේ|කින්|දී|සඳහා|වෙත|පිළිබඳ|හා|සහ)$", tw[0]):
-                  tw.pop(0)
-              return _to_written_news_style(" ".join(tw))
+              for pat, rep_ in [(r"නිවැරදිව සිදු කරන ආකාරය පිළිබඳ\s*", "පිළිබඳ "),
+                                (r"සිදු කරන ආකාරය පිළිබඳ\s*", "පිළිබඳ "),
+                                (r"කරන ආකාරය පිළිබඳ\s*", "පිළිබඳ ")]:
+                  t = re.sub(pat, rep_, t)
+              t = _to_written_news_style(t)
+              if len(t) <= NEWS_LINE_MAX_CHARS:
+                  return t
+              # No clause is dropped here: a leading agent/beneficiary clause
+              # carries the organiser/beneficiary name, and tail-only keeping
+              # dropped the subject/count. Both changed the meaning.
+              return t  # complete meaning wins; builder fits font/crawl
 
           def _repair_incomplete_ending(text):
               return _short_written_news_line(text)
@@ -516,11 +568,30 @@ jobs:
               for pat, rep in [(r"දැනුවත්$", "දැනුවත් කිරීම"), (r"ලබා$", "ලබා දීම"),
                                (r"බෙදා$", "බෙදා දීම"), (r"විවෘත$", "විවෘත කිරීම"),
                                (r"ආරම්භ$", "ආරම්භ කිරීම"), (r"පිරිසිදු$", "පිරිසිදු කිරීම"),
-                               (r"පැවැත්වීම$", "වැඩසටහන"), (r"සිදු$", "සිදු කිරීම")]:
+                               (r"සිදු$", "සිදු කිරීම")]:
                   if re.search(pat, t):
                       t = re.sub(pat, rep, t)
                       break
               return re.sub(r"\s+(හා|සහ|සඳහා|වෙනුවෙන්|මගින්|මඟින්|පිළිබඳ|පිලිබඳ|යටතේ|තුළ|දී|කරමින්|වෙමින්|කින්|වෙත|අතර)$", "", t).strip()
+
+          def _fuller_original_sentence(act, numbers):
+              """Fullest original sentence holding the essential numbers, used as
+              fallback when the AI clause/news line dropped one. Source text only;
+              nothing is invented."""
+              best = ""
+              for key in ("descriptionSi", "actionsSi", "purposeSi", "resultsSi", "titleSi"):
+                  raw = re.sub(r"\s+", " ", str(act.get(key) or "")).strip()
+                  if "—" in raw and key == "titleSi":
+                      raw = raw.split("—", 1)[1].strip()
+                  for sent in re.split(r"(?<=[.!?])\s+", raw):
+                      sent = sent.strip()
+                      if len(sent) < 15:
+                          continue
+                      if numbers and _missing_numbers(sent, numbers):
+                          continue
+                      if len(sent) > len(best):
+                          best = sent
+              return best
 
           def _ai_polish_one(act, api_key, model, base_url, gemini_key):
               gn = str(act.get("gnNameSi") or act.get("gnDivision") or "").strip()
@@ -543,19 +614,21 @@ jobs:
               }
               prompt = (
                   "ඔබ ශ්‍රී ලංකාවේ අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ ප්‍රජා සංවර්ධන සභා (CDC) රූපවාහිනී ප්‍රවෘත්ති හා වාර්තා සංස්කාරකවරයෙකි. "
-                  "පහත වැඩසටහන් දත්ත සම්පූර්ණ, ස්වභාවික, ලස්සන සිංහලෙන් පහත JSON ක්ෂේත්‍ර 8ටම සකසන්න:\n"
-                  "1. titleSi: \"{වසම} — {සම්පූර්ණ කෙටි මාතෘකාව}\" (\"—\" ට පසුව වචන 3-6ක්; මාතෘකාවේ වැඩසටහනම නම් කරන්න; 'සහය දැක්වීම' වැනි වචන මාතෘකාවට දාන්න එපා; කිසිවිටෙක බාගෙට කැපුණු වචන නොමැතිව).\n"
-                  "2. descriptionSi: වාක්‍ය 1-2ක ස්වභාවික ශ්‍රී ලංකා රූපවාහිනී ප්‍රවෘත්ති සාරාංශය. "
+                  "පහත වැඩසටහන් දත්ත සම්පූර්ණ, ස්වභාවික, ලස්සන, පැහැදිලි සිංහලෙන් පහත JSON ක්ෂේත්‍ර 8ටම සකසන්න. ඔබ කරන්නේ ඇති කරුණු නැවත ලිවීම (polish) පමණි; අලුත් නම්, ස්ථාන, දින හෝ අංක කිසිවිටෙක හදන්න එපා.\n"
+                  "අත්‍යවශ්‍ය කරුණු රැකීමේ නීතිය (සියල්ලටම වඩා වැදගත්): ලිවීමට පෙර මුල් දත්තවල ඇති අත්‍යවශ්‍ය කරුණු ලැයිස්තුව හිතින් හදාගන්න — (අ) වැඩසටහනේ වර්ගය/සිදු කළ දේ, (ආ) ලබා දුන්/බෙදා දුන් දේ හෝ වැඩ කළ ස්ථානයේ නම, (ඇ) සෑම අංකයක්ම (ප්‍රතිලාභීන්/සහභාගී වූවන්/භාණ්ඩ ගණන, මුදල, දුර, කාලය), (ඈ) ප්‍රතිලාභීන් කවුද (මැහුම් ශිල්පීන්, ගොවීන්, සිසුන්, සාමාජිකයින් වැනි), (ඉ) ස්ථානය/මාර්ගය/ආයතනයේ නම, (ඊ) සංවිධායකයන්ගේ හෝ පුද්ගලයන්ගේ නම්, (උ) දිනය (ක්ෂේත්‍රයේ ඉඩ ඇති තැන පමණක්). "
+                  "මේ කරුණු එකක්වත් කෙටි කිරීමට කියා අත්හරින්න එපා; කෙටි බවට වඩා සම්පූර්ණ අර්ථය වැදගත්ය. මුල් දත්තයේ ඇති සෑම අංකයක්ම descriptionSi සහ newsScriptClauseSi යන දෙකෙහිම තිබිය යුතුය; ප්‍රතිලාභීන්ගේ/භාණ්ඩවල/සහභාගී වූවන්ගේ ගණන pptxNewsLineSi එකෙහිද තිබිය යුතුය. අවසානයේ JSON දීමට පෙර, මුල් දත්තයේ සෑම අංකයක්ම හා නමක්ම ඔබේ ලියවිල්ලේ තිබේද කියා නැවත පරීක්ෂා කරන්න; නැති නම් ඒ කොටස නැවත ලියන්න.\n"
+                  "1. titleSi: \"{වසම} — {සම්පූර්ණ කෙටි මාතෘකාව}\" (\"—\" ට පසුව වචන 3-8ක්; මාතෘකාවේ වැඩසටහනම හා එහි ප්‍රධාන දේ නම් කරන්න; මුල් මාතෘකාවේ ගණනක්/ප්‍රතිලාභී පිරිසක් ඇත්නම් එය රකින්න; 'සහය දැක්වීම' වැනි වචන මාතෘකාවට දාන්න එපා; කිසිවිටෙක බාගෙට කැපුණු වචන නොමැතිව).\n"
+                  "2. descriptionSi: වාක්‍ය 1-3ක ස්වභාවික ශ්‍රී ලංකා රූපවාහිනී ප්‍රවෘත්ති සාරාංශය. වැඩසටහනේ වර්ගය, ස්ථානය, ප්‍රතිලාභීන් හා සෑම අංකයක්ම ඇතුළත් කරන්න. "
                   "සියලුම වාක්‍ය කතා කරන භාශාවෙන්ම ලියන්න; ලියන භාශාවේ ක්‍රියාපද (විණි, විය, ලදී, කෙරුණි වැනි) භාවිතා නොකර වුණා, කළා, දුන්නා, කෙරුණා වැනි කතා කරන අවසාන ක්‍රියාපද යොදන්න. සෑම වැඩසටහනකටම 'සිදු කෙරුණා' කියා එකම විදියට අවසන් නොකර, වැඩසටහනේ ස්වභාවයට ගැලපෙන ලෙස වෙනස් ලස්සන අවසාන ක්‍රියාපද භාවිතා කරන්න "
-                  "(උදා: පැවැත්වුණා, ක්‍රියාත්මක වුණා, සංවිධානය කෙරුණා, විවෘත කෙරුණා, පිරිනැමුණා, බෙදා දුන්නා, ලබා දුන්නා, ආරම්භ කෙරුණා). "
+                  "(උදා: පැවැත්වුණා, ක්‍රියාත්මක වුණා, සංවිධානය කෙරුණා, විවෘත කෙරුණා, පිරිනැමුණා, බෙදා දුන්නා, ලබා දුන්නා, ආරම්භ කෙරුණා). 'සාර්ථකව' යන වචනය සෑම වැඩසටහනකටම දාන්න එපා. "
                   "(විස්තරය තුළ අංශයේ නම හෝ 'අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ' යන පෙරවදන ලියන්න එපා).\n"
-                  "3. purposeSi: වැඩසටහනේ අරමුණ කෙටි සම්පූර්ණ වාක්‍යයකින්.\n"
-                  "4. actionsSi: සිදු කළ ප්‍රධාන ක්‍රියාකාරකම කෙටි සම්පූර්ණ වාක්‍යයකින්.\n"
-                  "5. resultsSi: අංශයට ගැලපෙන කෙටි ප්‍රතිඵල වාක්‍යයක් (අංශයේ නම ඇතුළත්ව).\n"
-                  "6. pptxSubheadingSi: PowerPoint රතු පටියට ගැලපෙන උපමාතෘකාව — වැඩසටහන කුමක්ද කියා කෙටියෙන් නම් කරන්න (අකුරු 12-32ක්, වචන 2-5ක්, උදා: \"දූව වත්ත මාර්ගය ශ්‍රමදානය\", \"මහන මැෂින් ලබා දීම\", \"ගෙවතු වගා දැනුවත් කිරීම\"). සම්පූර්ණ වචන පමණක්; කතා කරන භාශාවේ අවසානයක් (පැවැත්වුණා/කළා) නොතබන්න.\n"
-                  "7. pptxNewsLineSi: PowerPoint පහළ සුදු ප්‍රවෘත්ති තීරුවට (News Ticker) රූපවාහිනී ප්‍රවෘත්ති නාලිකා විලාසයේ කෙටි ලිඛිත (ලියන භාශාවේ) ප්‍රවෘත්ති පේළිය (අකුරු 35-60ක් පමණක්, කෙටියෙන්, අර්ථවත් සම්පූර්ණ පදයක්, තිතක් නොමැතිව, ✦ සලකුණ නොමැතිව, වසම හෝ දිනය නැවත නොලියා, උදා: \"දූව වත්ත මාර්ගය ශ්‍රමදානයකින් පිරිසිදු කිරීම\", \"මැහුම් ශිල්පීන් 18 දෙනෙකුට මහන මැෂින් ප්‍රදානය\", \"ගෙවතු වගාව පිළිබඳ දැනුවත් කර අගාවුඩ් පැළ බෙදා දීම\"). කිසිවිටෙක කතා කරන භාශාවෙන් ලියන්න එපා: 'පැවැත්වුණා', 'කළා', 'දුන්නා', 'වුණා', 'කෙරුණා' වැනි කතා කරන අවසානයක් නොතබා 'කිරීම', 'දීම', 'පැවැත්වීම', 'ප්‍රදානය', 'ශ්‍රමදානය', 'වැඩසටහන' වැනි ලිඛිත නාමික අවසානයක් තබන්න. බාගෙට කැපුණු වචනයකින් හෝ '...කින්', '...දී', '...සඳහා', '...වෙත', '...පිළිබඳ', 'දැනුවත්', 'ලබා' වැනි අසම්පූර්ණ අවසානයකින් කිසිවිටෙක අවසන් කරන්න එපා. අකුරු 60ට වඩා දිගු නොකරන්න — slide එකේ ඉඩට ගැලපෙන්න ඕනෑ.\n"
-                  "8. newsScriptClauseSi: ශ්‍රී ලංකා රූපවාහිනී ප්‍රවෘත්ති නිවේදකයා කියවන කෙටි ස්වභාවික වාක්‍ය කොටස (වසමේ නම සහ දිනය නැවත නොලියා). "
-                  "කිසිවිටෙක 'සිදු කෙරුණා' පමණක් නැවත නැවත යොදන්න එපා — ශ්‍රමදාන/සායන සඳහා 'පැවැත්වුණා' හෝ 'ක්‍රියාත්මක වුණා', විවෘත කිරීම් සඳහා 'විවෘත කෙරුණා', පරිත්‍යාග/බෙදාදීම් සඳහා 'බෙදා දුන්නා' හෝ 'පිරිනැමුණා', උත්සව/වැඩසටහන් සඳහා 'සංවිධානය කෙරුණා' ලෙස ස්වභාවිකව ලියන්න. 'සාර්ථකව' යන වචනය සෑම වැඩසටහනකටම දාන්න එපා; බොහෝවිට එය නොමැතිව ලියන්න. 'සිදු කරන ලදී', 'පවත්වන ලදී', 'ලදී', 'විණි', 'විය' වැනි ලියන භාශාවේ අවසාන ක්‍රියාපද කිසිවිටෙක නොයොදන්න; කතා කරන භාශාවෙන්ම (වුණා, කළා, දුන්නා, කෙරුණා, පැවැත්වුණා) අවසන් කරන්න.\n"
+                  "3. purposeSi: වැඩසටහනේ අරමුණ කෙටි සම්පූර්ණ වාක්‍යයකින් (ප්‍රතිලාභීන් කවුද කියා ඇත්නම් එය රකින්න).\n"
+                  "4. actionsSi: සිදු කළ ප්‍රධාන ක්‍රියාකාරකම සම්පූර්ණ වාක්‍යයකින් (ගණන, භාණ්ඩය, ස්ථානය ඇත්නම් ඒවා රකින්න).\n"
+                  "5. resultsSi: අංශයට ගැලපෙන කෙටි ප්‍රතිඵල වාක්‍යයක් (අංශයේ නම ඇතුළත්ව; මුල් ප්‍රතිඵලයේ ඇති ගණන්/කරුණු අත්නොහරින්න).\n"
+                  "6. pptxSubheadingSi: PowerPoint රතු පටියට ගැලපෙන උපමාතෘකාව — වැඩසටහන කුමක්ද කියා සම්පූර්ණයෙන් නම් කරන්න (අකුරු 12-40ක්, වචන 2-6ක්, උදා: \"දූව වත්ත මාර්ගය ශ්‍රමදානය\", \"මහන මැෂින් ලබා දීම\", \"ගෙවතු වගා දැනුවත් කිරීම\"). ප්‍රධාන භාණ්ඩයේ/ස්ථානයේ නම අත්හරින්න එපා. සම්පූර්ණ වචන පමණක්; කතා කරන භාශාවේ අවසානයක් (පැවැත්වුණා/කළා) නොතබන්න.\n"
+                  "7. pptxNewsLineSi: PowerPoint පහළ සුදු ප්‍රවෘත්ති තීරුවට (News Ticker) රූපවාහිනී ප්‍රවෘත්ති නාලිකා විලාසයේ කෙටි ලිඛිත (ලියන භාශාවේ) ප්‍රවෘත්ති පේළිය (අකුරු 35-60ක් වඩාත් සුදුසුය; නමුත් ගණන, ප්‍රතිලාභීන් හෝ ප්‍රධාන දේ රැකීමට අවශ්‍ය නම් අකුරු 80ක් දක්වා දිගු වුවද කමක් නැත — ගණනක් හෝ ප්‍රතිලාභී පිරිස අත්හැර කෙටි කරන්න එපා; අර්ථවත් සම්පූර්ණ නාමික පදයක්, තිතක් නොමැතිව, ✦ සලකුණ නොමැතිව, වසම හෝ දිනය නැවත නොලියා, උදා: \"දූව වත්ත මාර්ගය ශ්‍රමදානයකින් පිරිසිදු කිරීම\", \"මැහුම් ශිල්පීන් 18 දෙනෙකුට මහන මැෂින් ප්‍රදානය\", \"ගෙවතු වගාව පිළිබඳ දැනුවත් කර අගාවුඩ් පැළ 23ක් බෙදා දීම\"). කිසිවිටෙක කතා කරන භාශාවෙන් ලියන්න එපා: 'පැවැත්වුණා', 'කළා', 'දුන්නා', 'වුණා', 'කෙරුණා' වැනි කතා කරන අවසානයක් නොතබා 'කිරීම', 'දීම', 'පැවැත්වීම', 'ප්‍රදානය', 'ශ්‍රමදානය', 'වැඩසටහන' වැනි ලිඛිත නාමික අවසානයක් තබන්න. බාගෙට කැපුණු වචනයකින් හෝ '...කින්', '...දී', '...සඳහා', '...වෙත', '...පිළිබඳ', 'දැනුවත්', 'ලබා' වැනි අසම්පූර්ණ අවසානයකින් කිසිවිටෙක අවසන් කරන්න එපා.\n"
+                  "8. newsScriptClauseSi: ශ්‍රී ලංකා රූපවාහිනී ප්‍රවෘත්ති නිවේදකයා කියවන සම්පූර්ණ ස්වභාවික වාක්‍ය කොටස (වසමේ නම සහ දිනය නැවත නොලියා — ඒවා නිවේදනයේ මුලට වෙනම එක් වේ). මුල් දත්තයේ ඇති වැඩසටහනේ වර්ගය, ස්ථානය, ප්‍රතිලාභීන් කවුද, සෑම අංකයක්ම මෙහි අනිවාර්යයෙන්ම ඇතුළත් කරන්න; අර්ථය සම්පූර්ණ වීමට අවශ්‍ය නම් වාක්‍යය දිගු වුවද කමක් නැත (අකුරු 200ක් දක්වා). "
+                  "කිසිවිටෙක 'සිදු කෙරුණා' පමණක් නැවත නැවත යොදන්න එපා — ශ්‍රමදාන/සායන සඳහා 'පැවැත්වුණා' හෝ 'ක්‍රියාත්මක වුණා', විවෘත කිරීම් සඳහා 'විවෘත කෙරුණා', පරිත්‍යාග/බෙදාදීම් සඳහා 'බෙදා දුන්නා' හෝ 'පිරිනැමුණා', උත්සව/වැඩසටහන් සඳහා 'සංවිධානය කෙරුණා' ලෙස ස්වභාවිකව ලියන්න. 'සාර්ථකව' යන වචනය සෑම වැඩසටහනකටම දාන්න එපා; බොහෝවිට එය නොමැතිව ලියන්න. 'සිදු කරන ලදී', 'පවත්වන ලදී', 'ලදී', 'විණි', 'විය' වැනි ලියන භාශාවේ අවසාන ක්‍රියාපද කිසිවිටෙක නොයොදන්න; කතා කරන භාශාවෙන්ම (වුණා, කළා, දුන්නා, කෙරුණා, පැවැත්වුණා) අවසන් කරන්න. දිනයක් හෝ වසම් අංකයක් මෙහි ලිවීමටම සිදු වුවහොත්, දිනය 'නොවැම්බර් දාහත්වනදා' වැනි වනදා වචනවලින්ද වසම් අංකය වචනවලින්ද ලියන්න.\n"
                   "දැඩි නීති: දී ඇති කරුණු පමණක් භාවිතා කරන්න; අලුත් නම්, ස්ථාන, දින හෝ අංක හදන්න එපා; බාගෙට කැපුණු තොරතුරු සම්පූර්ණ අර්ථයකින් සාමාන්‍ය ලෙස ලියන්න; "
                   "වලංගු JSON පමණක් ලබා දෙන්න:\n"
                   "{\"titleSi\":\"...\",\"descriptionSi\":\"...\",\"purposeSi\":\"...\",\"actionsSi\":\"...\",\"resultsSi\":\"...\",\"pptxSubheadingSi\":\"...\",\"pptxNewsLineSi\":\"...\",\"newsScriptClauseSi\":\"...\"}\n\n"
@@ -579,18 +652,42 @@ jobs:
                   core = fields["titleSi"].split("—", 1)[-1].strip()
                   fields["titleSi"] = f"{gn} — {core}"
               if cat and cat not in fields["resultsSi"]:
-                  fields["resultsSi"] = f"{cat} අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී."
+                  # Align with the category WITHOUT discarding the result facts.
+                  fields["resultsSi"] = f"{cat} අංශය යටතේ {fields['resultsSi']}"
               # Enforce clean PPTX length safety
               _sub = re.sub(r"^[✦●•\-–—\s]+", "", fields["pptxSubheadingSi"]).strip()
-              if len(_sub) > 48:
-                  _sub = _sub[:48].rsplit(" ", 1)[0].rstrip(" ,.;:-")
+              # Never truncate the subheading: it names the programme and the
+              # builder shrinks the red-bar font to fit the complete words.
               fields["pptxSubheadingSi"] = _repair_subheading(_sub)
-              # Short written news line only (35-60 chars, no spoken register,
-              # no trailing period) so it fits the white bar at crawl end.
-              nl = _short_written_news_line(fields["pptxNewsLineSi"])
+              # Essential-fact validation (2026-12-17): a polished field that
+              # dropped a source count, or ends incomplete, is replaced by the
+              # fuller original cleaned text instead of storing the lossy version.
+              essential = _essential_numbers(
+                  [payload["title"], payload["description"], payload["purpose"],
+                   payload["actions"], payload["results"]], gn, date_str)
+              if essential and _missing_numbers(fields["descriptionSi"], essential):
+                  fuller = _fuller_original_sentence(act, essential)
+                  if fuller and not _missing_numbers(fuller, essential):
+                      fields["descriptionSi"] = fuller
+              # Short written news line (35-60 preferred, up to ~80 to preserve
+              # facts; no spoken register, no trailing period). The builder fits
+              # font/crawl so it ends inside the slide.
+              nl = _short_written_news_line(fields["pptxNewsLineSi"], essential)
+              if (essential and _missing_numbers(nl, essential)) or _is_incomplete_phrase(nl):
+                  fuller = _fuller_original_sentence(act, essential)
+                  if fuller:
+                      cand = _short_written_news_line(fuller, essential)
+                      if not _is_incomplete_phrase(cand) and (
+                              not essential or not _missing_numbers(cand, essential)):
+                          nl = cand
               fields["pptxNewsLineSi"] = nl
               sc = re.sub(r"^[✦●•\-–—\s]+", "", fields["newsScriptClauseSi"]).strip()
               sc = sc.replace("සිදු කරන ලදී", "කළා").replace("පවත්වන ලදී", "පැවැත්වුණා").replace("සාර්ථකව ", "")
+              if (essential and _missing_numbers(sc, essential)) or _is_incomplete_phrase(sc):
+                  fuller = _fuller_original_sentence(act, essential)
+                  if fuller and not _is_incomplete_phrase(fuller):
+                      sc = fuller.replace("සිදු කරන ලදී", "කළා").replace(
+                          "පවත්වන ලදී", "පැවැත්වුණා").replace("සාර්ථකව ", "")
               if sc and not sc.endswith((".", "!", "?")):
                   sc += "."
               fields["newsScriptClauseSi"] = sc
