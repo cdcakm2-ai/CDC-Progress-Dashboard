@@ -406,8 +406,12 @@
         // Explicit generate/upload replaces older matching records; restore
         // paths keep them (migration/pruning is handled by the caller).
         if (!opts.restore) _idbDeleteMatching(grp, pk);
-        if (entry.generatedAt && !entry._fromDrive && _isDriveSaveOn(_grpYm(grp)) && window.CdcDriveWork && CdcDriveWork.isConnected()) {
-          CdcDriveWork.pushAudio(_grpYm(grp), divKey, b, { generatedAt: entry.generatedAt, slideDurations: entry.slideDurations || null, name: entry.name || "voiceover.wav" }).catch(() => {});
+        if (!opts.restore && _isDriveSaveOn(_grpYm(grp)) && window.CdcDriveWork) {
+          (async () => {
+            if (!CdcDriveWork.isConnected()) await CdcDriveWork.trySilentConnect(true);
+            await CdcDriveWork.pushAudio(_grpYm(grp), divKey, b, { generatedAt: entry.generatedAt || Date.now(), slideDurations: entry.slideDurations || null, name: entry.name || "voiceover.wav" });
+            entry._fromDrive = true;
+          })().catch((err) => { alert("Audio එක Drive එකට save වුණේ නැහැ: " + (err && err.message ? err.message : err) + "\nDrive save button එක ආයෙත් ඔබන්න."); });
         }
       }
     }
@@ -1361,7 +1365,7 @@
       if (!window.CdcDriveWork || !CdcDriveWork.isConnected() || !groups || !groups.length) return 0;
       let loaded = 0;
       try {
-        const yms = Array.from(new Set(groups.map((g) => _grpYm(g)).filter((ym) => _isDriveSaveOn(ym))));
+        const yms = Array.from(new Set(groups.map((g) => _grpYm(g)).filter(Boolean)));
         for (const ym of yms) {
           const driveScripts = await CdcDriveWork.pullScriptsMonth(ym);
           if (driveScripts && typeof driveScripts === "object") {
@@ -1371,7 +1375,6 @@
         }
       } catch (_) {}
       for (const grp of groups) {
-        if (!_isDriveSaveOn(_grpYm(grp))) continue;
         const grpMonths = new Set((grp.items || []).map((i) => String(i.date || i.activityDate || "").slice(0, 7)).filter(Boolean));
         if (grpMonths.size !== 1 || !grpMonths.has(_grpYm(grp))) continue;
         if (getDivisionAudio(grp)) continue;
@@ -1388,12 +1391,17 @@
           loaded++;
         } catch (_) {}
       }
+      // Push ALL current audios (not only newly generated) so later audios
+      // missed by an expired token / earlier save are uploaded too.
+      let pushed = 0; const pushErrors = [];
       for (const grp of groups) {
         const a = getDivisionAudio(grp);
-        if (a && a.generatedAt && !a._fromDrive && a.bytes && _isDriveSaveOn(_grpYm(grp))) {
-          try { await CdcDriveWork.pushAudio(_grpYm(grp), grp.info && grp.info.key, a.bytes, { generatedAt: a.generatedAt, slideDurations: a.slideDurations || null, name: a.name || "voiceover.wav" }); } catch (_) {}
+        if (a && a.bytes && _isDriveSaveOn(_grpYm(grp))) {
+          try { await CdcDriveWork.pushAudio(_grpYm(grp), grp.info && grp.info.key, a.bytes, { generatedAt: a.generatedAt || Date.now(), slideDurations: a.slideDurations || null, name: a.name || "voiceover.wav" }); a._fromDrive = true; pushed++; }
+          catch (e) { pushErrors.push((grp.info && grp.info.key) + ": " + (e && e.message ? e.message : e)); }
         }
       }
+      restoreFromDrive._lastPush = { pushed, errors: pushErrors };
       renderDriveConnectState();
       if (loaded) refreshTabUI();
       return loaded;
@@ -1500,7 +1508,7 @@
         return;
       }
       try {
-        const files = await CdcDriveWork.listFiles(false);
+        const files = await CdcDriveWork.listFiles(true);
         const counts = {};
         (files || []).forEach((f) => {
           const m = String(f.name || "").match(/^audio__(\d{4}-\d{2})__.*\.wav$/);
@@ -2468,16 +2476,13 @@
             if (!CdcDriveWork.isConnected()) await CdcDriveWork.connect();
             const groups = getActiveGroups();
             const yms = Array.from(new Set(groups.map((g) => _grpYm(g)).filter(Boolean)));
-            const allOn = yms.length > 0 && yms.every((ym) => _isDriveSaveOn(ym));
-            if (allOn) {
-              yms.forEach((ym) => _setDriveSave(ym, false));
-              renderDriveSaveState();
-            } else {
-              yms.forEach((ym) => _setDriveSave(ym, true));
-              renderDriveSaveState();
-              await restoreFromDrive(groups);
-              for (const ym of yms) await CdcDriveWork.syncScriptsMonthNow(ym, _monthScriptOverrides(ym, groups));
-            }
+            yms.forEach((ym) => _setDriveSave(ym, true));
+            await restoreFromDrive(groups);
+            for (const ym of yms) await CdcDriveWork.syncScriptsMonthNow(ym, _monthScriptOverrides(ym, groups));
+            const res = restoreFromDrive._lastPush || { pushed: 0, errors: [] };
+            if (res.errors.length) throw new Error("Audio " + res.pushed + "ක් save වුණා, " + res.errors.length + "ක් fail: " + res.errors.join("; "));
+            renderDriveSaveState();
+            alert("Drive එකට Audio " + res.pushed + "ක් save වුණා ✓");
             refreshTabUI();
           } catch (err) {
             alert("Drive save වුණේ නැහැ: " + (err && err.message ? err.message : err));
