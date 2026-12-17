@@ -1595,7 +1595,13 @@
     let xml = slideXml
       .replace(/<p:sndAc>[\s\S]*?<\/p:sndAc>/g, "")
       .replace(/<p:snd[^>]*\/>/g, "")
-      .replace(/<p:audio>[\s\S]*?<\/p:audio>/g, "");
+      .replace(/<p:audio>[\s\S]*?<\/p:audio>/g, "")
+      // 2026-12-17: template title slide carries a stale p14:showEvtLst
+      // (playEvt/stopEvt for objId="3", a shape that no longer exists on the
+      // slide). Some players fire that leftover media event on slide entry,
+      // heard as an extra "tos" pop beside the woosh. Strip it; the woosh /
+      // voiceover timing nodes added below are the only media triggers.
+      .replace(/<p:extLst>[\s\S]*?<\/p:extLst>/g, (m) => m.includes("showEvtLst") ? "" : m);
     xml = xml.replace("</p:spTree>", `${picXml}</p:spTree>`);
 
     xml = xml.replace(chainAnchor, `${cmdParXml}${chainAnchor}`);
@@ -1691,7 +1697,13 @@
     let xml = slideXml
       .replace(/<p:sndAc>[\s\S]*?<\/p:sndAc>/g, "")
       .replace(/<p:snd[^>]*\/>/g, "")
-      .replace(/<p:audio>[\s\S]*?<\/p:audio>/g, "");
+      .replace(/<p:audio>[\s\S]*?<\/p:audio>/g, "")
+      // 2026-12-17: template title slide carries a stale p14:showEvtLst
+      // (playEvt/stopEvt for objId="3", a shape that no longer exists on the
+      // slide). Some players fire that leftover media event on slide entry,
+      // heard as an extra "tos" pop beside the woosh. Strip it; the woosh /
+      // voiceover timing nodes added below are the only media triggers.
+      .replace(/<p:extLst>[\s\S]*?<\/p:extLst>/g, (m) => m.includes("showEvtLst") ? "" : m);
     xml = xml.replace("</p:spTree>", `${picXml}</p:spTree>`);
 
     xml = xml.replace(chainAnchor, `${cmdParXml}${chainAnchor}`);
@@ -1715,6 +1727,42 @@
   }
 
 
+
+
+  /**
+   * Applies a short raised-cosine fade-in to 16-bit PCM WAV bytes so the
+   * narration does not start at full amplitude on the slide change
+   * (heard as a "tos" pop). Duration is unchanged, so slide timings and
+   * crawl sync are unaffected. Non-WAV / non-PCM16 input is returned as-is.
+   */
+  function softenWavOnset(bytes, fadeMs) {
+    try {
+      const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      if (u8.length < 44) return bytes;
+      const tag = (o) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+      if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return bytes;
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      let fmt = null, dataOff = -1, dataLen = 0;
+      for (let o = 12; o + 8 <= u8.length;) {
+        const id = tag(o), len = dv.getUint32(o + 4, true);
+        if (id === "fmt ") fmt = { audioFormat: dv.getUint16(o + 8, true), channels: dv.getUint16(o + 10, true), sampleRate: dv.getUint32(o + 12, true), bits: dv.getUint16(o + 22, true) };
+        if (id === "data") { dataOff = o + 8; dataLen = Math.min(len, u8.length - dataOff); break; }
+        o += 8 + len + (len % 2);
+      }
+      if (!fmt || dataOff < 0 || fmt.audioFormat !== 1 || fmt.bits !== 16 || !fmt.channels || !fmt.sampleRate) return bytes;
+      const out = new Uint8Array(u8);
+      const odv = new DataView(out.buffer, out.byteOffset, out.byteLength);
+      const fadeFrames = Math.min(Math.floor(fmt.sampleRate * (fadeMs || 45) / 1000), Math.floor(dataLen / (2 * fmt.channels)));
+      for (let i = 0; i < fadeFrames; i++) {
+        const g = 0.5 - 0.5 * Math.cos(Math.PI * i / fadeFrames);
+        for (let c = 0; c < fmt.channels; c++) {
+          const pos = dataOff + (i * fmt.channels + c) * 2;
+          odv.setInt16(pos, Math.round(odv.getInt16(pos, true) * g), true);
+        }
+      }
+      return out;
+    } catch (_) { return bytes; }
+  }
 
   window.CDCPptxAudio = {
 
@@ -1746,7 +1794,9 @@
 
     injectTitleSwooshXml,
 
-    injectVoiceoverAudioXml
+    injectVoiceoverAudioXml,
+
+    softenWavOnset
 
   };
 
