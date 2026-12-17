@@ -4739,7 +4739,7 @@
 
         if (relPath === "ppt/media/cdc_bg_music.mp3") return; // attenuated copy added below
 
-        if (!useSwoosh && relPath === "ppt/media/cdc_title_swoosh.mp3") return;
+        if (relPath === "ppt/media/cdc_title_swoosh.mp3") return; // soft-onset copy added below (template burst starts with a "tos" hit)
 
         if (relPath === "ppt/presentation.xml" || relPath === "ppt/_rels/presentation.xml.rels" || relPath === "[Content_Types].xml" || relPath === "docProps/app.xml") return;
 
@@ -4752,6 +4752,11 @@
       const embeddedFonts = await loadLocalEmbeddedFonts();
       embeddedFonts.forEach((f, i) => outZip.file(`ppt/fonts/font${i + 1}.fntdata`, f.bytes));
       if (useIntroBlack) outZip.file("ppt/media/cdc_bg_music.mp3", await fetchBase64Bytes("assets/cdc-bg-music-low.mp3.b64"));
+      // 2026-12-17: woosh kept, but use the soft-onset version: the template
+      // swoosh is silent for ~55ms then hits at full level within 10ms,
+      // heard as an extra "tos" before the woosh. The soft copy trims the
+      // silence and fades in over 160ms so only the woosh swell is heard.
+      if (useSwoosh) outZip.file("ppt/media/cdc_title_swoosh.mp3", await fetchBase64Bytes("assets/cdc-title-swoosh-soft.mp3.b64"));
 
 
 
@@ -5129,7 +5134,7 @@
 
             const voMediaName = `cdc_vo_${String(grp.num).padStart(2, "0")}_${grp.info.key}.${voExt}`;
 
-            outZip.file(`ppt/media/${voMediaName}`, divAudio.bytes);
+            outZip.file(`ppt/media/${voMediaName}`, (voExt === "wav" && AudioEngine.softenWavOnset) ? AudioEngine.softenWavOnset(divAudio.bytes, 45) : divAudio.bytes);
 
             const injectedVo = AudioEngine.injectVoiceoverAudioXml(
 
@@ -5152,6 +5157,13 @@
           }
 
 
+
+          // No transition sound / stale media event on programme slides:
+          // only the division woosh and narration should ever be heard.
+          pXml = pXml
+            .replace(/<p:sndAc>[\s\S]*?<\/p:sndAc>/g, "")
+            .replace(/<p:snd[^>]*\/>/g, "")
+            .replace(/<p:extLst>[\s\S]*?<\/p:extLst>/g, (m) => m.includes("showEvtLst") ? "" : m);
 
           outZip.file(`ppt/slides/slide${slideNum}.xml`, pXml);
 
