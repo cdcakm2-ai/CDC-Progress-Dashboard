@@ -512,13 +512,8 @@
 
     if (!acc) {
 
-      acc = s;
-
-      while (acc.length > 8 && measureSinhalaPt(acc, fontPt, bold) > maxPt) {
-
-        acc = acc.slice(0, -1);
-
-      }
+      // Never slice mid-word: keep the first complete word whole.
+      acc = words[0] || "";
 
     }
 
@@ -535,11 +530,14 @@
 
 
 
-// Short written news line (2026-12-16 user correction): TV-news
-  // ticker style, WRITTEN register, SHORT (35-60 chars), complete
-  // meaningful phrase. NOT spoken language: no පැවැත්වුණා / කළා /
-  // දුන්නා / වුණා endings. Nominal endings instead: කිරීම, දීම,
-  // පැවැත්වීම, ප්‍රදානය, ශ්‍රමදානය, වැඩසටහන.
+// Short written news line (2026-12-16 user correction; completeness
+  // rule 2026-12-17): TV-news ticker style, WRITTEN register, SHORT
+  // (35-60 chars preferred, up to ~80 when needed to preserve the
+  // count / beneficiaries / programme type), complete meaningful
+  // phrase. Completeness over brevity: a line must never lose an
+  // essential word or number to fit. NOT spoken language: no
+  // පැවැත්වුණා / කළා / දුන්නා / වුණා endings. Nominal endings
+  // instead: කිරීම, දීම, පැවැත්වීම, ප්‍රදානය, ශ්‍රමදානය, වැඩසටහන.
   // Geometry (template slide2.xml, slide 960x540pt): news TextBox 21
   // off x=2788920 EMU = 219.6pt, ext cx=9080500 EMU = 715pt wide,
   // wrap="none". Crawl animMotion ends at CRAWL_END_X=0.02631
@@ -547,7 +545,8 @@
   // at 244.9pt. Text width <= 690pt => right edge <= 934.9pt, fully
   // inside the 960pt slide / white bar after movement finishes.
   // Crawl may START off-slide (user confirmed that is fine).
-  const NEWS_MAX_CHARS = 60;
+  const NEWS_PREFERRED_CHARS = 60;
+  const NEWS_MAX_CHARS = 80; // completeness over brevity; font/crawl fit below
   const NEWS_MAX_WIDTH_PT = 690;
   const NEWS_END_LEFT_PT = 244.9;
   const SLIDE_W_PT = 960;
@@ -571,8 +570,7 @@
     [/ශ්‍රමදානයකින්$/u, "ශ්‍රමදානයකින් පිරිසිදු කිරීම"],
     [/දැනුවත්$/u, "දැනුවත් කිරීම"], [/ලබා$/u, "ලබා දීම"], [/බෙදා$/u, "බෙදා දීම"],
     [/විවෘත කර සුබ පැතීම$/u, "විවෘත කිරීම"],
-    [/\sසිදු කිරීම$/u, " කිරීම"], [/සිදු$/u, "කිරීම"], [/කර$/u, "කිරීම"],
-    [/දැනුවත් කිරීමේ වැඩසටහන$/u, "දැනුවත් කිරීම"]
+    [/\sසිදු කිරීම$/u, " කිරීම"], [/සිදු$/u, "කිරීම"], [/කර$/u, "කිරීම"]
   ];
   const DANGLING_END = /(කින්|දී|සඳහා|වෙත|පිළිබඳ|පිලිබඳ|අතර|කරමින්|වෙමින්|මගින්|මඟින්|යටතේ|තුළ|හා|සහ|වෙනුවෙන්|උදෙසා|ගැන|ආකාරය)$/u;
   const WRITTEN_ENDING = /(කිරීම|ලබා දීම|බෙදා දීම|සැපයීම|බෙදාදීම|දීම|පැවැත්වීම|ප්‍රදානය|ශ්‍රමදානය|වැඩසටහන|පුහුණුව|සායනය|සේවය|සේවාව|රැස්වීම|දේශනාව|සල්පිල|සමාලෝචනය|පිරිනැමීම|ආරක්ෂාව|පැවැත්ම)$/u;
@@ -588,37 +586,156 @@
     for (const [re, rep] of SPOKEN_TO_WRITTEN) t = t.replace(re, rep);
     return t.trim();
   }
-  function shortenNewsLine(text) {
-    let t = toWrittenNewsStyle(text);
-    if (t.length <= NEWS_MAX_CHARS) return t;
-    // 1) Drop leading agent/instrument clause (…සහභාගීත්වයෙන් etc.)
-    t = t.replace(/^.{0,45}?(සහභාගීත්වයෙන්|අනුග්‍රහයෙන්|මඟපෙන්වීමෙන්|සම්පත්දායකත්වයෙන්|මෙහෙයවීමෙන්|දායකත්වයෙන්)\s+/u, (m) => (t.length - m.length >= 28 ? "" : m));
-    if (t.length <= NEWS_MAX_CHARS) return toWrittenNewsStyle(t);
-    // 2) Drop leading purpose/beneficiary clause
-    t = t.replace(/^.{0,40}?(වෙනුවෙන්|උදෙසා)\s+/u, (m) => (t.length - m.length >= 28 ? "" : m));
-    t = t.replace(/\s+විශේෂ\s+/g, " ").replace(/^විශේෂ\s+/u, "");
-    if (t.length <= NEWS_MAX_CHARS) return toWrittenNewsStyle(t);
-    // 3) Compress verbose phrases
-    t = t.replace(/නිවැරදිව සිදු කරන ආකාරය පිළිබඳ\s*/u, "පිළිබඳ ")
-         .replace(/සිදු කරන ආකාරය පිළිබඳ\s*/u, "පිළිබඳ ")
-         .replace(/කරන ආකාරය පිළිබඳ\s*/u, "පිළිබඳ ")
-         .replace(/දැනුවත් කිරීමේ වැඩසටහන$/u, "දැනුවත් කිරීම")
-         .replace(/පුහුණු වැඩසටහන$/u, "පුහුණුව");
-    if (t.length <= NEWS_MAX_CHARS) return toWrittenNewsStyle(t);
-    // 4) Keep the tail (programme object + nominal ending), whole
-    // words only. This preserves what was done instead of dropping
-    // the object noun (e.g. "මහන මැෂින් ලබා දීම").
-    const words = t.split(" ");
-    let tail = "";
-    for (let i = words.length - 1; i >= 0; i--) {
-      const cand = tail ? words[i] + " " + tail : words[i];
-      if (cand.length > NEWS_MAX_CHARS) break;
-      tail = cand;
+  // --- Essential-fact validation (2026-12-17) -----------------------
+  // The stored AI news line / script clause sometimes dropped the
+  // count or the beneficiaries (e.g. "අගාවුඩ් පැළ 23ක් ... බෙදා
+  // දුන්නා" became "... පැළ ලබා"), changing the meaning. Before a
+  // polished clause/line is used, check it against the fuller
+  // original description/title: every essential number and key noun
+  // present there must survive, and the phrase must not end
+  // incomplete. Otherwise fall back to the fuller original cleaned
+  // text. Nothing is invented: fallback text is source text only.
+  const KEY_NOUN_STEMS_SI = ["ප්‍රතිලාභී", "සාමාජික", "ශිල්පී", "ගොවි", "සිසු",
+    "ශිෂ්‍ය", "දරුව", "ළම", "මව්වරු", "වැඩිහිටි", "කාන්තා", "තරුණ",
+    "ප්‍රදේශවාසී", "මහන මැෂින්", "මැෂින්", "පැළ", "පැල", "මාර්ගය", "සායනය",
+    "ශ්‍රමදානය", "පුහුණුව", "වැඩමුළුව", "රැස්වීම", "දේශනාව", "පිංකම",
+    "පින්කම", "තරගාවලිය", "සල්පිල", "දැනුවත්", "බෙදා", "ප්‍රදානය",
+    "විහාරස්ථානය", "පන්සල", "ශාලාව", "පාසල", "කාර්යාලය", "මධ්‍යස්ථානය"];
+  function normalizeDigitsSi(text) {
+    return String(text || "").replace(/[\u0DE6-\u0DEF]/g,
+      (c) => String(c.charCodeAt(0) - 0x0DE6));
+  }
+  function numbersInSi(text) {
+    return (normalizeDigitsSi(text).match(/\d+(?:[.,]\d+)?/g) || [])
+      .map((n) => n.replace(/,/g, ""));
+  }
+  function essentialNumbersSi(act) {
+    act = act || {};
+    const exclude = new Set();
+    const gnNum = String(act.gnNameSi || act.gnDivision || "").match(/\d+/);
+    if (gnNum) exclude.add(gnNum[0]);
+    const d = String(act.date || act.activityDate || "");
+    if (/^\d{4}-\d{2}-\d{2}/.test(d)) {
+      exclude.add(d.slice(0, 4));
+      exclude.add(String(parseInt(d.slice(5, 7), 10)));
+      exclude.add(String(parseInt(d.slice(8, 10), 10)));
     }
-    let tailWords = tail.split(" ").filter(Boolean);
-    while (tailWords.length > 3 && /(ගේ|වන්ගේ|යන්ගේ|කින්|දී|සඳහා|වෙත|පිළිබඳ|හා|සහ)$/u.test(tailWords[0])) tailWords.shift();
-    if (tailWords.join(" ").length >= 28) return toWrittenNewsStyle(tailWords.join(" "));
-    return toWrittenNewsStyle(tail);
+    const titleCore = String(act.titleSi || act.title || "")
+      .split(/\s*[–—-]\s*/).slice(1).join(" - ");
+    const src = [titleCore, act.descriptionSi, act.actionsSi,
+      act.purposeSi, act.resultsSi].join(" ");
+    const out = [];
+    for (const n of numbersInSi(src)) {
+      if (exclude.has(n)) continue;
+      if (/^\d{4}$/.test(n) && +n >= 1900 && +n <= 2100) continue; // year
+      if (!out.includes(n)) out.push(n);
+    }
+    return out;
+  }
+  function missingNumbersSi(text, numbers) {
+    const have = new Set(numbersInSi(text));
+    return (numbers || []).filter((n) => !have.has(n));
+  }
+  function sourceKeyNounsSi(act) {
+    act = act || {};
+    const src = [act.titleSi, act.descriptionSi, act.actionsSi,
+      act.purposeSi].join(" ");
+    return KEY_NOUN_STEMS_SI.filter((k) => src.includes(k));
+  }
+  function missingKeyNounsSi(text, act) {
+    const t = String(text || "");
+    return sourceKeyNounsSi(act).filter((k) => !t.includes(k));
+  }
+  // Title content words name the programme topic (බිම්මල්, මත්ද්‍රව්‍ය,
+  // ස්වයං රැකියා...). A line/clause missing them has lost the meaning
+  // even when no digit count is involved, so they are checked too.
+  const TITLE_GENERIC_SI = ["වැඩසටහන", "වැඩසටහනක්", "කිරීම", "කිරීමේ",
+    "පැවැත්වීම", "ලබා", "බෙදා", "දීම", "සිදු", "සඳහා", "පිළිබඳ", "විශේෂ"];
+  function titleContentStemsSi(act) {
+    const core = String((act || {}).titleSi || (act || {}).title || "")
+      .split(/\s*[–—-]\s*/).slice(1).join(" - ");
+    const stems = [];
+    for (const w of core.replace(/[.,;:()]/g, " ").split(/\s+/)) {
+      if (w.length < 5 || TITLE_GENERIC_SI.includes(w)) continue;
+      const stem = w.slice(0, Math.max(4, w.length - 3));
+      if (!stems.includes(stem)) stems.push(stem);
+    }
+    return stems;
+  }
+  function missingTitleStemsSi(text, act) {
+    const t = String(text || "");
+    return titleContentStemsSi(act).filter((k) => !t.includes(k));
+  }
+  // Counts written as words (ප්‍රදේශවාසීන් විස්සක්) are essential too.
+  const NUMBER_WORD_STEMS_SI = ["එකක්", "දෙකක්", "තුනක්", "හතරක්", "පහක්",
+    "හයක්", "හතක්", "අටක්", "නවයක්", "දහයක්", "එකොළහක්", "දොළහක්",
+    "විස්සක්", "තිහක්", "හතළිහක්", "පනහක්", "හැටක්", "සියයක්", "දෙසියයක්"];
+  function sourceNumberWordsSi(act) {
+    act = act || {};
+    const src = [act.descriptionSi, act.actionsSi, act.purposeSi,
+      act.resultsSi].join(" ");
+    return NUMBER_WORD_STEMS_SI.filter((k) => src.includes(k));
+  }
+  function missingNumberWordsSi(text, act) {
+    const t = String(text || "");
+    return sourceNumberWordsSi(act).filter((k) => !t.includes(k));
+  }
+  // Incomplete phrase: dangling postposition/connector, bare verb stem
+  // (ලබා/බෙදා/දැනුවත්...), genitive tail, or too short to mean anything.
+  const INCOMPLETE_END_SI = /(කින්|දී|සඳහා|වෙත|පිළිබඳ|පිලිබඳ|අතර|කරමින්|වෙමින්|මගින්|මඟින්|යටතේ|තුළ|හා|සහ|වෙනුවෙන්|උදෙසා|ගැන|ගේ|වන්ගේ|යන්ගේ|ලබා|බෙදා|දැනුවත්|විවෘත|ආරම්භ|පිරිසිදු|සිදු|කර)$/u;
+  function isIncompletePhraseSi(text) {
+    const t = String(text || "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
+    if (t.length < 15) return true;
+    return INCOMPLETE_END_SI.test(t);
+  }
+  // Fuller original sentence(s) holding the essential numbers, from
+  // the description/actions/purpose/title. Source text only.
+  function fullerOriginalTextSi(act, numbers) {
+    act = act || {};
+    const gn = String(act.gnNameSi || act.gnDivision || "").trim();
+    let best = "", bestScore = -1;
+    const fields = [[act.descriptionSi, 25], [act.actionsSi, 15],
+      [act.purposeSi, 10], [act.resultsSi, 5],
+      [String(act.titleSi || act.title || "").split(/\s*[–—-]\s*/).slice(1).join(" - "), 0]];
+    for (const [f, fieldBonus] of fields) {
+      let raw = stripEmojis(String(f || "")).replace(/\s+/g, " ").trim();
+      if (!raw) continue;
+      raw = stripDivisionDatePrefix(raw, gn);
+      const sents = raw.split(/(?<=[.!?])\s+/).filter((x) => x.trim().length >= 15);
+      for (let i = 0; i < sents.length; i++) {
+        // Single sentence, or it joined with the next when the count
+        // sits in the following sentence. Score by how many essential
+        // facts (numbers, title topic words, key nouns) it holds.
+        for (const cand of [sents[i], (sents[i] + " " + (sents[i + 1] || "")).trim()]) {
+          if (numbers && numbers.length && missingNumbersSi(cand, numbers).length) continue;
+          if (cand.length > 320) continue;
+          const score = fieldBonus + titleContentStemsSi(act)
+              .filter((k) => cand.includes(k)).length * 12 +
+            sourceKeyNounsSi(act).filter((k) => cand.includes(k)).length * 8 +
+            Math.min(cand.length, 200) / 10;
+          if (score > bestScore) { bestScore = score; best = cand; }
+        }
+      }
+    }
+    return best.trim();
+  }
+  function shortenNewsLine(text, act) {
+    let t = toWrittenNewsStyle(text);
+    // 35-60 preferred, up to ~80 (and beyond if the complete phrase
+    // needs it): completeness over brevity. Font/crawl fitting in
+    // fitNewsLineWithFont keeps the crawl end inside the slide.
+    if (t.length <= NEWS_MAX_CHARS) return t;
+    // Compress verbose filler only; no clause is removed.
+    t = t.replace(/\s+විශේෂ\s+/g, " ").replace(/^විශේෂ\s+/u, "")
+         .replace(/නිවැරදිව සිදු කරන ආකාරය පිළිබඳ\s*/u, "පිළිබඳ ")
+         .replace(/සිදු කරන ආකාරය පිළිබඳ\s*/u, "පිළිබඳ ")
+         .replace(/කරන ආකාරය පිළිබඳ\s*/u, "පිළිබඳ ");
+    t = toWrittenNewsStyle(t);
+    if (t.length <= NEWS_MAX_CHARS) return t;
+    // No clause is dropped here: a leading agent/beneficiary clause
+    // carries the organiser/beneficiary name, and tail-only keeping
+    // dropped the subject/count. Both changed the meaning.
+    return t; // complete meaning wins; builder fits font/crawl
   }
   function repairIncompleteEnding(text, act) {
     return shortenNewsLine(text);
@@ -628,8 +745,7 @@
   function repairSubheading(text) {
     let t = toWrittenNewsStyle(text);
     const rules = [[/දැනුවත්$/u, "දැනුවත් කිරීම"], [/ලබා$/u, "ලබා දීම"], [/බෙදා$/u, "බෙදා දීම"],
-      [/විවෘත$/u, "විවෘත කිරීම"], [/ආරම්භ$/u, "ආරම්භ කිරීම"], [/පිරිසිදු$/u, "පිරිසිදු කිරීම"],
-      [/පැවැත්වීම$/u, "වැඩසටහන"]];
+      [/විවෘත$/u, "විවෘත කිරීම"], [/ආරම්භ$/u, "ආරම්භ කිරීම"], [/පිරිසිදු$/u, "පිරිසිදු කිරීම"]];
     for (const [re, rep] of rules) if (re.test(t)) { t = t.replace(re, rep); break; }
     return t;
   }
@@ -641,32 +757,48 @@
     act = act || {};
     // User correction 2026-12-16, this one programme only
     // (109/බී ඉහළගොඩ දකුණ, 2026-11-17, මැහුම් සමිතිය): exact news
-    // line as given by the user. No general rule change.
+    // line as given by the user. Kept exactly (2026-12-17).
     const gnText = String(act.gnNameSi || act.gnDivision || "");
     const topicText = String(act.pptxSubheadingSi || "") + " " +
       String(act.titleSi || act.title || "");
     if (String(act.date || "").startsWith("2026-11-17") &&
         gnText.includes("ඉහළගොඩ දකුණ") &&
-        topicText.includes("මැහුම් සමිතිය")) {
+        (topicText.includes("මැහුම් සමිතිය") || topicText.includes("මැහුම් සමිති"))) {
       return "මැහුම් සමිති සාමාජිකයින් දැනුවත් කිරීමේ වැඩසටහන";
     }
     const sub = repairSubheading(act.pptxSubheadingSi || "");
+    const essential = essentialNumbersSi(act);
     const candidates = [];
     if (rawNews) candidates.push(String(rawNews));
     if (act.pptxNewsLineSi) candidates.push(String(act.pptxNewsLineSi));
     const titleCore = String(act.titleSi || act.title || "").split(/\s*[–—-]\s*/).slice(1).join(" - ");
     if (titleCore) candidates.push(titleCore);
+    if (act.actionsSi) candidates.push(String(act.actionsSi).split(/(?<=[.!?])\s+/)[0]);
     const desc = extractCoreDescription(act);
     if (desc) candidates.push(desc.split(/(?<=[.!?])\s+/)[0]);
-    let best = "", bestScore = -1;
+    // Fuller original fallback: the sentence that actually holds the
+    // count/beneficiaries, so a lossy stored line can be outscored.
+    const fuller = fullerOriginalTextSi(act, essential);
+    if (fuller) candidates.push(fuller);
+    let best = "", bestScore = -Infinity;
     candidates.forEach((c, idx) => {
-      const t = shortenNewsLine(stripEmojis(c));
+      const t = shortenNewsLine(stripEmojis(c), act);
       if (!t || t.length < 15) return;
-      let score = Math.max(0, 12 - idx * 6);
-      if (t.length >= 35 && t.length <= NEWS_MAX_CHARS) score += 40;
+      let score = Math.max(0, 12 - idx * 4);
+      if (t.length >= 35 && t.length <= NEWS_PREFERRED_CHARS) score += 40;
+      else if (t.length > NEWS_PREFERRED_CHARS && t.length <= NEWS_MAX_CHARS) score += 34;
+      else if (t.length > NEWS_MAX_CHARS && t.length <= 110) score += 14;
       else if (t.length >= 25 && t.length < 35) score += 25;
       if (WRITTEN_ENDING.test(t)) score += 30;
-      if (/\d/.test(t)) score += 6;
+      // Essential facts dominate length: a complete 75-char line
+      // beats a short line that dropped the count or beneficiaries.
+      score += (essential.length - missingNumbersSi(t, essential).length) * 30;
+      score -= missingNumbersSi(t, essential).length * 45;
+      score -= missingKeyNounsSi(t, act).length * 12;
+      score -= Math.min(missingTitleStemsSi(t, act).length, 3) * 20;
+      score -= missingNumberWordsSi(t, act).length * 25;
+      if (t.length > 110) score -= (t.length - 110) * 1.5;
+      if (isIncompletePhraseSi(t)) score -= 70;
       if (/(ලබා දීම|බෙදා දීම|පිරිසිදු කිරීම|දැනුවත් කිරීම)$/u.test(t)) score += 8;
       if (/\sදීම$/u.test(t) && !/(ලබා|බෙදා) දීම$/u.test(t)) score -= 15;
       if (sub && t === sub) score -= 20;
@@ -682,9 +814,29 @@
   // Fit inside white bar at crawl END: shrink font only if the short
   // line still exceeds 690pt (right edge would pass 934.9pt).
   function fitNewsLineWithFont(rawText, act) {
-    const news = buildShortNewsLine(act || {}, rawText);
+    let news = buildShortNewsLine(act || {}, rawText);
+    const MIN_NEWS_PT = 12;
     let pt = 18;
-    while (pt > 14 && measureSinhalaPt("✦ " + news, pt, false) > NEWS_MAX_WIDTH_PT) pt -= 0.5;
+    while (pt > MIN_NEWS_PT && measureSinhalaPt("✦ " + news, pt, false) > NEWS_MAX_WIDTH_PT) pt -= 0.5;
+    if (measureSinhalaPt("✦ " + news, pt, false) > NEWS_MAX_WIDTH_PT) {
+      // Still too wide at minimum font: remove only whole clauses
+      // that carry no essential number and no key noun (agent /
+      // purpose filler), checking completeness after each removal.
+      // Never truncate mid-phrase and never drop the count.
+      const essential = essentialNumbersSi(act || {});
+      const clauses = news.split(/\s+(?=සහ\s|හා\s)/u);
+      for (let i = 0; i < clauses.length && clauses.length > 1; i++) {
+        const cand = clauses.filter((_, j) => j !== i).join(" ");
+        if (/\d/.test(clauses[i])) continue;
+        if (KEY_NOUN_STEMS_SI.some((k) => clauses[i].includes(k))) continue;
+        if (isIncompletePhraseSi(cand)) continue;
+        if (missingNumbersSi(cand, essential).length) continue;
+        news = toWrittenNewsStyle(cand);
+        break;
+      }
+      pt = 18;
+      while (pt > MIN_NEWS_PT && measureSinhalaPt("✦ " + news, pt, false) > NEWS_MAX_WIDTH_PT) pt -= 0.5;
+    }
     const textWidthPt = measureSinhalaPt("✦ " + news, pt, false);
     return { text: news, szHundredths: Math.round(pt * 100), fontPt: pt,
              textWidthPt, endLeftPt: NEWS_END_LEFT_PT,
@@ -716,7 +868,9 @@
 
       const rawFirst = extractCoreDescription(act).split(/[.!?\n]/)[0].trim();
 
-      sub = trimCleanSinhala(rawFirst, 296, 20, true);
+      // Complete first clause only (font shrinks to fit); never cut
+      // the programme name mid-phrase to a fixed width.
+      sub = rawFirst.split(/[,;]/)[0].trim() || rawFirst;
 
     }
     // 2026-12-16: never trim the subheading here. fitSubheadingToRedBar
@@ -727,7 +881,7 @@
 
 
 
-    // 2. News Line: short written TV-news style (35-60 chars), fits white bar at crawl end
+    // 2. News Line: short written TV-news style (35-60 preferred, up to ~80 to preserve facts), fits white bar at crawl end
 
     let news = stripEmojis(String(act.pptxNewsLineSi || "")).trim();
 
@@ -771,7 +925,7 @@
 
     const MAX_PT = 20;
 
-    const MIN_PT = 11;
+    const MIN_PT = 9; // shrink font before ever touching the words
 
 
 
@@ -795,13 +949,9 @@
 
 
 
-    if (measureBoldSinhalaPt(text, chosenPt) > MAX_RED_BAR_PT) {
-
-      const trimmed = trimCleanSinhala(text, MAX_RED_BAR_PT - 14, chosenPt, true);
-
-      text = trimmed ? repairSubheading(trimmed) : text;
-
-    }
+    // Complete subheading words are never trimmed away; at MIN_PT a
+    // normal programme name fits the red bar. Keeping the full text
+    // preserves the programme type even for an unusually long name.
 
 
 
@@ -954,6 +1104,18 @@
       [/දෙන\s*ලදී/g, "දුන්නා"],
 
       [/පැවැත්විණි/g, "පැවැත්වුණා"],
+
+      [/ලැබිණි/g, "ලැබුණා"],
+
+      [/පිරිනැමිණි/g, "පිරිනැමුණා"],
+
+      [/ආරම්භ විණි/g, "ආරම්භ වුණා"],
+
+      [/සිදු විණි/g, "සිදු වුණා"],
+
+      [/අවසන් විණි/g, "අවසන් වුණා"],
+
+      [/පිරිනමන\s*ලදී/g, "පිරිනැමුණා"],
 
       [/කෙරුණි/g, "කෙරුණා"],
 
@@ -1220,7 +1382,14 @@
 
 
 
-        // Choose the highest-quality clause: user edit > AI newsScriptClauseSi > AI descriptionSi body > core desc
+        // Choose the highest-quality clause: user edit > AI
+        // newsScriptClauseSi > AI descriptionSi body > core desc.
+        // Validation (2026-12-17): an AI clause that dropped an
+        // essential number / key noun from the original description
+        // or title, or ends incomplete, is replaced by the fuller
+        // original cleaned text so the spoken script keeps the
+        // count, beneficiaries, place and programme type. A user
+        // edit is always respected exactly as typed.
 
         let body = "";
 
@@ -1231,6 +1400,22 @@
         } else if (act.newsScriptClauseSi && String(act.newsScriptClauseSi).trim().length >= 12) {
 
           body = String(act.newsScriptClauseSi).trim();
+
+          const essential = essentialNumbersSi(act);
+          const lossy = missingNumbersSi(body, essential).length > 0 ||
+            missingKeyNounsSi(body, act).length >= 1 ||
+            missingTitleStemsSi(body, act).length > 0 ||
+            missingNumberWordsSi(body, act).length > 0 ||
+            isIncompletePhraseSi(body);
+          if (lossy) {
+            const fuller = fullerOriginalTextSi(act, essential);
+            if (fuller && !isIncompletePhraseSi(fuller) &&
+                !missingNumbersSi(fuller, essential).length) {
+              body = fuller;
+            } else if (act.descriptionSi) {
+              body = stripDivisionDatePrefix(act.descriptionSi, grp.gn);
+            }
+          }
 
         } else if (act.aiPolished && act.descriptionSi) {
 
@@ -1258,23 +1443,25 @@
 
         if (!userEdited) {
 
+          // Keep whole sentences only, never slice mid-phrase. The
+          // first sentence is kept, plus any later sentence that
+          // holds an essential number the first one lacks; only
+          // non-essential trailing sentences are left out.
           const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
-
           if (sents.length > 1 && sents[0].length >= 25) {
-
-            body = sents[0];
-
-          } else if (body.length > 220) {
-
-            body = sents[0] && sents[0].length >= 25 ? sents[0] : body.slice(0, 210).replace(/\s+\S*$/, "").trim();
-
+            const essential = essentialNumbersSi(act);
+            const kept = [sents[0]];
+            for (const extra of sents.slice(1)) {
+              const keptText = kept.join(" ");
+              if ((missingNumbersSi(keptText, essential).length &&
+                    numbersInSi(extra).some((n) => essential.includes(n))) ||
+                  (missingNumberWordsSi(keptText, act).length &&
+                    NUMBER_WORD_STEMS_SI.some((k) => extra.includes(k)))) {
+                kept.push(extra);
+              }
+            }
+            body = kept.join(" ");
           }
-
-        } else if (body.length > 220) {
-
-          const sents = body.split(/(?<=[.!?])\s+/).filter(Boolean);
-
-          body = sents[0] && sents[0].length >= 25 ? sents[0] : body.slice(0, 210).replace(/\s+\S*$/, "").trim();
 
         }
 
@@ -1821,13 +2008,41 @@
   // marked restricted / bitmap-only is refused. No fonts picked = the PPTX
   // is generated exactly as before, without embedding.
   const PPTX_FONT_SLOTS = ["4u-Ananda", "4u-Emanee", "Iskoola Pota"];
-  async function fetchBase64Bytes(url) {
-    const resp = await fetch(url + "?v=20261211fonts1");
+  async function fetchBase64Bytes(url, version) {
+    const resp = await fetch(url + "?v=" + (version || "20261211fonts1"));
     if (!resp.ok) throw new Error(`Asset load failed ${url} (${resp.status})`);
     const bin = atob((await resp.text()).replace(/\s+/g, ""));
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes;
+  }
+  // 2026-12-17 woosh v2: soft-onset swoosh only. The template swoosh burst
+  // (the "doa/tos" hit) must NEVER be used as a fallback. Try the page-relative
+  // asset path, then the dist/root alternates (admin page may be served from
+  // either), with a fresh cache-bust version so a cached soft-v1 copy is not
+  // reused. Validate the bytes really are an MP3 (guards an HTML error page
+  // served with 200). Returns null if every path fails; the caller then omits
+  // the woosh entirely and warns in the Done message.
+  const WOOSH_SOFT_VERSION = "20261217woosh2";
+  async function fetchSoftSwooshBytes() {
+    const paths = [
+      "assets/cdc-title-swoosh-soft.mp3.b64",
+      "dist/assets/cdc-title-swoosh-soft.mp3.b64",
+      "../assets/cdc-title-swoosh-soft.mp3.b64"
+    ];
+    for (const path of paths) {
+      try {
+        const bytes = await fetchBase64Bytes(path, WOOSH_SOFT_VERSION);
+        const isMp3 = bytes.length > 10000 &&
+          ((bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) || // "ID3"
+           (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0)); // MPEG frame sync
+        if (isMp3) return bytes;
+        console.warn("[CDC PPTX Tab] Woosh asset not MP3, trying next path:", path, bytes.length);
+      } catch (err) {
+        console.warn("[CDC PPTX Tab] Woosh asset load failed, trying next path:", path, err && err.message);
+      }
+    }
+    return null;
   }
   function fontIdb(mode, fn) {
     return new Promise((resolve, reject) => {
@@ -1988,27 +2203,143 @@
 
 
   // Photo quality presets (user-selectable in the PPTX tab, persisted).
-  // Root cause of blurry PPTX photos: fetchPhotoBlob used to download only a
-  // w1200 thumbnail even when the Drive original is 4128px wide, then the
-  // crop upscaled it. Each preset now fetches a source big enough for its
-  // render size (max = original via =s0) and never upscales past native.
-  const PHOTO_QUALITY_KEY = "cdc_pptx_photo_quality_v1";
+  // The user converts the PPTX to MP4, so photo quality is the priority:
+  // the default is now උපරිම (original). Root causes of the earlier low
+  // quality, all fixed below:
+  //  1) the old default was හොඳ (w2560 fetch, crop capped at slotW*3), so
+  //     anyone who never touched the selector never got originals;
+  //  2) fetchPhotoBlob accepted ANY image blob over 1000 bytes, so a failed
+  //     or capped full-size fetch silently fell through to the w800-h600
+  //     thumbnail URL stored in the data (url/thumbnailUrl/fullUrl) and that
+  //     thumbnail was then upscaled into the collage slot;
+  //  3) the fetch timeout was cleared as soon as response headers arrived,
+  //     before the body downloaded, so a stalled original never timed out
+  //     into the next fallback;
+  //  4) an original that the browser cannot decode (e.g. HEIC via =s0)
+  //     was accepted at fetch time and then threw inside the crop, losing
+  //     the whole generation instead of trying the transcoded fallback.
+  // Now every candidate is decode-probed, its real pixel size is recorded,
+  // a thumbnail-sized result is treated as suspect and the next candidate
+  // is tried (best-so-far is kept), and the Done message reports the
+  // quality, the embedded photo MB and how many photos used a fallback.
+  //
+  // Versioned storage key: v1's default was හොඳ, so a stored v1 "good"
+  // cannot be told apart from "never really chose" and is migrated to the
+  // new උපරිම default once. A stored v1 සාමාන්‍ය/උපරිම was an unambiguous
+  // explicit choice and is kept. From now on choices are stored under v2
+  // and are always honoured.
+  const PHOTO_QUALITY_KEY = "cdc_pptx_photo_quality_v2";
+  const PHOTO_QUALITY_KEY_V1 = "cdc_pptx_photo_quality_v1";
+  const PHOTO_QUALITY_DEFAULT = "max";
   const PHOTO_QUALITY_PRESETS = {
-    normal: { label: "සාමාන්‍ය", fetchParam: "w1600", thumbParam: "w1600", scale: 1.85, capW: 1600, jpeg: 0.9, timeoutMs: 9000,
-      note: "සාමාන්‍ය: file එක පොඩියි, ඉක්මනින් download වෙනවා." },
-    good: { label: "හොඳ (projector)", fetchParam: "w2560", thumbParam: "w2560", scale: 3, capW: 2560, jpeg: 0.95, timeoutMs: 15000,
+    normal: { label: "සාමාන්‍ය", scale: 1.85, capW: 1600, jpeg: 0.9, timeoutMs: 12000, minLongEdge: 900,
+      note: "සාමාන්‍ය: file එක පොඩියි, ඉක්මනින් download වෙනවා. MP4 එකට නම් උපරිම හොඳයි." },
+    good: { label: "හොඳ (projector)", scale: 3, capW: 2560, jpeg: 0.95, timeoutMs: 20000, minLongEdge: 1100,
       note: "හොඳ (projector): projector/TV එකට පැහැදිලියි. File එක ටිකක් ලොකු වෙනවා (photo 100ක් නම් ~30MB විතර)." },
-    max: { label: "උපරිම", fetchParam: "s0", thumbParam: "w4096", scale: Infinity, capW: Infinity, jpeg: 0.97, timeoutMs: 30000,
-      note: "උපරිම: original photo quality එකමයි. File එක ගොඩක් ලොකු වෙන්න පුළුවන් (photo 100ක් නම් 100MB+), හදන්නත් වෙලා යනවා." }
+    max: { label: "උපරිම", scale: Infinity, capW: Infinity, jpeg: 0.97, timeoutMs: 60000, minLongEdge: 1100,
+      note: "උපරිම (default): original photo quality එකමයි — MP4 එකට හොඳම එක. File එක ගොඩක් ලොකු වෙන්න පුළුවන් (photo 100ක් නම් 100MB+), හදන්නත් වෙලා යනවා." }
   };
+  let _resolvedPhotoQuality = null; // cached stored choice for this page load
+  let _activePhotoQuality = null;   // snapshot for the running generation
+  let _photoStats = null;           // per-generation photo accounting
+
   function getPhotoQuality() {
+    if (_activePhotoQuality) return _activePhotoQuality;
+    if (_resolvedPhotoQuality) return _resolvedPhotoQuality;
+    let resolved = PHOTO_QUALITY_DEFAULT;
     try {
-      const v = localStorage.getItem(PHOTO_QUALITY_KEY);
-      if (v && PHOTO_QUALITY_PRESETS[v]) return v;
+      const v2 = localStorage.getItem(PHOTO_QUALITY_KEY);
+      if (v2 && PHOTO_QUALITY_PRESETS[v2]) {
+        resolved = v2;
+      } else {
+        const v1 = localStorage.getItem(PHOTO_QUALITY_KEY_V1);
+        // Keep an explicit v1 සාමාන්‍ය/උපරිම; v1 "good" was the old
+        // default, so it migrates to the new උපරිම default (see above).
+        if (v1 === "normal" || v1 === "max") resolved = v1;
+        try { localStorage.setItem(PHOTO_QUALITY_KEY, resolved); } catch (_) {}
+      }
     } catch (_) {}
-    return "good";
+    _resolvedPhotoQuality = resolved;
+    return resolved;
   }
   function photoQualityPreset() { return PHOTO_QUALITY_PRESETS[getPhotoQuality()]; }
+
+  function freshPhotoStats() {
+    return { fetched: 0, failed: 0, fallbacks: 0, lowRes: 0,
+      fetchedBytes: 0, embeddedBytes: 0, embedded: 0,
+      minLongEdge: Infinity, maxLongEdge: 0, sources: {} };
+  }
+  // Snapshot the quality for the whole generation (changing the selector
+  // mid-run must not mix qualities) and reset the photo accounting.
+  function beginPhotoQualityRun() {
+    _activePhotoQuality = getPhotoQuality();
+    _photoStats = freshPhotoStats();
+    return _activePhotoQuality;
+  }
+  function endPhotoQualityRun() { _activePhotoQuality = null; }
+  function noteEmbeddedPhoto(bytes) {
+    if (!_photoStats) _photoStats = freshPhotoStats();
+    _photoStats.embedded += 1;
+    _photoStats.embeddedBytes += (bytes && bytes.length) || 0;
+  }
+  function photoStatsSummary() {
+    const st = _photoStats || freshPhotoStats();
+    const photoMb = st.embeddedBytes / (1024 * 1024);
+    let warn = "";
+    if (st.fallbacks > 0 || st.failed > 0) {
+      warn = ` ⚠️ Photo ${st.fetched + st.failed}න් ${st.fallbacks}කට තෝරපු quality එකේ size එක ලැබුණේ නැහැ (fallback / කුඩා size එකක් පාවිච්චි වුණා)` +
+        (st.failed > 0 ? `, ${st.failed}ක් download වුණේම නැහැ` : "") +
+        ` — ඒ photo ටිකේ quality එක අඩු වෙන්න පුළුවන්. Internet එක හොඳ වෙලාවක ආයෙත් හදලා බලන්න.`;
+    }
+    const sizeText = st.maxLongEdge > 0
+      ? ` • ලැබුණු photo size එක ${st.minLongEdge === Infinity ? st.maxLongEdge : st.minLongEdge}–${st.maxLongEdge}px (දිග පැත්ත)`
+      : "";
+    return { stats: st, photoMb, warn,
+      text: `ඡායාරූප ${st.embedded}ක් • Photo MB: ${photoMb.toFixed(1)}MB${sizeText}` };
+  }
+
+  // Ordered fetch candidates for one photo at the selected quality.
+  // උපරිම: original (=s0) -> Drive thumbnail sz=w4096 -> lh3 =w2560 ->
+  // the stored data URL (w800-h600, last resort only, always a fallback).
+  function photoFetchCandidates(photo, fileId, qualityKey) {
+    const list = [];
+    if (fileId) {
+      if (qualityKey === "max") {
+        list.push({ url: `https://lh3.googleusercontent.com/d/${fileId}=s0`, source: "original =s0", timeoutMs: 60000 });
+        list.push({ url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w4096`, source: "sz=w4096", timeoutMs: 30000 });
+        list.push({ url: `https://lh3.googleusercontent.com/d/${fileId}=w2560`, source: "=w2560", timeoutMs: 20000 });
+      } else if (qualityKey === "good") {
+        list.push({ url: `https://lh3.googleusercontent.com/d/${fileId}=w2560`, source: "=w2560", timeoutMs: 20000 });
+        list.push({ url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w2560`, source: "sz=w2560", timeoutMs: 20000 });
+        list.push({ url: `https://lh3.googleusercontent.com/d/${fileId}=w1600`, source: "=w1600", timeoutMs: 15000 });
+      } else {
+        list.push({ url: `https://lh3.googleusercontent.com/d/${fileId}=w1600`, source: "=w1600", timeoutMs: 12000 });
+        list.push({ url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600`, source: "sz=w1600", timeoutMs: 12000 });
+      }
+    }
+    const rawUrl = typeof photo === "string" ? photo : (photo.url || photo.thumbnailUrl || photo.fullUrl || "");
+    if (rawUrl && !list.some((c) => c.url === rawUrl)) {
+      list.push({ url: rawUrl, source: "stored thumbnail URL", timeoutMs: 12000 });
+    }
+    return list;
+  }
+
+  // Decode-probe a fetched blob: returns its real (EXIF-oriented) pixel
+  // size, or null when the browser cannot decode it at all (e.g. HEIC
+  // originals) — such a candidate must not be accepted.
+  async function probeImageSize(blob) {
+    if (typeof createImageBitmap !== "function") return { width: 0, height: 0 };
+    let bmp = null;
+    try {
+      try { bmp = await createImageBitmap(blob, { imageOrientation: "from-image" }); }
+      catch (_) { bmp = await createImageBitmap(blob); }
+      return { width: bmp.width || 0, height: bmp.height || 0 };
+    } catch (_) {
+      return null;
+    } finally {
+      if (bmp && typeof bmp.close === "function") bmp.close();
+    }
+  }
 
   function extractDriveId(photo) {
 
@@ -2026,155 +2357,148 @@
 
 
 
+  // Fetches one photo at the selected quality. Returns
+  // { blob, width, height, longEdge, bytes, source, fallbackUsed } or null.
+  // A candidate is only accepted outright when it decodes AND is not
+  // thumbnail-sized; otherwise the next candidate is tried and the largest
+  // decodable result so far is kept, so a capped/failed original can no
+  // longer silently become the w800-h600 stored thumbnail.
   async function fetchPhotoBlob(photo) {
-
     const fileId = extractDriveId(photo);
+    const qualityKey = getPhotoQuality();
+    const preset = PHOTO_QUALITY_PRESETS[qualityKey];
+    const candidates = photoFetchCandidates(photo, fileId, qualityKey);
+    let best = null;
 
-    const urls = [];
-
-    const preset = photoQualityPreset();
-
-    if (fileId) {
-
-      urls.push(`https://lh3.googleusercontent.com/d/${fileId}=${preset.fetchParam}`);
-
-      urls.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=${preset.thumbParam}`);
-
-    }
-
-    const rawUrl = typeof photo === "string" ? photo : (photo.url || photo.thumbnailUrl || photo.fullUrl || "");
-
-    if (rawUrl && !urls.includes(rawUrl)) urls.push(rawUrl);
-
-
-
-    for (const url of urls) {
-
+    for (let i = 0; i < candidates.length; i++) {
+      const cand = candidates[i];
       try {
-
         const ctrl = new AbortController();
-
-        const timer = setTimeout(() => ctrl.abort(), preset.timeoutMs);
-
-        const resp = await fetch(url, { mode: "cors", referrerPolicy: "no-referrer", signal: ctrl.signal });
-
-        clearTimeout(timer);
-
-        if (!resp.ok) continue;
-
-        const ct = (resp.headers.get("content-type") || "").toLowerCase();
-
-        if (!ct.startsWith("image/")) continue;
-
-        const blob = await resp.blob();
-
-        if (blob.size > 1000) return blob;
-
+        // The timer must cover the body download too, not just the headers:
+        // clearing it early meant a stalled original never fell back.
+        const timer = setTimeout(() => ctrl.abort(), cand.timeoutMs || preset.timeoutMs);
+        let blob = null;
+        try {
+          const resp = await fetch(cand.url, { mode: "cors", referrerPolicy: "no-referrer", signal: ctrl.signal });
+          if (!resp.ok) continue;
+          const ct = (resp.headers.get("content-type") || "").toLowerCase();
+          if (!ct.startsWith("image/")) continue;
+          blob = await resp.blob();
+        } finally {
+          clearTimeout(timer);
+        }
+        if (!blob || blob.size <= 1000) continue;
+        const size = await probeImageSize(blob);
+        if (!size) continue; // undecodable here (e.g. HEIC original): try transcoded fallback
+        const longEdge = Math.max(size.width, size.height);
+        const result = { blob, width: size.width, height: size.height, longEdge,
+          bytes: blob.size, source: cand.source, fallbackUsed: i > 0 };
+        if (!best || longEdge > best.longEdge) best = result;
+        // Good enough: decodable and not thumbnail-sized. (A native photo
+        // smaller than minLongEdge still ends up used via `best`, it just
+        // also tries the remaining candidates first.)
+        if (longEdge >= preset.minLongEdge) break;
       } catch (_) {
-
-        // try next fallback URL
-
+        // CORS failure, timeout or network error: try the next candidate.
       }
-
     }
 
-    return null;
-
+    if (!_photoStats) _photoStats = freshPhotoStats();
+    if (!best) {
+      _photoStats.failed += 1;
+      return null;
+    }
+    if (best.longEdge > 0 && best.longEdge < preset.minLongEdge) {
+      best.fallbackUsed = true;
+      _photoStats.lowRes += 1;
+    }
+    _photoStats.fetched += 1;
+    _photoStats.fetchedBytes += best.bytes;
+    if (best.fallbackUsed) _photoStats.fallbacks += 1;
+    if (best.longEdge > 0) {
+      _photoStats.minLongEdge = Math.min(_photoStats.minLongEdge, best.longEdge);
+      _photoStats.maxLongEdge = Math.max(_photoStats.maxLongEdge, best.longEdge);
+    }
+    _photoStats.sources[best.source] = (_photoStats.sources[best.source] || 0) + 1;
+    return best;
   }
 
 
 
-  // Decodes photo upright (EXIF auto-orientation via createImageBitmap) and center-crops to exact slot aspect ratio
-
-  async function cropBlobToSlotJpeg(blob, slotWpt, slotHpt) {
-
+  // Decodes photo upright (EXIF auto-orientation via createImageBitmap) and
+  // center-crops to exact slot aspect ratio. Accepts a Blob or the
+  // fetchPhotoBlob result object. Rendered at the selected quality and
+  // NEVER upscaled past the native cropped pixels (upscaling a small
+  // original only adds blur + size); at උපරිම the native cropped pixels
+  // are embedded as-is, subject only to a canvas-safety guard so a very
+  // large original cannot crash the generation.
+  async function cropBlobToSlotJpeg(photoOrBlob, slotWpt, slotHpt) {
+    const blob = photoOrBlob && photoOrBlob.blob ? photoOrBlob.blob : photoOrBlob;
     let bmp = null;
-
     try {
-
       bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
-
     } catch (_) {
-
       bmp = await createImageBitmap(blob);
-
     }
-
     try {
-
       const natW = bmp.width;
-
       const natH = bmp.height;
-
       const targetRatio = slotWpt / slotHpt;
-
       const origRatio = natW / natH;
 
-
-
       let sx = 0, sy = 0, sw = natW, sh = natH;
-
       if (origRatio > targetRatio) {
-
         sw = Math.round(natH * targetRatio);
-
         sx = Math.round((natW - sw) / 2);
-
       } else if (origRatio < targetRatio) {
-
         sh = Math.round(natW / targetRatio);
-
         // Slight top-bias (0.32) keeps people's heads/faces nicely framed
-
         sy = Math.round((natH - sh) * 0.32);
-
       }
 
-
-
-      // Render at the selected quality, but never upscale beyond the native
-      // cropped pixels (upscaling a small original only adds blur + size).
-      // Height follows width so the slot aspect ratio stays exact.
       const preset = photoQualityPreset();
+      let outW = Math.max(1, Math.min(preset.capW, Math.round(slotWpt * preset.scale), sw));
+      let outH = Math.max(1, Math.min(sh, Math.round(outW / targetRatio)));
+      // Canvas-safety guard only (not a quality cap): typical phone
+      // originals stay well under this; it stops a 40MP+ original from
+      // exceeding browser canvas limits and failing the whole deck.
+      const MAX_CANVAS_PIXELS = 24000000;
+      const MAX_CANVAS_DIM = 8192;
+      if (outW > MAX_CANVAS_DIM || outH > MAX_CANVAS_DIM || outW * outH > MAX_CANVAS_PIXELS) {
+        const k = Math.min(MAX_CANVAS_DIM / outW, MAX_CANVAS_DIM / outH,
+          Math.sqrt(MAX_CANVAS_PIXELS / (outW * outH)));
+        outW = Math.max(1, Math.floor(outW * k));
+        outH = Math.max(1, Math.floor(outH * k));
+      }
 
-      const outW = Math.max(1, Math.min(preset.capW, Math.round(slotWpt * preset.scale), sw));
+      const render = async (w, h, quality) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.fillStyle = "#0F172A";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, w, h);
+        return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      };
 
-      const outH = Math.max(1, Math.min(sh, Math.round(outW / targetRatio)));
-
-
-
-      const canvas = document.createElement("canvas");
-
-      canvas.width = outW;
-
-      canvas.height = outH;
-
-      const ctx = canvas.getContext("2d");
-
-      ctx.imageSmoothingEnabled = true;
-
-      ctx.imageSmoothingQuality = "high";
-
-      ctx.fillStyle = "#0F172A";
-
-      ctx.fillRect(0, 0, outW, outH);
-
-      ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, outW, outH);
-
-
-
-      const outBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", preset.jpeg));
-
+      let outBlob = await render(outW, outH, preset.jpeg);
+      if (!outBlob) {
+        // Canvas encode failed (memory): retry smaller instead of losing
+        // the whole generation. Still far above the slot's display size.
+        outW = Math.max(1, Math.round(outW * 0.7));
+        outH = Math.max(1, Math.round(outH * 0.7));
+        outBlob = await render(outW, outH, Math.min(preset.jpeg, 0.92));
+      }
+      if (!outBlob) throw new Error("Photo crop failed (canvas encode)");
       const arrayBuf = await outBlob.arrayBuffer();
-
-      return { bytes: new Uint8Array(arrayBuf), natRatio: origRatio };
-
+      return { bytes: new Uint8Array(arrayBuf), natRatio: origRatio,
+        natW, natH, outW, outH };
     } finally {
-
       if (bmp && typeof bmp.close === "function") bmp.close();
-
     }
-
   }
 
 
@@ -3440,19 +3764,19 @@
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;margin-top:0.6rem;">
 
-          <label for="cdcPhotoQuality" style="font-weight:700;color:#12233f;font-size:0.88rem;">ඡායාරූප Quality:</label>
+          <label for="cdcPhotoQuality" style="font-weight:700;color:#12233f;font-size:0.88rem;">ඡායාරූප Quality (MP4 එකට උපරිම):</label>
 
-          <select id="cdcPhotoQuality" class="cdc-input" style="padding:0.38rem 0.65rem;font-size:0.85rem;">
+          <select id="cdcPhotoQuality" class="cdc-input" style="flex:0 0 auto;min-width:170px;padding:0.42rem 0.65rem;font-size:0.88rem;font-weight:700;color:#12233f;background:#ffffff;border:1.5px solid #2563eb;border-radius:10px;">
 
             <option value="normal">සාමාන්‍ය</option>
 
             <option value="good">හොඳ (projector)</option>
 
-            <option value="max">උපරිම</option>
+            <option value="max">උපරිම (original)</option>
 
           </select>
 
-          <span id="cdcPhotoQualityNote" style="font-size:0.78rem;color:#475569;"></span>
+          <span id="cdcPhotoQualityNote" style="flex:1 1 280px;font-size:0.78rem;color:#475569;line-height:1.5;"></span>
 
         </div>
 
@@ -4220,6 +4544,7 @@
 
       qualitySel.addEventListener("change", () => {
 
+        _resolvedPhotoQuality = qualitySel.value;
         try { localStorage.setItem(PHOTO_QUALITY_KEY, qualitySel.value); } catch (_) {}
 
         showQualityNote();
@@ -4747,6 +5072,10 @@
 
     state.cancelRequested = false;
 
+    // Snapshot photo quality + reset photo stats for this generation.
+    const genPhotoQualityKey = beginPhotoQualityRun();
+    const genPhotoQualityPreset = PHOTO_QUALITY_PRESETS[genPhotoQualityKey];
+
     injectProgressModal();
 
     const modal = document.getElementById("cdcPptxProgressModal");
@@ -4791,7 +5120,8 @@
 
       const useIntroBlack = Boolean(state.includeIntroBlackSlide && AudioEngine);
 
-      const useSwoosh = Boolean(state.includeDivTitles && state.includeTitleSwoosh && AudioEngine);
+      let useSwoosh = Boolean(state.includeDivTitles && state.includeTitleSwoosh && AudioEngine);
+      let wooshWarn = "";
 
 
 
@@ -4824,11 +5154,25 @@
       const embeddedFonts = await loadLocalEmbeddedFonts();
       embeddedFonts.forEach((f, i) => outZip.file(`ppt/fonts/font${i + 1}.fntdata`, f.bytes));
       if (useIntroBlack) outZip.file("ppt/media/cdc_bg_music.mp3", await fetchBase64Bytes("assets/cdc-bg-music-low.mp3.b64"));
-      // 2026-12-17: woosh kept, but use the soft-onset version: the template
-      // swoosh is silent for ~55ms then hits at full level within 10ms,
-      // heard as an extra "tos" before the woosh. The soft copy trims the
-      // silence and fades in over 160ms so only the woosh swell is heard.
-      if (useSwoosh) outZip.file("ppt/media/cdc_title_swoosh.mp3", await fetchBase64Bytes("assets/cdc-title-swoosh-soft.mp3.b64"));
+      // 2026-12-17 woosh v2: the template swoosh is two sounds -- a percussive
+      // burst (peak -7dBFS at ~110ms, the "doa/tos" hit) then the real woosh
+      // swell peaking at ~1.27s. Soft-v1's 160ms fade only cut the burst peak
+      // to -11dBFS, still clearly heard. Soft-v2 trims the leading silence,
+      // fades in raised-cosine over 400ms and is -6dB overall: burst peak
+      // -35dBFS (below the BG music), swell peak -9.6dBFS, still audible.
+      // If the soft asset cannot be loaded from any path, omit the woosh and
+      // warn -- never fall back to the template burst (excluded from the copy
+      // above), and never fail the whole PPTX for the woosh.
+      if (useSwoosh) {
+        const swooshBytes = await fetchSoftSwooshBytes();
+        if (swooshBytes) {
+          outZip.file("ppt/media/cdc_title_swoosh.mp3", swooshBytes);
+        } else {
+          useSwoosh = false;
+          wooshWarn = " ⚠️ Woosh ශබ්දය load වුණේ නැහැ, ඒ නිසා Woosh එක නැතුව PPTX එක හැදුවා (පරණ tos ශබ්දය දාලා නැහැ).";
+          console.warn("[CDC PPTX Tab] Soft woosh unavailable; generating without woosh.");
+        }
+      }
 
 
 
@@ -4940,7 +5284,7 @@
 
             `Slide ${slideNum} සකසමින් (${doneProgs}/${totalProgs}) — ${grp.gn}`,
 
-            `${act.date || ""} • ඡායාරූප බාගත කර crop කරමින්...`
+            `${act.date || ""} • ඡායාරූප බාගත කර crop කරමින්... • Quality: ${genPhotoQualityPreset.label}`
 
           );
 
@@ -4958,15 +5302,15 @@
 
           const rawPhotos = (Array.isArray(act.photos) ? act.photos : []).slice(0, state.maxPhotosPerSlide);
 
-          const fetchedBlobs = [];
+          const fetchedPhotos = [];
 
           if (rawPhotos.length > 0) {
 
-            const blobs = await Promise.all(rawPhotos.map((p) => fetchPhotoBlob(p)));
+            const fetched = await Promise.all(rawPhotos.map((p) => fetchPhotoBlob(p)));
 
-            blobs.forEach((b) => {
+            fetched.forEach((f) => {
 
-              if (b) fetchedBlobs.push(b);
+              if (f) fetchedPhotos.push(f);
 
             });
 
@@ -4980,7 +5324,7 @@
 
           const extraRels = [];
 
-          const nImgs = fetchedBlobs.length;
+          const nImgs = fetchedPhotos.length;
 
 
 
@@ -5010,33 +5354,25 @@
 
           } else if (nImgs === 1) {
 
-            // Single real photo: keep natural upright look without distorting or duplicating
-
-            const testCrop = await cropBlobToSlotJpeg(fetchedBlobs[0], COLLAGE_W_PT, COLLAGE_H_PT);
-
+            // Single real photo: keep natural upright look without distorting or duplicating.
+            // The probed pixel size decides the slot width first, so the
+            // photo is cropped once at full quality (no test crop + recrop).
+            const only = fetchedPhotos[0];
+            const onlyRatio = only.width > 0 && only.height > 0 ? only.width / only.height : 1.33;
             let slotW = COLLAGE_W_PT;
-
             let slotLeft = COLLAGE_LEFT_PT;
-
-            let finalBytes = testCrop.bytes;
-
-            if (testCrop.natRatio < 1.25) {
-
+            if (onlyRatio < 1.25) {
               // Portrait or near-square single photo -> center nicely inside TV frame
-
-              slotW = Math.min(COLLAGE_W_PT, Math.max(300, Math.round(COLLAGE_H_PT * Math.max(0.95, testCrop.natRatio))));
-
+              slotW = Math.min(COLLAGE_W_PT, Math.max(300, Math.round(COLLAGE_H_PT * Math.max(0.95, onlyRatio))));
               slotLeft = COLLAGE_LEFT_PT + (COLLAGE_W_PT - slotW) / 2;
-
-              const recrop = await cropBlobToSlotJpeg(fetchedBlobs[0], slotW, COLLAGE_H_PT);
-
-              finalBytes = recrop.bytes;
-
             }
+            const singleCrop = await cropBlobToSlotJpeg(only, slotW, COLLAGE_H_PT);
+            const finalBytes = singleCrop.bytes;
+            noteEmbeddedPhoto(finalBytes);
 
             const mName = `cdc_s${slideNum}_p1.jpg`;
 
-            outZip.file(`ppt/media/${mName}`, finalBytes);
+            outZip.file(`ppt/media/${mName}`, finalBytes, { compression: "STORE" });
 
             const rId = "rId21";
 
@@ -5072,11 +5408,13 @@
 
               const slotLeft = COLLAGE_LEFT_PT + i * slotW;
 
-              const cropped = await cropBlobToSlotJpeg(fetchedBlobs[i], slotW, COLLAGE_H_PT);
+              const cropped = await cropBlobToSlotJpeg(fetchedPhotos[i], slotW, COLLAGE_H_PT);
+
+              noteEmbeddedPhoto(cropped.bytes);
 
               const mName = `cdc_s${slideNum}_p${i + 1}.jpg`;
 
-              outZip.file(`ppt/media/${mName}`, cropped.bytes);
+              outZip.file(`ppt/media/${mName}`, cropped.bytes, { compression: "STORE" });
 
               const rId = `rId${21 + i}`;
 
@@ -5408,9 +5746,12 @@
       _pptxProgress.filename = fname;
       const sizeMb = blob.size / (1024 * 1024);
 
-      const sizeWarn = sizeMb > 80 ? ` ⚠️ File එක ලොකුයි (${sizeMb.toFixed(0)}MB) — pen එකට දාන්න/අරන් යන්න වෙලා යන්න පුළුවන්. ඕන නම් Quality එක "හොඳ" කරලා ආයෙත් හදන්න.` : "";
+      const photoSummary = photoStatsSummary();
 
-      setProgress(100, "ඉවරයි ✓ Done — PPTX එක බාගත වුණා", `${fname} • ${sizeMb.toFixed(1)}MB • Photo Quality: ${photoQualityPreset().label} • Slides ${slideNum} ක් • Fonts embed: ${embeddedFonts.length ? embeddedFonts.map((f) => f.typeface).join(", ") : "නැහැ"}. Audio ටික අයින් කරනකම් තියෙනවා, ඕන වෙලාවක ආයෙත් download කරන්න පුළුවන්.${sizeWarn}`, "done");
+      const sizeWarn = sizeMb > 80 ? ` ⚠️ File එක ලොකුයි (${sizeMb.toFixed(0)}MB) — pen එකට දාන්න/අරන් යන්න වෙලා යන්න පුළුවන්.` +
+        (genPhotoQualityKey === "max" ? ` ඕන නම් Quality එක "හොඳ" කරලා ආයෙත් හදන්න (එතකොට photo quality එක ටිකක් අඩු වෙනවා).` : "") : "";
+
+      setProgress(100, "ඉවරයි ✓ Done — PPTX එක බාගත වුණා", `${fname} • ${sizeMb.toFixed(1)}MB • Photo Quality: ${genPhotoQualityPreset.label} • ${photoSummary.text} • Slides ${slideNum} ක් • Fonts embed: ${embeddedFonts.length ? embeddedFonts.map((f) => f.typeface).join(", ") : "නැහැ"}. Audio ටික අයින් කරනකම් තියෙනවා, ඕන වෙලාවක ආයෙත් download කරන්න පුළුවන්.${useSwoosh ? " • Woosh soft-v2" : ""}${photoSummary.warn}${sizeWarn}${wooshWarn}`, "done");
 
       setTimeout(() => {
 
@@ -5446,6 +5787,8 @@
       }
 
     } finally {
+
+      endPhotoQualityRun();
 
       state.isGenerating = false;
 
