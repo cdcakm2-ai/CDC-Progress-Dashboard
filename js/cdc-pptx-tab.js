@@ -1987,6 +1987,29 @@
 
 
 
+  // Photo quality presets (user-selectable in the PPTX tab, persisted).
+  // Root cause of blurry PPTX photos: fetchPhotoBlob used to download only a
+  // w1200 thumbnail even when the Drive original is 4128px wide, then the
+  // crop upscaled it. Each preset now fetches a source big enough for its
+  // render size (max = original via =s0) and never upscales past native.
+  const PHOTO_QUALITY_KEY = "cdc_pptx_photo_quality_v1";
+  const PHOTO_QUALITY_PRESETS = {
+    normal: { label: "සාමාන්‍ය", fetchParam: "w1600", thumbParam: "w1600", scale: 1.85, capW: 1600, jpeg: 0.9, timeoutMs: 9000,
+      note: "සාමාන්‍ය: file එක පොඩියි, ඉක්මනින් download වෙනවා." },
+    good: { label: "හොඳ (projector)", fetchParam: "w2560", thumbParam: "w2560", scale: 3, capW: 2560, jpeg: 0.95, timeoutMs: 15000,
+      note: "හොඳ (projector): projector/TV එකට පැහැදිලියි. File එක ටිකක් ලොකු වෙනවා (photo 100ක් නම් ~30MB විතර)." },
+    max: { label: "උපරිම", fetchParam: "s0", thumbParam: "w4096", scale: Infinity, capW: Infinity, jpeg: 0.97, timeoutMs: 30000,
+      note: "උපරිම: original photo quality එකමයි. File එක ගොඩක් ලොකු වෙන්න පුළුවන් (photo 100ක් නම් 100MB+), හදන්නත් වෙලා යනවා." }
+  };
+  function getPhotoQuality() {
+    try {
+      const v = localStorage.getItem(PHOTO_QUALITY_KEY);
+      if (v && PHOTO_QUALITY_PRESETS[v]) return v;
+    } catch (_) {}
+    return "good";
+  }
+  function photoQualityPreset() { return PHOTO_QUALITY_PRESETS[getPhotoQuality()]; }
+
   function extractDriveId(photo) {
 
     if (!photo) return null;
@@ -2009,11 +2032,13 @@
 
     const urls = [];
 
+    const preset = photoQualityPreset();
+
     if (fileId) {
 
-      urls.push(`https://lh3.googleusercontent.com/d/${fileId}=w1200`);
+      urls.push(`https://lh3.googleusercontent.com/d/${fileId}=${preset.fetchParam}`);
 
-      urls.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`);
+      urls.push(`https://drive.google.com/thumbnail?id=${fileId}&sz=${preset.thumbParam}`);
 
     }
 
@@ -2029,7 +2054,7 @@
 
         const ctrl = new AbortController();
 
-        const timer = setTimeout(() => ctrl.abort(), 9000);
+        const timer = setTimeout(() => ctrl.abort(), preset.timeoutMs);
 
         const resp = await fetch(url, { mode: "cors", referrerPolicy: "no-referrer", signal: ctrl.signal });
 
@@ -2107,11 +2132,14 @@
 
 
 
-      // Render crisp slot image (~1.85px per pt -> ~1700px wide across TV frame)
+      // Render at the selected quality, but never upscale beyond the native
+      // cropped pixels (upscaling a small original only adds blur + size).
+      // Height follows width so the slot aspect ratio stays exact.
+      const preset = photoQualityPreset();
 
-      const outW = Math.max(240, Math.min(1600, Math.round(slotWpt * 1.85)));
+      const outW = Math.max(1, Math.min(preset.capW, Math.round(slotWpt * preset.scale), sw));
 
-      const outH = Math.max(200, Math.min(1000, Math.round(slotHpt * 1.85)));
+      const outH = Math.max(1, Math.min(sh, Math.round(outW / targetRatio)));
 
 
 
@@ -2135,7 +2163,7 @@
 
 
 
-      const outBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      const outBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", preset.jpeg));
 
       const arrayBuf = await outBlob.arrayBuffer();
 
@@ -3410,6 +3438,24 @@
 
         </div>
 
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;margin-top:0.6rem;">
+
+          <label for="cdcPhotoQuality" style="font-weight:700;color:#12233f;font-size:0.88rem;">ඡායාරූප Quality:</label>
+
+          <select id="cdcPhotoQuality" class="cdc-input" style="padding:0.38rem 0.65rem;font-size:0.85rem;">
+
+            <option value="normal">සාමාන්‍ය</option>
+
+            <option value="good">හොඳ (projector)</option>
+
+            <option value="max">උපරිම</option>
+
+          </select>
+
+          <span id="cdcPhotoQualityNote" style="font-size:0.78rem;color:#475569;"></span>
+
+        </div>
+
         <div class="cdc-action-btns">
 
           <button type="button" class="cdc-script-btn" id="cdcGenerateScriptBtn">
@@ -4155,6 +4201,32 @@
       generateCdcPptx();
 
     });
+
+    const qualitySel = sec.querySelector("#cdcPhotoQuality");
+
+    if (qualitySel) {
+
+      const qualityNote = sec.querySelector("#cdcPhotoQualityNote");
+
+      const showQualityNote = () => {
+
+        if (qualityNote) qualityNote.textContent = PHOTO_QUALITY_PRESETS[qualitySel.value].note;
+
+      };
+
+      qualitySel.value = getPhotoQuality();
+
+      showQualityNote();
+
+      qualitySel.addEventListener("change", () => {
+
+        try { localStorage.setItem(PHOTO_QUALITY_KEY, qualitySel.value); } catch (_) {}
+
+        showQualityNote();
+
+      });
+
+    }
 
     sec.querySelector("#cdcGenerateScriptBtn").addEventListener("click", () => {
 
@@ -5334,7 +5406,11 @@
 
       a.click();
       _pptxProgress.filename = fname;
-      setProgress(100, "ඉවරයි ✓ Done — PPTX එක බාගත වුණා", `${fname} • Slides ${slideNum} ක් • Fonts embed: ${embeddedFonts.length ? embeddedFonts.map((f) => f.typeface).join(", ") : "නැහැ"}. Audio ටික අයින් කරනකම් තියෙනවා, ඕන වෙලාවක ආයෙත් download කරන්න පුළුවන්.`, "done");
+      const sizeMb = blob.size / (1024 * 1024);
+
+      const sizeWarn = sizeMb > 80 ? ` ⚠️ File එක ලොකුයි (${sizeMb.toFixed(0)}MB) — pen එකට දාන්න/අරන් යන්න වෙලා යන්න පුළුවන්. ඕන නම් Quality එක "හොඳ" කරලා ආයෙත් හදන්න.` : "";
+
+      setProgress(100, "ඉවරයි ✓ Done — PPTX එක බාගත වුණා", `${fname} • ${sizeMb.toFixed(1)}MB • Photo Quality: ${photoQualityPreset().label} • Slides ${slideNum} ක් • Fonts embed: ${embeddedFonts.length ? embeddedFonts.map((f) => f.typeface).join(", ") : "නැහැ"}. Audio ටික අයින් කරනකම් තියෙනවා, ඕන වෙලාවක ආයෙත් download කරන්න පුළුවන්.${sizeWarn}`, "done");
 
       setTimeout(() => {
 
