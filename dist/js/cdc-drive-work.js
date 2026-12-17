@@ -133,6 +133,7 @@
         method: "PATCH", headers: { "Content-Type": mime || blob.type || "application/octet-stream" }, body: blob
       });
       if (!r.ok) throw new Error("Drive upload failed: " + r.status);
+      fileCache = null;
       return existing.id;
     }
     const boundary = "cdcwork" + Math.random().toString(36).slice(2);
@@ -206,10 +207,15 @@
   function metaName(ym, key) { return "audio__" + ym + "__" + key + ".json"; }
 
   async function pushAudio(ym, key, bytes, meta) {
-    if (!isConnected() || !ym || !key || !bytes) return;
+    if (!ym || !key || !bytes) throw new Error("Audio data නැහැ");
+    if (!isConnected()) throw new Error("Drive connect වෙලා නැහැ / token expire වෙලා");
     const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-    await upload(audioName(ym, key), new Blob([buf], { type: "audio/wav" }), "audio/wav");
+    const id = await upload(audioName(ym, key), new Blob([buf], { type: "audio/wav" }), "audio/wav");
     await upload(metaName(ym, key), new Blob([JSON.stringify(meta || {})], { type: "application/json" }), "application/json");
+    fileCache = null;
+    const files = await listFiles(true);
+    if (!files.some((f) => f.name === audioName(ym, key))) throw new Error("Drive එකේ audio එක verify වුණේ නැහැ: " + key);
+    return id;
   }
 
   async function pullAudio(ym, key) {
