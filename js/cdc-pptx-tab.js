@@ -623,7 +623,8 @@
     const titleCore = String(act.titleSi || act.title || "")
       .split(/\s*[–—-]\s*/).slice(1).join(" - ");
     const src = [titleCore, act.descriptionSi, act.actionsSi,
-      act.purposeSi, act.resultsSi].join(" ");
+      act.purposeSi, act.resultsSi,
+      act.participantCount ? String(act.participantCount) : ""].join(" ");
     const out = [];
     for (const n of numbersInSi(src)) {
       if (exclude.has(n)) continue;
@@ -639,7 +640,7 @@
   function sourceKeyNounsSi(act) {
     act = act || {};
     const src = [act.titleSi, act.descriptionSi, act.actionsSi,
-      act.purposeSi].join(" ");
+      act.purposeSi, act.venueSi, act.participatingOfficersSi].join(" ");
     return KEY_NOUN_STEMS_SI.filter((k) => src.includes(k));
   }
   function missingKeyNounsSi(text, act) {
@@ -694,8 +695,15 @@
     act = act || {};
     const gn = String(act.gnNameSi || act.gnDivision || "").trim();
     let best = "", bestScore = -1;
+    const _extraFacts = [act.venueSi ? `පැවැත්වූ ස්ථානය ${act.venueSi}.` : "",
+      act.participantCount ? `ඒ සඳහා ${act.participantCount} දෙනෙකු සහභාගී වුණා.` : "",
+      act.participatingOfficersSi ? `සහභාගී වූ නිලධාරීන්: ${act.participatingOfficersSi}.` : ""]
+      .filter(Boolean).join(" ");
     const fields = [[act.descriptionSi, 25], [act.actionsSi, 15],
       [act.purposeSi, 10], [act.resultsSi, 5],
+      // Venue/count/officers as a fallback sentence holding the count,
+      // so a clause that dropped it can be replaced without inventing.
+      [_extraFacts, 20],
       [String(act.titleSi || act.title || "").split(/\s*[–—-]\s*/).slice(1).join(" - "), 0]];
     for (const [f, fieldBonus] of fields) {
       let raw = stripEmojis(String(f || "")).replace(/\s+/g, " ").trim();

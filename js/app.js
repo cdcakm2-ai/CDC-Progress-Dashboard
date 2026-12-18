@@ -4429,7 +4429,8 @@ downloadReportPDF() {
     const extraMeta = document.getElementById("lightboxExtraMeta");
     if (extraMeta) {
       extraMeta.innerHTML = `
-        <span><i class="bi bi-geo"></i> ස්ථානය: ${item.locationSi || item.gnDivision}</span>
+        <span><i class="bi bi-geo"></i> ස්ථානය: ${item.venueSi || item.locationSi || item.gnDivision}</span>
+        ${item.participantCount ? `<span>•</span><span><i class="bi bi-people"></i> සහභාගී වූ සංඛ්‍යාව: ${item.participantCount}</span>` : ""}
         <span>•</span>
         <span><i class="bi bi-speedometer2"></i> ප්‍රගතිය: ${item.progress || 100}%</span>
       `;
@@ -4603,9 +4604,13 @@ downloadReportPDF() {
           </div>
           <div>
             <div class="field-label">3. ස්ථානය</div>
-            <div class="field-val">${act.locationSi || 'අක්මීමන'}</div>
+            <div class="field-val">${act.venueSi || act.locationSi || 'අක්මීමන'}</div>
           </div>
         </div>
+        ${(act.participantCount || act.participatingOfficersSi) ? `<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+          ${act.participantCount ? `<div><div class="field-label">සහභාගී වූ සංඛ්‍යාව</div><div class="field-val" style="font-weight: 700;">${act.participantCount}</div></div>` : ""}
+          ${act.participatingOfficersSi ? `<div><div class="field-label">සහභාගී වූ නිලධාරීන්</div><div class="field-val">${act.participatingOfficersSi}</div></div>` : ""}
+        </div>` : ""}
 
         <div class="field-block">
           <div class="field-label">4. වැඩසටහනේ විස්තරය</div>
