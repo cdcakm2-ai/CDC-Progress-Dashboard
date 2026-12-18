@@ -412,9 +412,15 @@ class PssSheetsService {
     const gnCol = headers.findIndex(h => /වසම|ග්‍රාම|division/i.test(h));
     const tsCol = lower.findIndex(h => h.includes("timestamp"));
     if (gnCol < 0) return { activities: [], scannedRows: 0, scannedSlots: 0, skippedDuplicates: 0 };
-    const dateCols = headers.map((h, i) => ({ h, i })).filter(x => /දිනය|date/i.test(x.h) && !/timestamp/i.test(x.h.toLowerCase())).map(x => x.i);
-    const descCols = headers.map((h, i) => ({ h, i })).filter(x => /විස්තර|description/i.test(x.h) && !/දිනය|date|ගණන|count|තවත්|ඡායාරූප|photo/i.test(x.h)).map(x => x.i);
-    const photoCols = headers.map((h, i) => ({ h, i })).filter(x => /ඡායාරූප|photo|image|පින්තූර/i.test(x.h)).map(x => x.i);
+    const dateCols = headers.map((h, i) => ({ h, i })).filter(x => /දිනය|date/i.test(x.h) && !/timestamp|ස්ථානය|සංඛ්‍යාව|නිලධාරීන්/i.test(x.h)).map(x => x.i);
+    const descCols = headers.map((h, i) => ({ h, i })).filter(x => /විස්තර|description/i.test(x.h) && !/දිනය|date|ගණන|count|තවත්|ඡායාරූප|photo|ස්ථානය|සංඛ්‍යාව|නිලධාරීන්/i.test(x.h)).map(x => x.i);
+    const photoCols = headers.map((h, i) => ({ h, i })).filter(x => /ඡායාරූප|photo|image|පින්තූර/i.test(x.h) && !/ස්ථානය|සංඛ්‍යාව|නිලධාරීන්/i.test(x.h)).map(x => x.i);
+    // New fields (2026-12-18), appended at the END of the sheet in slot
+    // order (01..08): venue / participant count / participating officers.
+    // Old rows have no such columns -> empty, nothing changes for them.
+    const venueCols = headers.map((h, i) => ({ h, i })).filter(x => /ස්ථානය/.test(x.h)).map(x => x.i);
+    const countCols = headers.map((h, i) => ({ h, i })).filter(x => /සහභාගී.*සංඛ්‍යාව/.test(x.h)).map(x => x.i);
+    const officerCols = headers.map((h, i) => ({ h, i })).filter(x => /සහභාගී.*නිලධාරීන්/.test(x.h)).map(x => x.i);
     if (!descCols.length) return { activities: [], scannedRows: 0, scannedSlots: 0, skippedDuplicates: 0 };
 
     const out = [];
@@ -437,6 +443,13 @@ class PssSheetsService {
         scannedRows++;
         scannedSlots++;
         const photoIds = this._liveExtractDriveIds(slot < photoCols.length ? row[photoCols[slot]] : row[photoCols[0]]);
+        const venueSi = slot < venueCols.length ? String(row[venueCols[slot]] || "").replace(/\s+/g, " ").trim() : "";
+        const _pcRaw = slot < countCols.length ? String(row[countCols[slot]] || "").replace(/,/g, "").trim() : "";
+        const participantCount = /^\d+$/.test(_pcRaw) && parseInt(_pcRaw, 10) > 0 ? parseInt(_pcRaw, 10) : null;
+        const participatingOfficersSi = slot < officerCols.length ? String(row[officerCols[slot]] || "").replace(/\s+/g, " ").trim() : "";
+        const extraFacts = [venueSi ? `පැවැත්වූ ස්ථානය ${venueSi}.` : "",
+          participantCount ? `ඒ සඳහා ${participantCount} දෙනෙකු සහභාගී වුණා.` : "",
+          participatingOfficersSi ? `සහභාගී වූ නිලධාරීන්: ${participatingOfficersSi}.` : ""].filter(Boolean).join(" ");
         const fp = this._liveNormKey(canonicalGn) + "|" + actDate + "|" + this._liveNormKey(cleanedDesc).slice(0, 120);
         if (localFps.has(fp)) { skippedDuplicates++; continue; }
         // STRICT DUPLICATE RULE (user, 2026-12-15): duplicate ONLY when
@@ -461,7 +474,7 @@ class PssSheetsService {
         // with different photos. Different programmes same day are kept.
         const _nums = t => { const n = new Set(String(t||"").match(/\d+/g) || []); if (/දහ\s*අට|අටළොස්/.test(t)) n.add("18"); return n; };
         const _toks = t => new Set((String(t||"").toLowerCase().match(/[0-9a-zA-Z\u0D80-\u0DFF]{3,}/g) || []));
-        const _newNums = _nums(cleanedDesc), _newToks = _toks(cleanedDesc);
+        const _newNums = _nums(cleanedDesc + " " + (participantCount || "")), _newToks = _toks(cleanedDesc);
         const isResub = _newNums.size > 0 && existing.some(ex => {
           if (this._liveNormKey(ex.gnDivision || ex.gnNameSi || "") !== this._liveNormKey(canonicalGn)) return false;
           if (String(ex.date || "") !== actDate) return false;
@@ -482,7 +495,7 @@ class PssSheetsService {
         const core = this._liveCoreTitle(cleanedDesc);
         const actId = `LIVE-${submittedAt ? submittedAt.replace(/[-:T]/g, "") : actDate.replace(/-/g, "")}-${r}-${slot + 1}`;
         const fullTitle = core ? `${canonicalGn} — ${core}` : canonicalGn;
-        const descNoBracket = cleanedDesc.replace(/^\s*\[[^\]]+\]\s*/, "").trim();
+        const descNoBracket = (cleanedDesc.replace(/^\s*\[[^\]]+\]\s*/, "").trim() + (extraFacts ? " " + extraFacts : "")).trim();
         const photosList = photoIds.map((fid, pIdx) => {
           const u = `https://lh3.googleusercontent.com/d/${fid}=w800-h600`;
           return { id: `${actId}-P${String(pIdx + 1).padStart(2, "0")}`, activityId: actId, caption: fullTitle, captionSi: fullTitle, titleSi: fullTitle, date: actDate, category: cat.id, categoryNameSi: cat.nameSi, gnDivision: canonicalGn, url: u, thumbnail: u, full: u, thumbnailUrl: u, fullUrl: u, driveUrl: `https://drive.google.com/file/d/${fid}/view?usp=sharing`, driveFileId: fid, monthSi, year: yearStr };
@@ -502,7 +515,8 @@ class PssSheetsService {
           descriptionSi: descNoBracket || cleanedDesc, monthSi, progress: 100,
           category: cat.id, categoryNameSi: cat.nameSi, categoryName: cat.nameSi, categorySi: cat.nameSi,
           sector: cat.nameSi, sectorSi: cat.nameSi, analyticalCategory: cat.nameSi,
-          statusLabelSi: "සම්පූර්ණයි", locationSi: `${canonicalGn} වසම`,
+          statusLabelSi: "සම්පූර්ණයි", locationSi: venueSi || `${canonicalGn} වසම`,
+          venueSi, participantCount, participatingOfficersSi,
           purposeSi: core || descNoBracket, actionsSi: core || descNoBracket,
           resultsSi: `${cat.nameSi} අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී.`
         };
