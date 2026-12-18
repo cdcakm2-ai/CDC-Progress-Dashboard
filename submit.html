@@ -745,8 +745,10 @@ html body .hero-header{border-top:1px solid #c9dcf5!important;padding:18px 20px 
     function syncProgramsArray(count) {
       const todayIso = getTodayLocalIso();
       while (state.programs.length < count) {
-        state.programs.push({ date: todayIso, category: "", description: "", photos: [] });
+        state.programs.push({ date: todayIso, category: "", description: "", venue: "", participantCount: "", participatingOfficers: "", photos: [] });
       }
+      // Old drafts (before venue/count/officers fields) get empty defaults
+      state.programs.forEach(p => { if (p.venue === undefined) p.venue = ""; if (p.participantCount === undefined) p.participantCount = ""; if (p.participatingOfficers === undefined) p.participatingOfficers = ""; });
       // Keep entered programs in memory when navigating back
     }
 
@@ -900,7 +902,25 @@ html body .hero-header{border-top:1px solid #c9dcf5!important;padding:18px 20px 
 
         <div class="field">
           <label for="progDesc">වැඩසටහන පිළිබඳ විස්තර (කෙටියෙන්) <span class="req">*</span></label>
-          <textarea id="progDesc" placeholder="වැඩසටහනේ අරමුණ, ස්ථානය සහ ප්‍රතිලාභීන් පිළිබඳ කෙටියෙන් සඳහන් කරන්න...">${escapeHtml(prog.description)}</textarea>
+          <textarea id="progDesc" placeholder="වැඩසටහනේ අරමුණ සහ සිදු කළ දේ පිළිබඳ කෙටියෙන් සඳහන් කරන්න...">${escapeHtml(prog.description)}</textarea>
+        </div>
+
+        <div class="field">
+          <label for="progVenue">වැඩසටහන පැවැත්වූ ස්ථානය <span class="req">*</span></label>
+          <input type="text" id="progVenue" value="${escapeHtml(prog.venue || "")}" placeholder="උදා: ප්‍රජා ශාලාව, පාසල් ශාලාව, විහාරස්ථානය" />
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="progParticipantCount">සහභාගී වූ සංඛ්‍යාව <span class="req">*</span></label>
+            <input type="number" id="progParticipantCount" min="1" max="100000" step="1" inputmode="numeric" value="${escapeHtml(prog.participantCount || "")}" placeholder="උදා: 35" />
+          </div>
+
+          <div class="field">
+            <label for="progOfficers">සහභාගී වූ නිලධාරීන්</label>
+            <input type="text" id="progOfficers" value="${escapeHtml(prog.participatingOfficers || "")}" placeholder="උදා: ග්‍රාම නිලධාරී, සංවර්ධන නිලධාරී" />
+            <span class="hint">අනිවාර්ය නැත — ඇත්නම් පමණක් සඳහන් කරන්න.</span>
+          </div>
         </div>
 
         <div class="field">
@@ -926,11 +946,14 @@ html body .hero-header{border-top:1px solid #c9dcf5!important;padding:18px 20px 
 
       container.appendChild(card);
 
-      const saveNow = () => { try { sessionStorage.setItem("cdc_draft_v3", JSON.stringify(state)); } catch(e) { try { sessionStorage.setItem("cdc_draft_v3", JSON.stringify({...state, programs: state.programs.slice(0, state.programCount).map(p => ({date:p.date,category:p.category,description:p.description,photos:[]}))})); } catch(_){} } };
+      const saveNow = () => { try { sessionStorage.setItem("cdc_draft_v3", JSON.stringify(state)); } catch(e) { try { sessionStorage.setItem("cdc_draft_v3", JSON.stringify({...state, programs: state.programs.slice(0, state.programCount).map(p => ({date:p.date,category:p.category,description:p.description,venue:p.venue||"",participantCount:p.participantCount||"",participatingOfficers:p.participatingOfficers||"",photos:[]}))})); } catch(_){} } };
       card.querySelector("#progDate").addEventListener("input", e => { prog.date = e.target.value; saveNow(); });
       card.querySelector("#progDate").addEventListener("change", e => { prog.date = e.target.value; saveNow(); });
       card.querySelector("#progCategory").addEventListener("change", e => { prog.category = e.target.value; saveNow(); });
       card.querySelector("#progDesc").addEventListener("input", e => { prog.description = e.target.value; saveNow(); });
+      card.querySelector("#progVenue").addEventListener("input", e => { prog.venue = e.target.value; saveNow(); });
+      card.querySelector("#progParticipantCount").addEventListener("input", e => { prog.participantCount = e.target.value; saveNow(); });
+      card.querySelector("#progOfficers").addEventListener("input", e => { prog.participatingOfficers = e.target.value; saveNow(); });
 
       const fileInput = card.querySelector("#progFiles");
       card.querySelector("#pickPhotosBtn").addEventListener("click", () => {
@@ -979,6 +1002,9 @@ html body .hero-header{border-top:1px solid #c9dcf5!important;padding:18px 20px 
         prog.date = card.querySelector("#progDate").value;
         prog.category = card.querySelector("#progCategory").value;
         prog.description = card.querySelector("#progDesc").value;
+        prog.venue = card.querySelector("#progVenue").value;
+        prog.participantCount = card.querySelector("#progParticipantCount").value;
+        prog.participatingOfficers = card.querySelector("#progOfficers").value;
         saveNow();
         state.step--;
         renderStep();
@@ -992,6 +1018,19 @@ html body .hero-header{border-top:1px solid #c9dcf5!important;padding:18px 20px 
           showError("කරුණාකර වැඩසටහන පිළිබඳ කෙටි විස්තරයක් ඇතුළත් කරන්න.");
           return false;
         }
+        prog.venue = card.querySelector("#progVenue").value;
+        prog.participantCount = card.querySelector("#progParticipantCount").value;
+        prog.participatingOfficers = card.querySelector("#progOfficers").value;
+        if (!prog.venue || !prog.venue.trim()) {
+          showError("කරුණාකර වැඩසටහන පැවැත්වූ ස්ථානය ඇතුළත් කරන්න.");
+          return false;
+        }
+        const _pc = Number(prog.participantCount);
+        if (!prog.participantCount || !Number.isInteger(_pc) || _pc < 1 || _pc > 100000) {
+          showError("කරුණාකර සහභාගී වූ සංඛ්‍යාව නිවැරදිව ඇතුළත් කරන්න (1 හෝ ඊට වැඩි සම්පූර්ණ සංඛ්‍යාවක්).");
+          return false;
+        }
+        // සහභාගී වූ නිලධාරීන් අනිවාර්ය නැත.
         if (!prog.photos.length) {
           showError("කරුණාකර වැඩසටහනේ ඡායාරූප උඩුගත කරන්න.");
           return false;
@@ -1074,6 +1113,9 @@ html body .hero-header{border-top:1px solid #c9dcf5!important;padding:18px 20px 
           isoDate: p.date,
           category: p.category,
           description: p.description.trim(),
+          venue: (p.venue || "").trim(),
+          participantCount: Number(p.participantCount) || "",
+          participatingOfficers: (p.participatingOfficers || "").trim(),
           photos: p.photos.map(ph => ({ name: ph.name, mimeType: ph.mimeType, base64: ph.base64 }))
         }))
       };
