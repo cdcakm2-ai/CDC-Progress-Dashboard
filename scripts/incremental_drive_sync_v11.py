@@ -548,11 +548,15 @@ def _ai_polish_one(act, api_key, model, base_url, gemini_key):
         "actions": act.get("actionsSi"),
         "results": act.get("resultsSi"),
         "photoCount": act.get("photoCount"),
+        "venue": act.get("venueSi") or "",
+        "participantCount": act.get("participantCount"),
+        "participatingOfficers": act.get("participatingOfficersSi") or "",
     }
     prompt = (
         "ඔබ ශ්‍රී ලංකාවේ අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ ප්‍රජා සංවර්ධන සභා (CDC) රූපවාහිනී ප්‍රවෘත්ති හා වාර්තා සංස්කාරකවරයෙකි. "
         "පහත වැඩසටහන් දත්ත සම්පූර්ණ, ස්වභාවික, ලස්සන, පැහැදිලි සිංහලෙන් පහත JSON ක්ෂේත්‍ර 8ටම සකසන්න. ඔබ කරන්නේ ඇති කරුණු නැවත ලිවීම (polish) පමණි; අලුත් නම්, ස්ථාන, දින හෝ අංක කිසිවිටෙක හදන්න එපා.\n"
         "අත්‍යවශ්‍ය කරුණු රැකීමේ නීතිය (සියල්ලටම වඩා වැදගත්): ලිවීමට පෙර මුල් දත්තවල ඇති අත්‍යවශ්‍ය කරුණු ලැයිස්තුව හිතින් හදාගන්න — (අ) වැඩසටහනේ වර්ගය/සිදු කළ දේ, (ආ) ලබා දුන්/බෙදා දුන් දේ හෝ වැඩ කළ ස්ථානයේ නම, (ඇ) සෑම අංකයක්ම (ප්‍රතිලාභීන්/සහභාගී වූවන්/භාණ්ඩ ගණන, මුදල, දුර, කාලය), (ඈ) ප්‍රතිලාභීන් කවුද (මැහුම් ශිල්පීන්, ගොවීන්, සිසුන්, සාමාජිකයින් වැනි), (ඉ) ස්ථානය/මාර්ගය/ආයතනයේ නම, (ඊ) සංවිධායකයන්ගේ හෝ පුද්ගලයන්ගේ නම්, (උ) දිනය (ක්ෂේත්‍රයේ ඉඩ ඇති තැන පමණක්). "
+        "venue, participantCount, participatingOfficers යන ක්ෂේත්‍රවල කරුණු ඇත්නම් ඒවාද අත්‍යවශ්‍ය කරුණුය: ස්ථානය සහ සහභාගී වූ සංඛ්‍යාව descriptionSi සහ newsScriptClauseSi යන දෙකෙහිම අනිවාර්යයෙන්ම තිබිය යුතුය, සහභාගී වූ සංඛ්‍යාව pptxNewsLineSi එකෙහිද තිබිය යුතුය, සහභාගී වූ නිලධාරීන් ඇත්නම් descriptionSi සහ newsScriptClauseSi එකෙහි සඳහන් කරන්න. "
         "මේ කරුණු එකක්වත් කෙටි කිරීමට කියා අත්හරින්න එපා; කෙටි බවට වඩා සම්පූර්ණ අර්ථය වැදගත්ය. මුල් දත්තයේ ඇති සෑම අංකයක්ම descriptionSi සහ newsScriptClauseSi යන දෙකෙහිම තිබිය යුතුය; ප්‍රතිලාභීන්ගේ/භාණ්ඩවල/සහභාගී වූවන්ගේ ගණන pptxNewsLineSi එකෙහිද තිබිය යුතුය. අවසානයේ JSON දීමට පෙර, මුල් දත්තයේ සෑම අංකයක්ම හා නමක්ම ඔබේ ලියවිල්ලේ තිබේද කියා නැවත පරීක්ෂා කරන්න; නැති නම් ඒ කොටස නැවත ලියන්න.\n"
         "1. titleSi: \"{වසම} — {සම්පූර්ණ කෙටි මාතෘකාව}\" (\"—\" ට පසුව වචන 3-8ක්; මාතෘකාවේ වැඩසටහනම හා එහි ප්‍රධාන දේ නම් කරන්න; මුල් මාතෘකාවේ ගණනක්/ප්‍රතිලාභී පිරිසක් ඇත්නම් එය රකින්න; 'සහය දැක්වීම' වැනි වචන මාතෘකාවට දාන්න එපා; කිසිවිටෙක බාගෙට කැපුණු වචන නොමැතිව).\n"
         "2. descriptionSi: වාක්‍ය 1-3ක ස්වභාවික ශ්‍රී ලංකා රූපවාහිනී ප්‍රවෘත්ති සාරාංශය. වැඩසටහනේ වර්ගය, ස්ථානය, ප්‍රතිලාභීන් හා සෑම අංකයක්ම ඇතුළත් කරන්න. "
@@ -601,7 +605,8 @@ def _ai_polish_one(act, api_key, model, base_url, gemini_key):
     # fuller original cleaned text instead of storing the lossy version.
     essential = _essential_numbers(
         [payload["title"], payload["description"], payload["purpose"],
-         payload["actions"], payload["results"]], gn, date_str)
+         payload["actions"], payload["results"],
+         str(payload["participantCount"] or "")], gn, date_str)
     if essential and _missing_numbers(fields["descriptionSi"], essential):
         fuller = _fuller_original_sentence(act, essential)
         if fuller and not _missing_numbers(fuller, essential):
@@ -760,10 +765,15 @@ def sync_incremental():
                 gn_col = next((c for c in cols if any(k in c.lower() for k in ["වසම", "gn", "division", "ග්‍රාම"])), None)
                 if not gn_col:
                     continue
-                date_cols = [c for c in cols if any(k in c.lower() for k in ["දිනය", "date"]) and "timestamp" not in c.lower()]
+                date_cols = [c for c in cols if any(k in c.lower() for k in ["දිනය", "date"]) and "timestamp" not in c.lower() and not any(x in c for x in ["ස්ථානය", "සංඛ්‍යාව", "නිලධාරීන්"])]
                 ts_col = next((c for c in cols if "timestamp" in c.lower() or "කාල" in c), cols[0] if cols else None)
-                desc_cols = [c for c in cols if any(k in c.lower() for k in ["විස්තර", "description", "කාර්යය", "activity", "program"]) and not any(x in c.lower() for x in ["දිනය", "date", "ගණන", "count", "ක්ෂේත්‍රය", "තවත්", "ඡායාරූප", "photo"])]
-                photo_cols = [c for c in cols if any(k in c.lower() for k in ["ඡායාරූප", "photo", "image", "පින්තූර"]) and "ෆෝල්ඩරය" not in c.lower() and "folder" not in c.lower()]
+                desc_cols = [c for c in cols if any(k in c.lower() for k in ["විස්තර", "description", "කාර්යය", "activity", "program"]) and not any(x in c.lower() for x in ["දිනය", "date", "ගණන", "count", "ක්ෂේත්‍රය", "තවත්", "ඡායාරූප", "photo"]) and not any(x in c for x in ["ස්ථානය", "සංඛ්‍යාව", "නිලධාරීන්"])]
+                photo_cols = [c for c in cols if any(k in c.lower() for k in ["ඡායාරූප", "photo", "image", "පින්තූර"]) and "ෆෝල්ඩරය" not in c.lower() and "folder" not in c.lower() and not any(x in c for x in ["ස්ථානය", "සංඛ්‍යාව", "නිලධාරීන්"])]
+                # New fields (2026-12-18), appended at the END of the sheet
+                # in slot order (01..08). Absent on old sheets -> empty.
+                venue_cols = [c for c in cols if "ස්ථානය" in c]
+                count_cols = [c for c in cols if "සහභාගී" in c and "සංඛ්‍යාව" in c]
+                officer_cols = [c for c in cols if "සහභාගී" in c and "නිලධාරීන්" in c]
                 if not desc_cols:
                     continue
                 for row_idx, row in df.iterrows():
@@ -784,6 +794,20 @@ def sync_incremental():
                         rows_scanned += 1
                         p_val = row.get(photo_cols[slot_i]) if slot_i < len(photo_cols) else (row.get(photo_cols[0]) if photo_cols else "")
                         photo_ids = extract_drive_ids(p_val)
+                        def _cell(_cols):
+                            if slot_i >= len(_cols):
+                                return ""
+                            _v = row.get(_cols[slot_i])
+                            return "" if pd.isna(_v) else clean_sinhala(str(_v))
+                        venue_si = _cell(venue_cols)
+                        _pc_txt = _cell(count_cols).replace(",", "")
+                        participant_count = int(float(_pc_txt)) if re.fullmatch(r"\d+(\.0+)?", _pc_txt or "") and int(float(_pc_txt)) > 0 else None
+                        officers_si = _cell(officer_cols)
+                        extra_facts = " ".join(x for x in [
+                            f"පැවැත්වූ ස්ථානය {venue_si}." if venue_si else "",
+                            f"ඒ සඳහා {participant_count} දෙනෙකු සහභාගී වුණා." if participant_count else "",
+                            f"සහභාගී වූ නිලධාරීන්: {officers_si}." if officers_si else "",
+                        ] if x)
                         fp = row_fingerprint(canonical_gn, act_date, cleaned_desc)
                         strict_fp = strict_fingerprint(canonical_gn, cleaned_desc, photo_ids)
 
@@ -807,7 +831,8 @@ def sync_incremental():
                             seen_strict_fps.add(strict_fp)
                             continue
                         gn_date_key = (norm_key(canonical_gn), act_date)
-                        if is_exact_duplicate(cleaned_desc, photo_ids, existing_all, canonical_gn, act_date) or is_resubmission_duplicate(cleaned_desc, existing_all, canonical_gn, act_date):
+                        _dup_desc = cleaned_desc + (" " + extra_facts if extra_facts else "")
+                        if is_exact_duplicate(_dup_desc, photo_ids, existing_all, canonical_gn, act_date) or is_resubmission_duplicate(_dup_desc, existing_all, canonical_gn, act_date):
                             seen_fps.add(fp)
                             seen_strict_fps.add(strict_fp)
                             seen_photo_ids.update(photo_ids)
@@ -824,6 +849,8 @@ def sync_incremental():
                         short_title = cleaned_desc[:110].rstrip("., ")
                         full_title = f"{canonical_gn} — {short_title}"
                         news_desc = f"අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසයේ {canonical_gn} ග්‍රාම නිලධාරී වසමේ ප්‍රජා සංවර්ධන සභාවේ මෙහෙයවීමෙන් {cleaned_desc} වැඩසටහන {month_si} {int(act_date[8:10])} වන දින සාර්ථකව පැවැත්විණි."
+                        if extra_facts:
+                            news_desc = news_desc + " " + extra_facts
                         photos_list, thumbs = [], []
                         for p_idx, fid in enumerate(photo_ids, 1):
                             u = f"https://lh3.googleusercontent.com/d/{fid}=w800-h600"
@@ -855,7 +882,9 @@ def sync_incremental():
                             "descriptionSi": news_desc, "monthSi": month_si, "progress": 100,
                             "category": cat_id, "categoryNameSi": cat_si, "categoryName": cat_si, "categorySi": cat_si,
                             "sector": cat_si, "sectorSi": cat_si, "analyticalCategory": cat_si,
-                            "statusLabelSi": "සම්පූර්ණයි", "locationSi": f"{canonical_gn} වසම",
+                            "statusLabelSi": "සම්පූර්ණයි", "locationSi": venue_si or f"{canonical_gn} වසම",
+                            "venueSi": venue_si, "participantCount": participant_count,
+                            "participatingOfficersSi": officers_si,
                             "purposeSi": short_title, "actionsSi": short_title,
                             "resultsSi": f"{cat_si} අංශය යටතේ වැඩසටහන සාර්ථකව අවසන් කරන ලදී.",
                         }
