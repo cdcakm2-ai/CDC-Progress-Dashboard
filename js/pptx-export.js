@@ -243,6 +243,7 @@ class PssExportEngine {
       ? app.data.activities
       : ((window.PSS_DATA && Array.isArray(window.PSS_DATA.activities)) ? window.PSS_DATA.activities : []);
 
+    const selectedGns = this.getSelectedGns();
     const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
     const selectedPeriod = document.getElementById("reportPeriodSelect")?.value || "all";
     const selectedMonth = document.getElementById("reportMonthSelect")?.value || "all";
@@ -252,7 +253,8 @@ class PssExportEngine {
     const specificActId = document.getElementById("reportSpecificActivitySelect")?.value;
 
     let list = allActs.filter(a => {
-      if (selectedGn !== "all" && a.gnNameSi !== selectedGn && a.gnDivision !== selectedGn) return false;
+      if (selectedGns.length ? !(selectedGns.includes(a.gnNameSi) || selectedGns.includes(a.gnDivision))
+        : (selectedGn !== "all" && a.gnNameSi !== selectedGn && a.gnDivision !== selectedGn)) return false;
       if (selectedCategory !== "all" && a.category !== selectedCategory) return false;
       if (selectedMonth !== "all" && a.monthSi !== selectedMonth && a.month !== selectedMonth && a.yearMonth !== selectedMonth) return false;
       if (selectedYear !== "all" && String(a.year || String(a.date || "").slice(0, 4)) !== String(selectedYear)) return false;
@@ -414,6 +416,194 @@ class PssExportEngine {
     return [...layoutRow(imgs.slice(0, topCount), y), ...layoutRow(imgs.slice(topCount), y + rh + g)];
   }
 
+
+  // Divisions ticked in the multi picker (several divisions). When any are
+  // ticked they override the single-division select, everywhere.
+  getSelectedGns() {
+    if (typeof document === "undefined") return [];
+    return Array.from(document.querySelectorAll("#reportGnMultiList .report-gn-multi-cb:checked")).map(cb => cb.value);
+  }
+
+  // Progress figures for the closing slide, computed ONLY from the exact
+  // programmes going into this PPT (the filtered set), never from all data.
+  computeReportProgressStats(acts) {
+    const list = Array.isArray(acts) ? acts : [];
+    const sectorColors = {
+      "ප්‍රජා දැනුවත් කිරීම්": "0284C7", "ඩෙංගු මර්ධන": "059669", "ආගමික හා සංස්කෘතික": "D97706",
+      "කෘෂිකාර්මික/ගෙවතු": "65A30D", "පරිසර හා ශ්‍රමදාන": "0891B2", "ස්වයං රැකියා/ජීවනෝපාය": "EA580C",
+      "අධ්‍යාපන/ළමා/ක්‍රීඩා": "DB2777", "සෞඛ්‍ය සායන": "DC2626", "සමාජ සුභසාධන": "7C3AED", "යටිතල පහසුකම්": "64748B"
+    };
+    const monthShort = { "01": "ජන", "02": "පෙබ", "03": "මාර්", "04": "අප්‍රේ", "05": "මැයි", "06": "ජූනි", "07": "ජූලි", "08": "අගෝ", "09": "සැප්", "10": "ඔක්", "11": "නොවැ", "12": "දෙසැ" };
+    const gnOf = a => String(a.gnNameSi || a.gnDivision || "").trim();
+    const sectorOf = a => String(a.sector || a.sectorSi || a.categoryNameSi || "").trim();
+    const dateOf = a => { const m = String(a.date || a.activityDate || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[1]}-${m[2]}-${m[3]}` : ""; };
+    const divisions = [...new Set(list.map(gnOf).filter(Boolean))];
+    const dates = list.map(dateOf).filter(Boolean).sort();
+    const sectorCounts = {};
+    list.forEach(a => { const sec = sectorOf(a); if (sec) sectorCounts[sec] = (sectorCounts[sec] || 0) + 1; });
+    const sectors = Object.entries(sectorCounts)
+      .map(([name, count]) => ({ name, count, color: sectorColors[name] || "64748B" }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    const divCounts = {};
+    list.forEach(a => { const g = gnOf(a); if (g) divCounts[g] = (divCounts[g] || 0) + 1; });
+    let divisionRows = Object.entries(divCounts)
+      .map(([name, count]) => ({ name, count, color: "0284C7" }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    if (divisionRows.length > 10) {
+      const rest = divisionRows.slice(9).reduce((sum, r) => sum + r.count, 0);
+      divisionRows = divisionRows.slice(0, 9).concat([{ name: `වෙනත් වසම් ${divisionRows.length - 9}ක්`, count: rest, color: "94A3B8" }]);
+    }
+    const months = [];
+    if (dates.length) {
+      const monthCounts = {};
+      dates.forEach(d => { const ym = d.slice(0, 7); monthCounts[ym] = (monthCounts[ym] || 0) + 1; });
+      let ym = dates[0].slice(0, 7);
+      const lastYm = dates[dates.length - 1].slice(0, 7);
+      while (ym <= lastYm && months.length < 60) {
+        months.push({ ym, count: monthCounts[ym] || 0, label: monthShort[ym.slice(5, 7)] || ym.slice(5, 7), yearShort: ym.slice(2, 4) });
+        let y = Number(ym.slice(0, 4)), mo = Number(ym.slice(5, 7)) + 1;
+        if (mo > 12) { mo = 1; y += 1; }
+        ym = `${y}-${String(mo).padStart(2, "0")}`;
+      }
+    }
+    return {
+      total: list.length,
+      divisions,
+      divisionRows,
+      activeDays: new Set(dates).size,
+      photos: list.reduce((sum, a) => sum + (Array.isArray(a.photos) ? a.photos.length : 0), 0),
+      participants: list.reduce((sum, a) => sum + (Number(a.participantCount || a.participants) > 0 ? Number(a.participantCount || a.participants) : 0), 0),
+      sectors,
+      months,
+      firstDate: dates[0] || "",
+      lastDate: dates[dates.length - 1] || ""
+    };
+  }
+
+  // Closing progress slide for this PPT only: white/light dashboard theme,
+  // same look as the main PPTX progress slides. One division -> that
+  // division; several -> those divisions; any other filter combination ->
+  // exactly the filtered programmes in this deck.
+  addReportProgressSlide(pptx, acts, selectedGns, selectedGn, FONT) {
+    const st = this.computeReportProgressStats(acts);
+    if (!st.total) return false;
+    const slide = pptx.addSlide();
+    const X = v => v / 72; // design in pt (960x540), PptxGenJS takes inches
+    const shape = (x, y, w, h, type, fill, line) => slide.addShape(pptx.ShapeType[type], {
+      x: X(x), y: X(y), w: X(w), h: X(h),
+      fill: fill ? { color: fill } : { type: "none" },
+      line: line ? { color: line, width: 1.25 } : { type: "none" },
+      rectRadius: type === "roundRect" ? 0.09 : undefined
+    });
+    const text = (x, y, w, h, str, o = {}) => slide.addText(String(str), {
+      x: X(x), y: X(y), w: X(w), h: X(h), fontFace: FONT,
+      fontSize: o.size || 12, bold: !!o.bold, color: o.color || "0F172A",
+      align: o.align || "left", valign: "top", fit: "shrink", margin: 0
+    });
+    const panel = (x, y, w, h, title) => {
+      shape(x + 3, y + 4, w, h, "roundRect", "D9E2F0");
+      shape(x, y, w, h, "roundRect", "FFFFFF", "CBD5E1");
+      shape(x + 16, y + 14, 4, 18, "rect", "DC2626");
+      text(x + 28, y + 11, w - 44, 24, title, { size: 15, bold: true, color: "0F2A5C" });
+    };
+    const barsWide = (x, y, w, rows) => {
+      if (!rows.length) { text(x + 16, y + 52, w - 32, 24, "දත්ත වාර්තා වී නැත", { size: 13, color: "64748B" }); return; }
+      const max = Math.max(1, ...rows.map(r => r.count));
+      const labelW = 182, barX = x + 14 + labelW + 8, barW = w - 14 - labelW - 8 - 52;
+      const rowH = Math.min(38, Math.max(24, 252 / rows.length));
+      const barH = Math.min(16, Math.max(11, rowH - 12));
+      const font = rowH >= 32 ? 12.5 : 11;
+      rows.forEach((r, i) => {
+        const ry = y + 48 + i * rowH;
+        text(x + 14, ry - 1, labelW, 20, r.name, { size: font, color: "1E293B" });
+        shape(barX, ry + 2, barW, barH, "roundRect", "E2E8F0");
+        shape(barX, ry + 2, Math.max(4, (barW * r.count) / max), barH, "roundRect", r.color);
+        text(barX + barW + 8, ry - 2, 42, 20, String(r.count), { size: font + 1, bold: true, color: "0F2A5C" });
+      });
+    };
+
+    const gns = Array.isArray(selectedGns) ? selectedGns : [];
+    let title, subtitle;
+    if (gns.length === 1 || (gns.length === 0 && selectedGn && selectedGn !== "all")) {
+      const div = gns[0] || selectedGn;
+      title = `${div} — වසම් ප්‍රගතිය`;
+      subtitle = `මෙම වසමේ වැඩසටහන් ${st.total}ක් පමණි`;
+    } else if (gns.length > 1) {
+      title = `තෝරාගත් වසම් ${gns.length}ක ප්‍රගතිය`;
+      subtitle = `${gns.slice(0, 3).join(", ")}${gns.length > 3 ? ` ඇතුළු වසම් ${gns.length}ක්` : ""} — වැඩසටහන් ${st.total}ක්`;
+    } else {
+      title = "තෝරාගත් වැඩසටහන් ප්‍රගතිය";
+      subtitle = `වසම් ${st.divisions.length}ක්, වැඩසටහන් ${st.total}ක්`;
+    }
+    if (st.firstDate) subtitle += `, ${this.formatSinhalaDate(st.firstDate)} සිට ${this.formatSinhalaDate(st.lastDate)} දක්වා`;
+
+    shape(0, 0, 960, 540, "rect", "F4F7FB");
+    shape(0, 0, 960, 92, "rect", "EAF2FE");
+    shape(0, 92, 960, 2, "rect", "BFDBFE");
+    shape(0, 0, 960, 6, "rect", "2563EB");
+    shape(0, 0, 300, 6, "rect", "DC2626");
+    shape(300, 0, 90, 6, "rect", "F59E0B");
+    text(560, 18, 364, 20, "ප්‍රජා සංවර්ධන සභා - අක්මීමන", { size: 11, bold: true, color: "B45309", align: "right" });
+    text(36, 16, 760, 44, title, { size: title.length > 42 ? 23 : 29, bold: true, color: "0F2A5C" });
+    text(36, 62, 860, 26, subtitle, { size: 13.5, color: "475569" });
+
+    const kpis = [
+      { value: String(st.total), label: "ඇතුළත් වැඩසටහන්", accent: "0284C7" },
+      st.divisions.length > 1
+        ? { value: String(st.divisions.length), label: "ඇතුළත් වසම්", accent: "059669" }
+        : { value: String(st.sectors.length), label: "ක්ෂේත්‍ර ගණන", accent: "059669" },
+      { value: String(st.activeDays), label: "ක්‍රියාකාරී දින ගණන", accent: "D97706" },
+      st.participants > 0
+        ? { value: st.participants.toLocaleString(), label: "සහභාගී වූවන්", accent: "DB2777" }
+        : { value: st.photos.toLocaleString(), label: "ඡායාරූප", accent: "DB2777" }
+    ];
+    kpis.forEach((card, i) => {
+      const x = 36 + i * 226;
+      shape(x + 3, 100, 210, 78, "roundRect", "D9E2F0");
+      shape(x, 96, 210, 78, "roundRect", "FFFFFF", "CBD5E1");
+      shape(x, 96, 210, 6, "roundRect", card.accent);
+      text(x + 8, 108, 194, 38, card.value, { size: 29, bold: true, color: "0F2A5C", align: "center" });
+      text(x + 8, 148, 194, 22, card.label, { size: 11.5, color: "475569", align: "center" });
+    });
+
+    panel(36, 188, 556, 312, `ක්ෂේත්‍ර අනුව වැඩසටහන් (${st.total})`);
+    barsWide(36, 188, 556, st.sectors);
+
+    if (st.divisions.length > 1) {
+      panel(608, 188, 316, 312, "වසම අනුව වැඩසටහන්");
+      const rows = st.divisionRows;
+      const max = Math.max(1, ...rows.map(r => r.count));
+      const rowH = Math.min(40, Math.max(25, 256 / Math.max(1, rows.length)));
+      const font = rowH >= 34 ? 12 : 10.5;
+      rows.forEach((r, i) => {
+        const ry = 188 + 44 + i * rowH;
+        text(622, ry, 244, 18, r.name, { size: font, color: "1E293B" });
+        text(608 + 316 - 56, ry - 1, 42, 18, String(r.count), { size: font + 1, bold: true, align: "right", color: "0F2A5C" });
+        shape(622, ry + 19, 288, 7, "roundRect", "E2E8F0");
+        shape(622, ry + 19, Math.max(4, (288 * r.count) / max), 7, "roundRect", r.color);
+      });
+    } else {
+      panel(608, 188, 316, 312, "මාසික ප්‍රගතිය");
+      const months = st.months;
+      const max = Math.max(1, ...months.map(m => m.count));
+      const areaX = 624, areaW = 284, colW = areaW / Math.max(1, months.length);
+      const barW = Math.min(26, Math.max(8, colW - 10));
+      const baseY = 188 + 240;
+      const labelStep = Math.ceil(months.length / 10);
+      months.forEach((m, i) => {
+        const cx = areaX + i * colW;
+        const barH = m.count > 0 ? Math.max(4, (168 * m.count) / max) : 0;
+        if (m.count > 0) shape(cx + (colW - barW) / 2, baseY - barH, barW, barH, "roundRect", "0284C7");
+        text(cx - 6, baseY - barH - 19, colW + 12, 15, String(m.count), { size: 10, bold: true, align: "center", color: m.count ? "0F2A5C" : "94A3B8" });
+        if (i % labelStep === 0) text(cx - 8, baseY + 6, colW + 16, 30, `${m.label}\n'${m.yearShort}`, { size: 9, align: "center", color: "475569" });
+      });
+      shape(areaX, baseY, areaW, 1.2, "rect", "CBD5E1");
+    }
+
+    text(36, 510, 888, 18, "මෙම පිටුවේ සියලුම දත්ත ඇතුළත් වැඩසටහන් වලින් පමණක් සකසා ඇත", { size: 9.5, color: "64748B" });
+    return true;
+  }
+
   async downloadPowerPoint() {
     if (this.isExporting) return;
     if (typeof window.PptxGenJS === "undefined") {
@@ -433,6 +623,7 @@ class PssExportEngine {
 
     const startTime = Date.now();
     const selectedThemeMode = document.getElementById("reportPptxThemeSelect")?.value || "auto";
+    const selectedGns = this.getSelectedGns();
     const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
     const FONT = "Iskoola Pota";
     const failedImages = [];
@@ -455,7 +646,7 @@ class PssExportEngine {
       };
 
       // --- SLIDE 1: OFFICIAL COVER SLIDE ---
-      const coverTheme = this.pickThemeForDivision(selectedGn === "all" ? "akmeemana" : selectedGn, selectedThemeMode);
+      const coverTheme = this.pickThemeForDivision(selectedGns.length ? selectedGns[0] : (selectedGn === "all" ? "akmeemana" : selectedGn), selectedThemeMode);
       const cover = pptx.addSlide();
       const coverBgPng = this.getThemedBackdropPng(coverTheme);
       if (coverBgPng) cover.addImage({ data: coverBgPng, x: 0, y: 0, w: 13.333, h: 7.5 });
@@ -467,7 +658,9 @@ class PssExportEngine {
       cover.addText("අක්මීමන ප්‍රාදේශීය ලේකම් කොට්ඨාසය", { x: 2.2, y: 0.92, w: 9.8, h: 0.7, align: "center", fontFace: FONT, fontSize: 29, bold: true, color: "FFFFFF" });
       cover.addText("ප්‍රජා සංවර්ධන සභා මගින් සිදු කරන ලද වැඩසටහන්", { x: 2.2, y: 1.65, w: 9.8, h: 0.62, align: "center", fontFace: FONT, fontSize: 22, bold: true, color: coverTheme.goldLight });
       cover.addShape(pptx.ShapeType.roundRect, { x: 3.1, y: 2.75, w: 7.133, h: 0.6, rectRadius: 0.3, fill: { color: coverTheme.accent }, line: { color: coverTheme.gold, width: 1.8 } });
-      const scopeLabel = selectedGn === "all" ? "සියලුම ග්‍රාම නිලධාරී වසම් ප්‍රගති වාර්තාව" : `${selectedGn} — වසම් ප්‍රගති වාර්තාව`;
+      const scopeLabel = selectedGns.length > 1 ? `තෝරාගත් වසම් ${selectedGns.length}ක ප්‍රගති වාර්තාව`
+        : (selectedGns.length === 1 ? `${selectedGns[0]} — වසම් ප්‍රගති වාර්තාව`
+        : (selectedGn === "all" ? "සියලුම ග්‍රාම නිලධාරී වසම් ප්‍රගති වාර්තාව" : `${selectedGn} — වසම් ප්‍රගති වාර්තාව`));
       cover.addText(scopeLabel, { x: 3.2, y: 2.81, w: 6.933, h: 0.48, align: "center", fontFace: FONT, fontSize: 15.5, bold: true, color: "FFFFFF" });
 
       const uniqueGns = new Set(acts.map(a => a.gnNameSi || a.gnDivision).filter(Boolean)).size;
@@ -601,12 +794,22 @@ class PssExportEngine {
         await new Promise(r => setTimeout(r, 0));
       }
 
+      this.updateProgress(true, 96, "ප්‍රගති slide එක එකතු කරමින්...", "තෝරාගත් වැඩසටහන් වලින් පමණක් සකසයි...");
+      let progressSlideAdded = false;
+      try {
+        progressSlideAdded = this.addReportProgressSlide(pptx, acts, selectedGns, selectedGn, FONT);
+      } catch (progressErr) {
+        console.warn("[CDC Report PPTX] Progress slide skipped:", progressErr);
+      }
+      const totalSlides = acts.length + 1 + (progressSlideAdded ? 1 : 0);
       this.updateProgress(true, 97, "PPTX ගොනුව බාගැනීමට සකසමින්...", "අවසන් පියවර — තත්පර කිහිපයකින් බාගත වේ...");
-      const slug = (selectedGn === "all" ? "All_63_GN_Divisions" : selectedGn).replace(/[\\/?%*:|"<> ]+/g, "_");
+      const slug = (selectedGns.length > 1 ? `Divisions_${selectedGns.length}`
+        : (selectedGns.length === 1 ? selectedGns[0]
+        : (selectedGn === "all" ? "All_63_GN_Divisions" : selectedGn))).replace(/[\\/?%*:|"<> ]+/g, "_");
       const fileName = `Akmeemana_CDC_Progress_${slug}_${new Date().toISOString().slice(0, 10)}.pptx`;
       await pptx.writeFile({ fileName });
 
-      this.updateProgress(true, 100, `සාර්ථකයි! ස්ලයිඩ් ${acts.length + 1} ක PPTX ගොනුව බාගත විය.`, `සම්පූර්ණ ගත වූ කාලය: ${this.formatSeconds((Date.now() - startTime) / 1000)}`);
+      this.updateProgress(true, 100, `සාර්ථකයි! ස්ලයිඩ් ${totalSlides} ක PPTX ගොනුව බාගත විය.`, `සම්පූර්ණ ගත වූ කාලය: ${this.formatSeconds((Date.now() - startTime) / 1000)}`);
       const warnMsg = failedImages.length > 0 ? ` (ලබාගත නොහැකි වූ ඡායාරූප: ${failedImages.length})` : "";
       window.pssApp?.showToast?.(`PowerPoint (.pptx) සාර්ථකව බාගත විය — වැඩසටහන් ${acts.length}${warnMsg}`);
       setTimeout(() => this.updateProgress(false), 2600);
@@ -636,6 +839,7 @@ class PssExportEngine {
     try {
       const acts = this.getFilteredActivities();
       const reportTitle = app?.currentReportState?.reportTitle || "අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - ප්‍රගති වාර්තාව";
+      const selectedGns = this.getSelectedGns();
       const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
       this.updateProgress(true, 45, `වැඩසටහන් ${acts.length} ඇතුළත් Word ලේඛනය සකසමින්...`, "තත්පර කිහිපයකින් බාගත වේ...", "Word (.DOC) ලේඛනය සකසමින්...");
       await new Promise(r => setTimeout(r, 80));
@@ -643,7 +847,9 @@ class PssExportEngine {
       const blob = new Blob(["\uFEFF" + wordHtml], { type: "application/msword;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const slug = (selectedGn === "all" ? "All_Divisions" : selectedGn).replace(/[\\/?%*:|"<> ]+/g, "_");
+      const slug = (selectedGns.length > 1 ? `Divisions_${selectedGns.length}`
+        : (selectedGns.length === 1 ? selectedGns[0]
+        : (selectedGn === "all" ? "All_Divisions" : selectedGn))).replace(/[\\/?%*:|"<> ]+/g, "_");
       a.href = url;
       a.download = `Akmeemana_CDC_Report_${slug}_${new Date().toISOString().slice(0, 10)}.doc`;
       document.body.appendChild(a);
@@ -680,6 +886,16 @@ class PssExportEngine {
         el.addEventListener("change", () => setTimeout(() => this.updateSelectedCountBadge(), 50));
       }
     });
+    const gnMultiList = document.getElementById("reportGnMultiList");
+    if (gnMultiList && !gnMultiList.dataset.pptxCountBound) {
+      gnMultiList.dataset.pptxCountBound = "1";
+      gnMultiList.addEventListener("change", () => setTimeout(() => this.updateSelectedCountBadge(), 50));
+    }
+    const gnMultiClear = document.getElementById("reportGnMultiClear");
+    if (gnMultiClear && !gnMultiClear.dataset.pptxCountBound) {
+      gnMultiClear.dataset.pptxCountBound = "1";
+      gnMultiClear.addEventListener("click", () => setTimeout(() => this.updateSelectedCountBadge(), 80));
+    }
     setTimeout(() => this.updateSelectedCountBadge(), 600);
   }
 }
