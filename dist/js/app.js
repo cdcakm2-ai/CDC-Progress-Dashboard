@@ -2731,20 +2731,9 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     this.currentReportState = null;
     this.currentReportMeta = null;
 
-    // 1. Populate GN Divisions Select (all 63 authentic divisions - names only)
-    const gnSelect = document.getElementById("reportGnSelect");
-    if (gnSelect && gnSelect.options && gnSelect.options.length <= 1) {
-      gnSelect.innerHTML = `<option value="all">සියලුම ග්‍රාම නිලධාරී වසම් (63)</option>`;
-      this.data.gnDivisions.forEach(g => {
-        const opt = document.createElement("option");
-        opt.value = g.nameSi;
-        opt.textContent = g.nameSi;
-        gnSelect.appendChild(opt);
-      });
-    }
-
-    // 1b. Multi-division picker: ticking several divisions overrides the
-    // single select above, so the report/PPT is built for exactly those.
+    // 1. Division picker: ONE checkbox list (all 63) is the only division
+    // selector. None ticked = all divisions, one ticked = that division,
+    // several ticked = exactly those divisions.
     const gnMultiList = document.getElementById("reportGnMultiList");
     if (gnMultiList && !gnMultiList.children.length) {
       this.data.gnDivisions.forEach(g => {
@@ -2830,7 +2819,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       });
     }
 
-    ["reportGnSelect", "reportPeriodSelect", "reportMonthSelect", "reportYearSelect", "reportCategorySelect", "reportSpecificActivitySelect"].forEach(id => {
+    ["reportPeriodSelect", "reportMonthSelect", "reportYearSelect", "reportCategorySelect", "reportSpecificActivitySelect"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("change", () => this.generateReport());
     });
@@ -2880,17 +2869,17 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     const sum = document.getElementById("reportGnMultiSummary");
     if (!sum) return;
     const sel = this.getReportSelectedGns();
-    sum.textContent = sel.length
-      ? `තෝරාගත් වසම් ${sel.length}ක්: ${sel.slice(0, 3).join(", ")}${sel.length > 3 ? " ඇතුළු" : ""}`
-      : "වසම් කිහිපයක් තෝරන්න (අවශ්‍ය නම්)";
+    sum.textContent = sel.length === 1
+      ? sel[0]
+      : (sel.length > 1
+        ? `තෝරාගත් වසම් ${sel.length}ක්: ${sel.slice(0, 3).join(", ")}${sel.length > 3 ? " ඇතුළු" : ""}`
+        : "සියලුම ග්‍රාම නිලධාරී වසම් (63)");
   }
 
   resetReportFilters() {
     const typeSelect = document.getElementById("reportTypeSelect");
     if (typeSelect) typeSelect.value = "1";
 
-    const gnSelect = document.getElementById("reportGnSelect");
-    if (gnSelect) gnSelect.value = "all";
     document.querySelectorAll("#reportGnMultiList .report-gn-multi-cb:checked").forEach(cb => { cb.checked = false; });
     this.updateReportGnMultiSummary();
 
@@ -2917,7 +2906,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     const reportType = document.getElementById("reportTypeSelect")?.value || "1";
     const selectedGns = this.getReportSelectedGns();
     const selectedGn = selectedGns.length === 1 ? selectedGns[0]
-      : (selectedGns.length > 1 ? "__multi__" : (document.getElementById("reportGnSelect")?.value || "all"));
+      : (selectedGns.length > 1 ? "__multi__" : "all");
     const selectedPeriod = document.getElementById("reportPeriodSelect")?.value || "all";
     const selectedMonth = document.getElementById("reportMonthSelect")?.value || "all";
     const selectedYear = document.getElementById("reportYearSelect")?.value || "all";
