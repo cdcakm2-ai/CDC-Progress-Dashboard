@@ -244,7 +244,7 @@ class PssExportEngine {
       : ((window.PSS_DATA && Array.isArray(window.PSS_DATA.activities)) ? window.PSS_DATA.activities : []);
 
     const selectedGns = this.getSelectedGns();
-    const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
+    const selectedGn = selectedGns.length === 1 ? selectedGns[0] : (selectedGns.length > 1 ? "__multi__" : "all");
     const selectedPeriod = document.getElementById("reportPeriodSelect")?.value || "all";
     const selectedMonth = document.getElementById("reportMonthSelect")?.value || "all";
     const selectedYear = document.getElementById("reportYearSelect")?.value || "all";
@@ -624,7 +624,7 @@ class PssExportEngine {
     const startTime = Date.now();
     const selectedThemeMode = document.getElementById("reportPptxThemeSelect")?.value || "auto";
     const selectedGns = this.getSelectedGns();
-    const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
+    const selectedGn = selectedGns.length === 1 ? selectedGns[0] : (selectedGns.length > 1 ? "__multi__" : "all");
     const FONT = "Iskoola Pota";
     const failedImages = [];
 
@@ -840,7 +840,7 @@ class PssExportEngine {
       const acts = this.getFilteredActivities();
       const reportTitle = app?.currentReportState?.reportTitle || "අක්මීමන ප්‍රාදේශීය ලේකම් කාර්යාලය - ප්‍රගති වාර්තාව";
       const selectedGns = this.getSelectedGns();
-      const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
+      const selectedGn = selectedGns.length === 1 ? selectedGns[0] : (selectedGns.length > 1 ? "__multi__" : "all");
       this.updateProgress(true, 45, `වැඩසටහන් ${acts.length} ඇතුළත් Word ලේඛනය සකසමින්...`, "තත්පර කිහිපයකින් බාගත වේ...", "Word (.DOC) ලේඛනය සකසමින්...");
       await new Promise(r => setTimeout(r, 80));
       const wordHtml = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="si"><head><meta charset="UTF-8" /><title>${reportTitle}</title><style>@page Section1{size:595.3pt 841.9pt;margin:36pt 36pt 42pt 36pt;}div.Section1{page:Section1;}body{font-family:'Iskoola Pota','Noto Sans Sinhala',sans-serif;color:#0F172A;background:#FFFFFF;font-size:11pt;line-height:1.5;}body,h1,h2,h3,h4,p,td,th,div,span{font-family:'Iskoola Pota','Noto Sans Sinhala',sans-serif;}h1,h2,h3,h4{color:#1E3A8A;font-weight:bold;}table{width:100%;border-collapse:collapse;margin:10pt 0;font-size:10pt;}thead th,th{background-color:#1E3A8A;color:#FFFFFF;border:1pt solid #1E3A8A;padding:5pt 7pt;font-weight:bold;}tbody td,td{background-color:#FFFFFF;color:#0F172A;border:1pt solid #94A3B8;padding:5pt 7pt;}.report-program-block{border:1pt solid #CBD5E1;padding:10pt;margin-bottom:12pt;page-break-inside:avoid;}img{max-width:220pt;height:auto;}</style></head><body><div class="Section1">${reportDoc.innerHTML}</div></body></html>`;
@@ -879,7 +879,7 @@ class PssExportEngine {
       wordBtn.dataset.bound = "1";
       wordBtn.addEventListener("click", () => this.downloadWordDocument());
     }
-    ["reportTypeSelect", "reportGnSelect", "reportPeriodSelect", "reportMonthSelect", "reportYearSelect", "reportCategorySelect", "reportSpecificActivitySelect"].forEach(id => {
+    ["reportTypeSelect", "reportPeriodSelect", "reportMonthSelect", "reportYearSelect", "reportCategorySelect", "reportSpecificActivitySelect"].forEach(id => {
       const el = document.getElementById(id);
       if (el && !el.dataset.pptxCountBound) {
         el.dataset.pptxCountBound = "1";
