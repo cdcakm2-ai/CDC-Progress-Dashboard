@@ -2743,6 +2743,30 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       });
     }
 
+    // 1b. Multi-division picker: ticking several divisions overrides the
+    // single select above, so the report/PPT is built for exactly those.
+    const gnMultiList = document.getElementById("reportGnMultiList");
+    if (gnMultiList && !gnMultiList.children.length) {
+      this.data.gnDivisions.forEach(g => {
+        const lbl = document.createElement("label");
+        lbl.style.cssText = "display:flex;gap:0.45rem;align-items:center;font-size:0.82rem;color:#1E293B;cursor:pointer;";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "report-gn-multi-cb";
+        cb.value = g.nameSi;
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(g.nameSi));
+        gnMultiList.appendChild(lbl);
+      });
+      gnMultiList.addEventListener("change", () => { this.updateReportGnMultiSummary(); this.generateReport(); });
+      const clearBtn = document.getElementById("reportGnMultiClear");
+      if (clearBtn) clearBtn.addEventListener("click", () => {
+        gnMultiList.querySelectorAll(".report-gn-multi-cb:checked").forEach(cb => { cb.checked = false; });
+        this.updateReportGnMultiSummary();
+        this.generateReport();
+      });
+    }
+
     // 2. Populate Months Select
     const mSelect = document.getElementById("reportMonthSelect");
     if (mSelect && mSelect.options && mSelect.options.length <= 1) {
@@ -2848,12 +2872,27 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     this.generateReport();
   }
 
+  getReportSelectedGns() {
+    return Array.from(document.querySelectorAll("#reportGnMultiList .report-gn-multi-cb:checked")).map(cb => cb.value);
+  }
+
+  updateReportGnMultiSummary() {
+    const sum = document.getElementById("reportGnMultiSummary");
+    if (!sum) return;
+    const sel = this.getReportSelectedGns();
+    sum.textContent = sel.length
+      ? `තෝරාගත් වසම් ${sel.length}ක්: ${sel.slice(0, 3).join(", ")}${sel.length > 3 ? " ඇතුළු" : ""}`
+      : "වසම් කිහිපයක් තෝරන්න (අවශ්‍ය නම්)";
+  }
+
   resetReportFilters() {
     const typeSelect = document.getElementById("reportTypeSelect");
     if (typeSelect) typeSelect.value = "1";
 
     const gnSelect = document.getElementById("reportGnSelect");
     if (gnSelect) gnSelect.value = "all";
+    document.querySelectorAll("#reportGnMultiList .report-gn-multi-cb:checked").forEach(cb => { cb.checked = false; });
+    this.updateReportGnMultiSummary();
 
     const periodSelect = document.getElementById("reportPeriodSelect");
     if (periodSelect) periodSelect.value = "all";
@@ -2876,7 +2915,9 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
   generateReport() {
     const reportType = document.getElementById("reportTypeSelect")?.value || "1";
-    const selectedGn = document.getElementById("reportGnSelect")?.value || "all";
+    const selectedGns = this.getReportSelectedGns();
+    const selectedGn = selectedGns.length === 1 ? selectedGns[0]
+      : (selectedGns.length > 1 ? "__multi__" : (document.getElementById("reportGnSelect")?.value || "all"));
     const selectedPeriod = document.getElementById("reportPeriodSelect")?.value || "all";
     const selectedMonth = document.getElementById("reportMonthSelect")?.value || "all";
     const selectedYear = document.getElementById("reportYearSelect")?.value || "all";
@@ -2889,7 +2930,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
     // Filter Activities based on active configuration
     let reportActs = this.data.activities.filter(a => {
-      if (selectedGn !== "all" && a.gnNameSi !== selectedGn) return false;
+      if (selectedGns.length ? !selectedGns.includes(a.gnNameSi) : (selectedGn !== "all" && a.gnNameSi !== selectedGn)) return false;
       if (selectedCategory !== "all" && a.category !== selectedCategory) return false;
       if (selectedMonth !== "all" && a.monthSi !== selectedMonth && a.month !== selectedMonth && a.yearMonth !== selectedMonth) return false;
       if (selectedYear !== "all" && String(a.date || "").slice(0, 4) !== String(selectedYear)) return false;
@@ -2910,7 +2951,9 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
 
     // Filter GN Divisions
     let reportGns = this.data.gnDivisions;
-    if (selectedGn !== "all") {
+    if (selectedGns.length) {
+      reportGns = this.data.gnDivisions.filter(g => selectedGns.includes(g.nameSi));
+    } else if (selectedGn !== "all") {
       reportGns = this.data.gnDivisions.filter(g => g.nameSi === selectedGn);
     }
 
@@ -2953,7 +2996,8 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
       periodText = _rm ? (_rm.monthSi || selectedMonth) : selectedMonth;
     }
     const _repDivCount = new Set(reportActs.map(a => a.gnNameSi).filter(Boolean)).size;
-    const _repDivText = selectedGn !== "all" ? selectedGn : (_repDivCount >= 63 ? "සියලුම වසම් (63)" : `වසම් ${_repDivCount}ක්`);
+    const _repDivText = selectedGns.length > 1 ? `තෝරාගත් වසම් ${selectedGns.length}ක් (${selectedGns.join(", ")})`
+      : (selectedGn !== "all" ? selectedGn : (_repDivCount >= 63 ? "සියලුම වසම් (63)" : `වසම් ${_repDivCount}ක්`));
 
     // Build specific report contents
     let reportTitle = "";
@@ -3198,9 +3242,11 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     // REPORT TYPE 3: වසම අනුව සම්පූර්ණ වාර්තාව
     // -------------------------------------------------------------
     else if (reportType === "3") {
-      const targetGnName = selectedGn !== "all" ? selectedGn : "පින්නදූව";
-      const gn = this.data.gnDivisions.find(g => g.nameSi === targetGnName) || this.data.gnDivisions[0];
-      const divActs = this.data.activities.filter(a => a.gnNameSi === gn.nameSi);
+      const targetGnName = selectedGn !== "all" && selectedGn !== "__multi__" ? selectedGn : "පින්නදූව";
+      const gn = selectedGns.length > 1
+        ? { nameSi: `තෝරාගත් වසම් ${selectedGns.length}ක් (${selectedGns.join(", ")})`, sabhaNameSi: "තෝරාගත් වසම්වල ප්‍රජා සංවර්ධන සභා", progress: 100, totalProjects: reportActs.length }
+        : (this.data.gnDivisions.find(g => g.nameSi === targetGnName) || this.data.gnDivisions[0]);
+      const divActs = selectedGns.length > 1 ? reportActs : this.data.activities.filter(a => a.gnNameSi === gn.nameSi);
 
       reportTitle = `ග්‍රාම නිලධාරී වසම් සංවර්ධන වාර්තාව - ${gn.nameSi}`;
       reportSubtitle = `${gn.sabhaNameSi} මගින් සිදු කරන ලද වැඩසටහන් හා ක්ෂේත්‍ර ප්‍රගතිය`;
