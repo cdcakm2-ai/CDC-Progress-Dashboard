@@ -1380,14 +1380,11 @@
                 <label style="display: block; font-size: 0.78rem; font-weight: 700; color: #0369a1; margin-bottom: 0.4rem;">
                   <i class="bi bi-geo-alt-fill"></i> ග්‍රාම නිලධාරී වසම (GN Division - 63)
                 </label>
-                <select id="reportGnSelect" class="glass-select" style="width: 100%;">
-                  <option value="all">සියලුම ග්‍රාම නිලධාරී වසම් (63)</option>
-                </select>
-                <details id="reportGnMultiWrap" style="margin-top:0.5rem;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:10px;padding:0.55rem 0.7rem;">
-                  <summary id="reportGnMultiSummary" style="cursor:pointer;font-size:0.82rem;font-weight:700;color:#0369a1;">වසම් කිහිපයක් තෝරන්න (අවශ්‍ය නම්)</summary>
-                  <div style="font-size:0.74rem;color:#64748B;margin:0.45rem 0;">වසම් කිහිපයක් තේරුවොත්, ඉහළ තනි තේරීම වෙනුවට ඒ වසම් ටිකෙන්ම වාර්තාව හා PPT එක හැදෙනවා.</div>
+                <details id="reportGnMultiWrap" style="background:#FFFFFF;border:1px solid #CBD5E1;border-radius:10px;padding:0.55rem 0.7rem;">
+                  <summary id="reportGnMultiSummary" style="cursor:pointer;font-size:0.85rem;font-weight:700;color:#0369a1;">සියලුම ග්‍රාම නිලධාරී වසම් (63)</summary>
+                  <div style="font-size:0.74rem;color:#64748B;margin:0.45rem 0;">වසමක් හෝ වසම් කිහිපයක් tick කරන්න. එකක්වත් tick නොකළොත් සියලුම වසම් ඇතුළත් වෙනවා.</div>
                   <div id="reportGnMultiList" style="max-height:190px;overflow-y:auto;display:grid;gap:0.28rem;"></div>
-                  <button type="button" id="reportGnMultiClear" style="margin-top:0.55rem;border:1px solid #CBD5E1;background:#F1F5F9;border-radius:8px;padding:0.32rem 0.7rem;font-size:0.78rem;font-weight:700;color:#334155;cursor:pointer;">තේරූ වසම් ඉවත් කරන්න</button>
+                  <button type="button" id="reportGnMultiClear" style="margin-top:0.55rem;border:1px solid #CBD5E1;background:#F1F5F9;border-radius:8px;padding:0.32rem 0.7rem;font-size:0.78rem;font-weight:700;color:#334155;cursor:pointer;">සියලුම වසම් (තේරීම ඉවත් කරන්න)</button>
                 </details>
               </div>
 
@@ -2025,8 +2022,8 @@
   <script src="js/submitted-at-backfill.js?v=20261210submitted2"></script>
   <script src="js/sheets-service.js?v=20261218formfields1"></script>
   <script src="js/charts.js?v=20261211ancharts1"></script>
-  <script src="js/app.js?v=20261219reportprogress1"></script>
-  <script src="js/pptx-export.js?v=20261219reportprogress1"></script>
+  <script src="js/app.js?v=20261219gncheckbox1"></script>
+  <script src="js/pptx-export.js?v=20261219gncheckbox1"></script>
 <script id="cdc-topbar-util-js">(function(){
 /* AUTO counts (2026-12-15): every number below is computed from live data.js at load.
    HTML only shows "load වෙනවා…" / "…" until data arrives — never a stale number,
