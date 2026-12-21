@@ -5578,17 +5578,36 @@ try {
     const divs = this.data.gnDivisions || [];
     if (!topGrid || !tbody) return;
 
-    // Diversity Champions (Top 5)
+    // All divisions (63), sorted by sector diversity
     const filtered = this.getFilteredAnalyticsData();
     const catNameMap = {};
     (this.data.analyticalCategories || []).forEach(c => { catNameMap[c.id] = c.nameSi || c.id; });
+    // Key by full division name (code + name) with spacing removed, so
+    // e.g. 155/ඒ, 155/ඒෆ් and 155/ඒච් stay separate divisions.
+    const divKey = (name) => String(name || "").replace(/[\s\u200d]+/g, "");
+    const placeKey = (name) => divKey(String(name || "").replace(/^\d+\s*(?:\/\s*\S+)?\s+/, ""));
     const divStatsMap = {};
+    const byPlace = {};
+    const placeCounts = {};
+    divs.forEach(d => {
+      const name = d.nameSi || d.name || String(d.id || "");
+      if (!name) return;
+      divStatsMap[divKey(name)] = { name, cats: new Set(), acts: 0 };
+      const pk = placeKey(name);
+      placeCounts[pk] = (placeCounts[pk] || 0) + 1;
+      byPlace[pk] = divStatsMap[divKey(name)];
+    });
+    Object.keys(byPlace).forEach(pk => { if (placeCounts[pk] > 1) delete byPlace[pk]; });
     (filtered.activities || []).forEach(a => {
       const name = a.gnNameSi || a.gnName || String(a.gnId || "");
       if (!name) return;
-      if (!divStatsMap[name]) divStatsMap[name] = { name, cats: new Set(), acts: 0 };
-      divStatsMap[name].acts++;
-      if (a.category) divStatsMap[name].cats.add(a.category);
+      let stat = divStatsMap[divKey(name)] || byPlace[placeKey(name)];
+      if (!stat) {
+        if (divs.length) return; // keep exactly the canonical division list
+        stat = divStatsMap[divKey(name)] = { name, cats: new Set(), acts: 0 };
+      }
+      stat.acts++;
+      if (a.category) stat.cats.add(a.category);
     });
     const champs = Object.values(divStatsMap)
       .map(d => {
@@ -5597,11 +5616,22 @@ try {
           name: d.name,
           diversity: d.cats.size,
           acts: d.acts,
-          desc: catNames.slice(0, 4).join(", ") + ` (විවිධ ක්ෂේත්‍ර ${d.cats.size}ක්)`
+          desc: d.acts
+            ? catNames.slice(0, 4).join(", ") + ` (විවිධ ක්ෂේත්‍ර ${d.cats.size}ක්)`
+            : "මෙම තේරීම තුළ වැඩසටහන් වාර්තා වී නැත (විවිධ ක්ෂේත්‍ර 0ක්)"
         };
       })
-      .sort((a, b) => b.diversity - a.diversity || b.acts - a.acts)
-      .filter(c => c.diversity >= 7);
+      .sort((a, b) => b.diversity - a.diversity || b.acts - a.acts || a.name.localeCompare(b.name));
+
+    const panel = topGrid.closest(".glass-panel");
+    if (panel) {
+      const badge = panel.querySelector(".glass-badge");
+      const heading = panel.querySelector("h3");
+      const intro = panel.querySelector("p");
+      if (badge) badge.innerHTML = `<i class="bi bi-stars"></i> වසම් ${champs.length} හි ක්ෂේත්‍ර විවිධත්වය`;
+      if (heading) heading.textContent = `වසම් ${champs.length}ම — ආවරණය කළ ක්ෂේත්‍ර ගණන අනුව පිළිවෙළට`;
+      if (intro) intro.textContent = "වැඩිම ක්ෂේත්‍ර ගණනක් ආවරණය කළ වසමේ සිට අඩුම වසම දක්වා, සියලුම වසම් මෙහි පෙන්වයි:";
+    }
 
     topGrid.innerHTML = "";
     champs.forEach(c => {
@@ -5626,6 +5656,7 @@ try {
     const t5 = allDivs.filter(d => d.cats.size >= 5 && d.cats.size <= 6);
     const t3 = allDivs.filter(d => d.cats.size >= 3 && d.cats.size <= 4);
     const t1 = allDivs.filter(d => d.cats.size >= 1 && d.cats.size <= 2);
+    const t0 = allDivs.filter(d => d.cats.size === 0);
     const fmtEx = (arr) => arr.slice(0, 4).map(d => d.name).join(", ") || "-";
     const fmtPct = (arr) => ((arr.length / totalDivCount) * 100).toFixed(1);
     const tiers = [
@@ -5634,6 +5665,7 @@ try {
       { name: "සාමාන්‍ය විවිධත්වය (3 - 4 ක්ෂේත්‍ර)", count: t3.length, pct: fmtPct(t3), examples: fmtEx(t3), plan: "වැඩි ක්ෂේත්‍ර ගණනකට ව්‍යාප්ත කිරීම" },
       { name: "අවම මට්ටම (1 - 2 ක්ෂේත්‍ර)", count: t1.length, pct: fmtPct(t1), examples: fmtEx(t1), plan: "විශේෂිත ක්ෂේත්‍ර වැඩසටහන් වලට යොමු කිරීම" }
     ];
+    if (t0.length) tiers.push({ name: "ක්ෂේත්‍ර ආවරණයක් නැත (0 ක්ෂේත්‍ර)", count: t0.length, pct: fmtPct(t0), examples: fmtEx(t0), plan: "පළමු වැඩසටහන සැලසුම් කිරීම" });
 
     tbody.innerHTML = "";
     tiers.forEach(t => {
