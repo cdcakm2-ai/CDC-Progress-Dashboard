@@ -2516,6 +2516,8 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     // Calculate total photos and unique dates for this division
     const totalPhotos = gnActs.reduce((acc, a) => acc + (a.photoCount || (a.images ? a.images.length : 0)), 0);
     const uniqueDates = new Set(gnActs.map(a => a.date)).size;
+    const diversityCats = new Set(gnActs.map(a => a.category).filter(Boolean)).size;
+    const diversityTotal = (this.data.analyticalCategories || []).length || 10;
 
     // Update Banner elements
     const nameEl = document.getElementById("activeGnTitleName");
@@ -2524,6 +2526,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     const actCountEl = document.getElementById("activeGnActivityCount");
     const photoCountEl = document.getElementById("activeGnPhotoCount");
     const daysEl = document.getElementById("activeGnActiveDays");
+    const diversityEl = document.getElementById("activeGnDiversity");
     const counterText = document.getElementById("activeGnCounterText");
     const btnPrev = document.getElementById("btnPrevGnDivision");
     const btnNext = document.getElementById("btnNextGnDivision");
@@ -2534,6 +2537,7 @@ renderLatestMonthProgress() { const container = document.getElementById("latestM
     if (actCountEl) actCountEl.textContent = gnActs.length;
     if (photoCountEl) photoCountEl.textContent = totalPhotos;
     if (daysEl) daysEl.textContent = uniqueDates;
+    if (diversityEl) diversityEl.textContent = `${diversityCats}/${diversityTotal} ක්ෂේත්‍ර`;
     if (counterText) counterText.textContent = `ග්‍රාම නිලධාරී වසම් 63 න් ${(this.selectedActivitiesGnIndex + 1)} වන වසම: ${gn.nameSi}`;
     
     if (btnPrev) btnPrev.disabled = (this.selectedActivitiesGnIndex === 0);
