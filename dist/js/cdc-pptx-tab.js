@@ -2756,16 +2756,17 @@
 
 
       #view-cdc-pptx .cdc-action-btns { display:flex; gap:0.7rem; flex-wrap:wrap; }
-      #view-cdc-pptx .cdc-script-btn, #view-cdc-pptx .cdc-gen-btn { position:relative; border:none; border-radius:18px; padding:0.65rem 1.25rem 0.65rem 0.7rem; min-height:58px; color:#fff; font-family:inherit; font-size:0.96rem; font-weight:800; line-height:1.25; cursor:pointer; display:inline-flex; align-items:center; gap:0.7rem; text-align:left; transition:transform .15s, box-shadow .15s, opacity .15s; -webkit-tap-highlight-color:transparent; }
+      #view-cdc-pptx .cdc-script-btn, #view-cdc-pptx .cdc-gen-btn, #view-cdc-pptx .cdc-video-btn { position:relative; border:none; border-radius:18px; padding:0.65rem 1.25rem 0.65rem 0.7rem; min-height:58px; color:#fff; font-family:inherit; font-size:0.96rem; font-weight:800; line-height:1.25; cursor:pointer; display:inline-flex; align-items:center; gap:0.7rem; text-align:left; transition:transform .15s, box-shadow .15s, opacity .15s; -webkit-tap-highlight-color:transparent; }
       #view-cdc-pptx .cdc-script-btn { background:linear-gradient(135deg,#9b5cf0 0%,#7b3fe4 55%,#5e27bd 100%); box-shadow:0 10px 22px rgba(123,63,228,.32), inset 0 1px 0 rgba(255,255,255,.45); }
       #view-cdc-pptx .cdc-gen-btn { background:linear-gradient(135deg,#3d8bf5 0%,#1565d8 58%,#0d3b96 100%); box-shadow:0 10px 22px rgba(21,101,216,.34), inset 0 1px 0 rgba(255,255,255,.45); }
-      #view-cdc-pptx .cdc-script-btn i, #view-cdc-pptx .cdc-gen-btn i { flex:0 0 auto; width:40px; height:40px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:1.15rem; background:rgba(255,255,255,.22); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 3px 8px rgba(10,42,107,.18); }
-      #view-cdc-pptx .cdc-script-btn small, #view-cdc-pptx .cdc-gen-btn small { display:block; font-size:0.72rem; font-weight:600; opacity:.88; margin-top:1px; }
-      #view-cdc-pptx .cdc-script-btn:hover:not(:disabled), #view-cdc-pptx .cdc-gen-btn:hover:not(:disabled) { transform:translateY(-2px); }
-      #view-cdc-pptx .cdc-script-btn:active:not(:disabled), #view-cdc-pptx .cdc-gen-btn:active:not(:disabled) { transform:translateY(1px) scale(.99); }
-      #view-cdc-pptx .cdc-script-btn:focus-visible, #view-cdc-pptx .cdc-gen-btn:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
-      #view-cdc-pptx .cdc-script-btn:disabled, #view-cdc-pptx .cdc-gen-btn:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
-      @media (max-width:768px){ #view-cdc-pptx .cdc-action-btns{ width:100%; } #view-cdc-pptx .cdc-script-btn, #view-cdc-pptx .cdc-gen-btn{ flex:1 1 100%; min-height:62px; font-size:1rem; } }
+      #view-cdc-pptx .cdc-video-btn { background:linear-gradient(135deg,#a855f7 0%,#7c3aed 58%,#4c1d95 100%); box-shadow:0 10px 22px rgba(124,58,237,.34), inset 0 1px 0 rgba(255,255,255,.45); }
+      #view-cdc-pptx .cdc-script-btn i, #view-cdc-pptx .cdc-gen-btn i, #view-cdc-pptx .cdc-video-btn i { flex:0 0 auto; width:40px; height:40px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:1.15rem; background:rgba(255,255,255,.22); box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 3px 8px rgba(10,42,107,.18); }
+      #view-cdc-pptx .cdc-script-btn small, #view-cdc-pptx .cdc-gen-btn small, #view-cdc-pptx .cdc-video-btn small { display:block; font-size:0.72rem; font-weight:600; opacity:.88; margin-top:1px; }
+      #view-cdc-pptx .cdc-script-btn:hover:not(:disabled), #view-cdc-pptx .cdc-gen-btn:hover:not(:disabled), #view-cdc-pptx .cdc-video-btn:hover:not(:disabled) { transform:translateY(-2px); }
+      #view-cdc-pptx .cdc-script-btn:active:not(:disabled), #view-cdc-pptx .cdc-gen-btn:active:not(:disabled), #view-cdc-pptx .cdc-video-btn:active:not(:disabled) { transform:translateY(1px) scale(.99); }
+      #view-cdc-pptx .cdc-script-btn:focus-visible, #view-cdc-pptx .cdc-gen-btn:focus-visible, #view-cdc-pptx .cdc-video-btn:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
+      #view-cdc-pptx .cdc-script-btn:disabled, #view-cdc-pptx .cdc-gen-btn:disabled, #view-cdc-pptx .cdc-video-btn:disabled { opacity:.45; cursor:not-allowed; box-shadow:none; }
+      @media (max-width:768px){ #view-cdc-pptx .cdc-action-btns{ width:100%; } #view-cdc-pptx .cdc-script-btn, #view-cdc-pptx .cdc-gen-btn, #view-cdc-pptx .cdc-video-btn{ flex:1 1 100%; min-height:62px; font-size:1rem; } }
       #cdcNewsScriptModal { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(8px); z-index: 99998; display: none; align-items: center; justify-content: center; padding: 1rem; }
 
       #cdcNewsScriptModal.open { display: flex; }
@@ -2864,7 +2865,7 @@
 
   // Progress lives outside the tab DOM (module state + body-level modal/pill),
   // so minimising and using other tabs cannot stop or lose a generation.
-  const _pptxProgress = { pct: 0, stage: "", detail: "", status: "running", filename: "", minimized: false, visible: false };
+  const _pptxProgress = { pct: 0, stage: "", detail: "", status: "running", filename: "", minimized: false, visible: false, kind: "PPTX" };
   function renderPptxProgress() {
     try {
     injectProgressModal();
@@ -2884,9 +2885,10 @@
     m.querySelector("#cdcPptxCloseBtn").style.display = g.status === "running" ? "none" : "";
     pill.style.background = done ? "#e8f8ee" : bad ? "#fdecec" : "#ffffff";
     pill.style.borderColor = done ? "#1db954" : bad ? "#e53935" : "#7dd3fc";
+    const kind = g.kind || "PPTX";
     pill.querySelector("span").textContent = done
-      ? `PPTX ඉවරයි ✓ Done — ${g.filename} බාගත වුණා`
-      : bad ? "PPTX දෝෂය ✗ — බලන්න ඔබන්න" : `PPTX සකසමින්... ${Math.round(g.pct)}%`;
+      ? `${kind} ඉවරයි ✓ Done — ${g.filename} බාගත වුණා`
+      : bad ? `${kind} දෝෂය ✗ — බලන්න ඔබන්න` : `${kind} සකසමින්... ${Math.round(g.pct)}%`;
     } catch (e) { console.warn("[CDC PPTX] progress:", e); }
   }
   function injectProgressModal() {
@@ -3806,6 +3808,14 @@
 
           </button>
 
+          <button type="button" class="cdc-video-btn" id="cdcVideoDataBtn" title="Video app එකට: තෝරාගත් මාසයේ audio + original ඡායාරූප + stats එක ZIP එකක් විදිහට බාගත කරන්න. PPTX එක වෙනමම තියෙනවා.">
+
+            <i class="bi bi-camera-reels-fill"></i>
+
+            <span>Video දත්ත Download<small>Video app එකට data package (.ZIP) — audio + original photo + stats</small></span>
+
+          </button>
+
         </div>
 
       </div>
@@ -4200,6 +4210,10 @@
 
     if (genBtn) genBtn.disabled = activeMatched.length === 0 || state.isGenerating;
 
+    const videoBtn = document.getElementById("cdcVideoDataBtn");
+
+    if (videoBtn) videoBtn.disabled = activeMatched.length === 0 || state.isGenerating;
+
     const scriptBtn = document.getElementById("cdcGenerateScriptBtn");
 
     if (scriptBtn) scriptBtn.disabled = activeMatched.length === 0;
@@ -4531,6 +4545,14 @@
     sec.querySelector("#cdcGeneratePptxBtn").addEventListener("click", () => {
 
       generateCdcPptx();
+
+    });
+
+    const videoDataBtn = sec.querySelector("#cdcVideoDataBtn");
+
+    if (videoDataBtn) videoDataBtn.addEventListener("click", () => {
+
+      exportVideoDataPackage();
 
     });
 
@@ -5088,7 +5110,7 @@
 
     const modal = document.getElementById("cdcPptxProgressModal");
 
-    Object.assign(_pptxProgress, { minimized: false, filename: "", status: "running", visible: true });
+    Object.assign(_pptxProgress, { minimized: false, filename: "", status: "running", visible: true, kind: "PPTX" });
     const _genBtn0 = document.getElementById("cdcGeneratePptxBtn");
     if (_genBtn0) _genBtn0.disabled = true;
 
@@ -5808,6 +5830,703 @@
 
   }
 
+
+
+  // === CDC video data export (start) ===
+  // Separate "Video දත්ත Download" package for the Windows video app
+  // (decision 2026-12-26). PPTX generation is NOT changed by this section:
+  // it only reads the same selection/audio/photo state and exports a zip
+  // (data.json + audio/<code>.<ext> + images/<code>/<programme>/<n>.<ext>
+  // at උපරිම original quality). data.json also carries history rows
+  // (all activities up to month end, included divisions only) so the app
+  // can compute subset progress/ticker for a combined MP4. Package schema
+  // v1 (additive) is documented in cdc-video-app/PACKAGE-FORMAT.md.
+  // The pure builders between the
+  // "pure builders" markers take plain data only (no DOM/state), so they
+  // can be unit-tested in Node by extracting this section.
+  // --- pure builders (start) ---
+  const VIDEO_PACKAGE_SCHEMA_VERSION = 1;
+  const VIDEO_DIVISIONS_TOTAL = 63;
+  const VIDEO_SECTORS_TOTAL = 10;
+
+  function videoRound3(n) {
+    const v = Number(n);
+    return Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null;
+  }
+
+  function videoMonthNameSi(ym) {
+    const m = String(ym || "").slice(5, 7);
+    return MONTH_NAMES_SI[m] || m;
+  }
+
+  // Per-programme timings from the audio entry's slideDurations (the exact
+  // sync durations the PPTX uses). Returns null when the durations do not
+  // line up 1:1 with the programmes, so the app never guesses a sync.
+  function videoTimingsFromSlideDurations(slideDurations, programmeCount) {
+    if (!Array.isArray(slideDurations) || slideDurations.length !== programmeCount || programmeCount === 0) return null;
+    let acc = 0;
+    const out = [];
+    for (const d of slideDurations) {
+      const dur = Number(d);
+      if (!Number.isFinite(dur) || dur <= 0) return null;
+      out.push({ startSec: videoRound3(acc), endSec: videoRound3(acc + dur), durationSec: videoRound3(dur) });
+      acc += dur;
+    }
+    return out;
+  }
+
+  // All 10 canonical sectors (zero counts kept, canonical order), plus any
+  // unexpected sector value found in the data, appended rather than dropped.
+  function videoSectorRows(sectorNames, sectorList) {
+    const counts = {};
+    (sectorList || []).forEach((s) => {
+      const name = String(s || "").trim();
+      if (name) counts[name] = (counts[name] || 0) + 1;
+    });
+    const names = (sectorNames || []).concat(Object.keys(counts).filter((s) => !(sectorNames || []).includes(s)));
+    return names.map((name) => ({ nameSi: name, count: counts[name] || 0 }));
+  }
+
+  // Sidebar figures for one wasam. monthSectors/diversity are counts of
+  // distinct canonical sectors; sectors[] is the cumulative per-sector
+  // count for the glass sector buttons, monthSectorList[] the same for the
+  // selected month only.
+  function buildVideoSidebar(monthSectors, cumSectors, sectorNames) {
+    const monthRows = videoSectorRows(sectorNames, monthSectors);
+    const cumRows = videoSectorRows(sectorNames, cumSectors);
+    const monthActive = monthRows.filter((r) => r.count > 0).length;
+    const cumActive = cumRows.filter((r) => r.count > 0).length;
+    return {
+      monthCount: (monthSectors || []).length,
+      monthSectors: monthActive,
+      monthSectorsTotal: VIDEO_SECTORS_TOTAL,
+      totalCount: (cumSectors || []).length,
+      diversity: cumActive,
+      diversityTotal: VIDEO_SECTORS_TOTAL,
+      diversityPct: Math.round((cumActive / VIDEO_SECTORS_TOTAL) * 100),
+      sectors: cumRows,
+      monthSectorList: monthRows
+    };
+  }
+
+  // Group every activity's sector by resolved division code, split into
+  // selected-month rows and cumulative (up to month end) rows. Division
+  // identity comes only from resolveCode(gnNameSi), so 155/ඒ, 155/ඒෆ් and
+  // 155/ඒච් stay three different divisions and are never merged.
+  function collectVideoDivisionRows(allActivities, monthYm, resolveCode) {
+    const byCode = {};
+    (Array.isArray(allActivities) ? allActivities : []).forEach((act) => {
+      const d = String((act && (act.date || act.activityDate)) || "").trim();
+      const ym = /^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : "";
+      if (!ym || ym > monthYm) return;
+      const gn = String(act.gnNameSi || act.gnDivision || "").trim();
+      if (!gn) return;
+      const code = resolveCode(gn);
+      if (!code) return;
+      if (!byCode[code]) byCode[code] = { month: [], cum: [] };
+      byCode[code].cum.push(String(act.sector || "").trim());
+      if (ym === monthYm) byCode[code].month.push(String(act.sector || "").trim());
+    });
+    return byCode;
+  }
+
+  // Validate/sort history rows: only divisions included in the package,
+  // only full YYYY-MM-DD dates up to the end of the package month, sorted
+  // by date (then code/sector so the order is deterministic). Rows are
+  // kept exactly as counted — duplicates included, nothing deduplicated —
+  // so per-division history counts match the sidebar totalCount.
+  function videoHistoryRows(rows, monthYm, divisionCodes) {
+    const allowed = new Set(Array.from(divisionCodes || []).map((c) => String(c || "")).filter(Boolean));
+    const out = [];
+    (Array.isArray(rows) ? rows : []).forEach((r) => {
+      const m = String((r && r.date) || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return;
+      const date = `${m[1]}-${m[2]}-${m[3]}`;
+      if (date.slice(0, 7) > monthYm) return;
+      const divisionCode = String((r && r.divisionCode) || "").trim();
+      if (!allowed.has(divisionCode)) return;
+      out.push({ date, sectorSi: String((r && r.sectorSi) || "").trim(), divisionCode });
+    });
+    out.sort((a, b) => a.date.localeCompare(b.date)
+      || a.divisionCode.localeCompare(b.divisionCode)
+      || a.sectorSi.localeCompare(b.sectorSi));
+    return out;
+  }
+
+  // History for combined-MP4 subset stats (additive schema v1, phase 2B):
+  // EVERY activity (not just the selected month's programmes, and unticked
+  // programmes included — same basis as ticker/progress/sidebar) up to the
+  // end of the package month, for the divisions included in the package
+  // only. The Windows app filters these rows to the wasam subset the user
+  // selects there and computes the final 3 progress slides + ticker for
+  // that subset exactly, with denominators = selected wasam count.
+  // divisionCode is the resolved division key, identical to
+  // divisions[].code, so 155/ඒ (155_a), 155/ඒෆ් (155_f) and 155/ඒච්
+  // (155_h) stay three different divisions and are never merged.
+  // sectorSi is the activity's sector as stored (one of the 10 canonical
+  // sectors; an unexpected value is kept rather than dropped, matching
+  // computeProgressStats/sidebar behaviour, so counts never silently shrink).
+  function buildVideoHistory(allActivities, monthYm, divisionCodes, resolveCode) {
+    const rows = [];
+    (Array.isArray(allActivities) ? allActivities : []).forEach((act) => {
+      const gn = String((act && (act.gnNameSi || act.gnDivision)) || "").trim();
+      if (!gn || typeof resolveCode !== "function") return;
+      const resolved = resolveCode(gn);
+      const code = String((resolved && typeof resolved === "object" ? resolved.key : resolved) || "").trim();
+      if (!code) return;
+      rows.push({
+        date: String((act && (act.date || act.activityDate)) || "").trim(),
+        sectorSi: String((act && (act.sector || act.sectorSi)) || "").trim(),
+        divisionCode: code
+      });
+    });
+    return { activities: videoHistoryRows(rows, String(monthYm || ""), divisionCodes) };
+  }
+
+  function videoWeekdayRows(countsMonSun) {
+    return PROGRESS_WEEKDAY_SI.map((name, i) => ({
+      nameSi: name,
+      shortSi: PROGRESS_WEEKDAY_SHORT_SI[i],
+      count: Number((countsMonSun || [])[i]) || 0
+    }));
+  }
+
+  function videoProgressSectorRows(rows) {
+    return (rows || []).map((r) => ({
+      nameSi: r.name,
+      count: r.count,
+      colorHex: "#" + String(r.color || "64748B").replace(/^#/, "")
+    }));
+  }
+
+  // Map computeProgressStats() output (the exact figures behind the 3 PPTX
+  // progress slides) into the package progress object. Previous-month
+  // figures are included for the ticker/comparison, with displayRules
+  // telling the app never to show a previous-month decrease.
+  function buildVideoProgress(st, sectorNames) {
+    if (!st) return null;
+    const monthAll = videoSectorRows(sectorNames, []);
+    const cumAll = videoSectorRows(sectorNames, []);
+    (st.sectorsMonth || []).forEach((r) => {
+      const row = monthAll.find((x) => x.nameSi === r.name);
+      if (row) row.count = r.count; else monthAll.push({ nameSi: r.name, count: r.count });
+    });
+    (st.sectorsCum || []).forEach((r) => {
+      const row = cumAll.find((x) => x.nameSi === r.name);
+      if (row) row.count = r.count; else cumAll.push({ nameSi: r.name, count: r.count });
+    });
+    const monthsAll = (st.months || []).map((m) => ({
+      ym: m.ym,
+      year: Number(m.ym.slice(0, 4)),
+      month: Number(m.ym.slice(5, 7)),
+      monthNameSi: videoMonthNameSi(m.ym),
+      shortSi: m.shortLabel,
+      count: m.count
+    }));
+    const weekendCount = (Number((st.weekdayCum || [])[5]) || 0) + (Number((st.weekdayCum || [])[6]) || 0);
+    return {
+      monthly: {
+        ym: st.monthYm,
+        year: Number(st.year),
+        month: Number(st.monthYm.slice(5, 7)),
+        monthNameSi: st.monthName,
+        programmes: st.monthCount,
+        divisions: st.monthDivisions,
+        divisionsTotal: VIDEO_DIVISIONS_TOTAL,
+        activeDays: st.monthActiveDays,
+        prevYm: st.prevYm,
+        prevMonthNameSi: st.prevMonthName,
+        prevProgrammes: st.prevCount,
+        sectors: videoProgressSectorRows(st.sectorsMonth),
+        sectorsAll: monthAll,
+        weekday: videoWeekdayRows(st.weekday),
+        topDivision: { count: st.topCount, namesSi: (st.topDivisions || []).slice() }
+      },
+      cumulative: {
+        totalProgrammes: st.cumTotal,
+        divisions: st.cumDivisions,
+        divisionsTotal: VIDEO_DIVISIONS_TOTAL,
+        activeDays: st.cumActiveDays,
+        startDate: st.cumStart,
+        endDate: st.cumEnd,
+        peakMonth: st.peakMonth ? {
+          ym: st.peakMonth.ym,
+          year: Number(st.peakMonth.ym.slice(0, 4)),
+          month: Number(st.peakMonth.ym.slice(5, 7)),
+          monthNameSi: videoMonthNameSi(st.peakMonth.ym),
+          count: st.peakMonth.count
+        } : null,
+        months13: monthsAll.slice(-13),
+        monthsAll,
+        sectors: videoProgressSectorRows(st.sectorsCum),
+        sectorsAll: cumAll
+      },
+      detail: {
+        topDivisions: (st.topDivisionsCum || []).map((d) => ({
+          rank: d.rank, nameSi: d.name, count: d.count, sectors: d.sectors
+        })),
+        weekday: videoWeekdayRows(st.weekdayCum),
+        weekdayPct: videoRound3(st.weekdayPct),
+        weekendPct: videoRound3(st.weekendPct),
+        weekendCount,
+        diversityTop5: (st.diversityTop || []).map((d) => ({
+          nameSi: d.name,
+          sectors: d.sectors,
+          sectorsTotal: VIDEO_SECTORS_TOTAL,
+          diversityPct: Math.round((d.sectors / VIDEO_SECTORS_TOTAL) * 100),
+          count: d.count
+        })),
+        busiestDays: (st.busiestDays || []).map((d) => ({
+          date: d.date, count: d.count, labelSi: d.label
+        }))
+      },
+      displayRules: {
+        hidePreviousMonthDecrease: true,
+        shineOnlyHighestValues: true,
+        shineOnNegativeValues: false,
+        noteSi: "කලින් මාසයට වඩා අඩු වුණු ගාණ පෙන්වන්න එපා. Shine එක වැඩිම අගයන් උඩ විතරයි; ඍණ අගයන් උඩ එපා."
+      }
+    };
+  }
+
+  function buildVideoTicker(st) {
+    if (!st) return null;
+    return {
+      monthYm: st.monthYm,
+      year: Number(st.year),
+      month: Number(st.monthYm.slice(5, 7)),
+      monthNameSi: st.monthName,
+      monthTotal: st.monthCount,
+      prevMonthYm: st.prevYm,
+      prevMonthNameSi: st.prevMonthName,
+      prevMonthTotal: st.prevCount,
+      totalProgrammes: st.cumTotal,
+      divisionsActive: st.monthDivisions,
+      divisionsTotal: VIDEO_DIVISIONS_TOTAL,
+      cumulativeDivisionsActive: st.cumDivisions,
+      monthActiveDays: st.monthActiveDays,
+      cumulativeActiveDays: st.cumActiveDays,
+      monthSectorsActive: (st.sectorsMonth || []).length,
+      sectorsTotal: VIDEO_SECTORS_TOTAL,
+      displayRules: { hidePreviousMonthDecrease: true }
+    };
+  }
+
+  function videoAudioExt(audio) {
+    const raw = String((audio && (audio.ext || audio.originalName)) || "").toLowerCase();
+    const m = raw.match(/\.?([a-z0-9]+)$/);
+    const ext = m ? m[1] : "wav";
+    return ["wav", "mp3", "m4a", "ogg", "aac", "flac", "webm"].includes(ext) ? ext : "wav";
+  }
+
+  // Assemble data.json (schema v1) from prepared plain input. Photo paths
+  // are planned here (images/<code>/<programmeIndex>/<n>.jpg); the export
+  // glue rewrites them with the real extension / drops failures through
+  // applyVideoPhotoResults before data.json is written into the zip, so
+  // the paths in the shipped data.json are always the real zip entries.
+  function buildVideoPackageData(input) {
+    const monthYm = String(input.monthYm || "");
+    const sectorNames = input.sectorNames || PROGRESS_SECTORS;
+    const divisions = (input.groups || []).map((grp) => {
+      const programmes = (grp.programmes || []).map((p, pIdx) => {
+        const photoCount = Math.max(0, Number(p.photoCount) || 0);
+        const photos = [];
+        for (let n = 1; n <= photoCount; n++) {
+          photos.push(`images/${grp.code}/${pIdx + 1}/${n}.jpg`);
+        }
+        return {
+          id: p.id || "",
+          index: pIdx + 1,
+          date: p.date || "",
+          dateSi: p.dateSi || "",
+          dateSpokenSi: p.dateSpokenSi || "",
+          sectorSi: p.sectorSi || "",
+          categorySi: p.categorySi || "",
+          titleSi: p.titleSi || "",
+          subheadingSi: p.subheadingSi || "",
+          descriptionSi: p.descriptionSi || "",
+          newsLineSi: p.newsLineSi || "",
+          voiceoverSentenceSi: p.voiceoverSentenceSi || "",
+          venueSi: p.venueSi || "",
+          participantCount: (p.participantCount === undefined ? null : p.participantCount),
+          photoCount,
+          photos
+        };
+      });
+      const audio = grp.audio ? {
+        file: `audio/${grp.code}.${videoAudioExt(grp.audio)}`,
+        ext: videoAudioExt(grp.audio),
+        mimeType: grp.audio.mimeType || "",
+        durationSec: videoRound3(grp.audio.durationSec),
+        originalName: grp.audio.originalName || "",
+        source: grp.audio.source || "",
+        programmeTimings: videoTimingsFromSlideDurations(grp.audio.slideDurations, programmes.length)
+      } : null;
+      return {
+        code: grp.code,
+        codeSi: grp.codeSi || "",
+        nameSi: grp.nameSi || "",
+        sortKey: grp.sortKey || "",
+        selectedProgrammeCount: programmes.length,
+        audio,
+        audioMissingReason: grp.audio ? "" : (grp.audioMissingReason || "missing"),
+        scriptSi: grp.scriptSi || "",
+        sidebar: buildVideoSidebar(grp.monthSectors || [], grp.cumSectors || [], sectorNames),
+        programmes
+      };
+    });
+    return {
+      schemaVersion: VIDEO_PACKAGE_SCHEMA_VERSION,
+      packageType: "cdc-video-data",
+      generatedAt: input.generatedAt || "",
+      source: {
+        app: "CDC-Progress-Dashboard PPTX tab — Video දත්ත Download",
+        selection: input.selection || {}
+      },
+      month: {
+        ym: monthYm,
+        year: Number(monthYm.slice(0, 4)) || null,
+        month: Number(monthYm.slice(5, 7)) || null,
+        monthNameSi: videoMonthNameSi(monthYm)
+      },
+      ticker: buildVideoTicker(input.progressStats),
+      progress: buildVideoProgress(input.progressStats, sectorNames),
+      // Additive v1 (phase 2B): history rows for subset progress/ticker
+      // in the app. Re-validated here against the divisions actually in
+      // this package and the package month, so history can never carry a
+      // division the package does not include or a date after month end.
+      // Callers that pass no history (older code) get an empty list.
+      history: {
+        activities: videoHistoryRows(
+          (input.history && input.history.activities) || input.historyActivities || [],
+          monthYm,
+          divisions.map((d) => d.code))
+      },
+      divisions,
+      exportReport: null
+    };
+  }
+
+  // Apply real photo fetch results: keep only exported photos, with their
+  // real zip paths. results: [{code, programmeIndex, photoIndex, ok, path,
+  // failure}] using 1-based indexes. Returns {data, failures}.
+  function applyVideoPhotoResults(data, results) {
+    const byKey = {};
+    (results || []).forEach((r) => {
+      byKey[`${r.code}|${r.programmeIndex}|${r.photoIndex}`] = r;
+    });
+    const failures = [];
+    (data.divisions || []).forEach((div) => {
+      (div.programmes || []).forEach((p) => {
+        const kept = [];
+        for (let n = 1; n <= p.photoCount; n++) {
+          const r = byKey[`${div.code}|${p.index}|${n}`];
+          if (r && r.ok && r.path) {
+            kept.push(r.path);
+          } else {
+            failures.push({
+              divisionCode: div.code,
+              divisionNameSi: div.nameSi,
+              programmeIndex: p.index,
+              programmeId: p.id,
+              photoIndex: n,
+              reason: (r && r.failure) || "download-failed"
+            });
+          }
+        }
+        p.photos = kept;
+        p.photosExported = kept.length;
+      });
+    });
+    return { data, failures };
+  }
+
+  function videoExtFromMime(mimeType) {
+    const ct = String(mimeType || "").toLowerCase();
+    if (ct.includes("png")) return "png";
+    if (ct.includes("webp")) return "webp";
+    if (ct.includes("gif")) return "gif";
+    if (ct.includes("avif")) return "avif";
+    if (ct.includes("heic")) return "heic";
+    if (ct.includes("heif")) return "heif";
+    return "jpg";
+  }
+  // --- pure builders (end) ---
+
+  // Browser glue: read the current PPTX-tab selection (selected month,
+  // division filter, excluded programmes, already-generated audio) and
+  // download CDC-Video-Data-YYYY-MM.zip. Nothing is uploaded anywhere.
+  async function exportVideoDataPackage() {
+    if (state.isGenerating) return;
+    const alertSi = (msg) => { try { alert(msg); } catch (_) {} };
+
+    if (state.mode !== "month") {
+      alertSi("Video දත්ත package එක හදන්න පුළුවන් මාසය අනුව තෝරලා තියෙද්දී විතරයි.\nඋඩින් \"මාසය අනුව\" තෝරලා, එක මාසයක් විතරක් තෝරන්න.");
+      return;
+    }
+    const months = Array.from(state.selectedMonths).sort();
+    if (months.length !== 1) {
+      alertSi(`Video දත්ත package එකට එක මාසයක් විතරක් තෝරන්න (දැන් මාස ${months.length}ක් තෝරලා තියෙනවා).\nPackage එකේ නමයි stats ටිකයි ඒ එක මාසයටයි හැදෙන්නේ.`);
+      return;
+    }
+    const monthYm = months[0];
+    if (state.sortBy !== "division") {
+      alertSi("Video දත්ත package එකට අනුපිළිවෙළ \"වසම් අංක පිළිවෙළට (109 → 155)\" කරලා තියෙන්න ඕනේ.\nඑතකොටයි වසමකට එක audio එකක් හරියටම ගැලපෙන්නේ.");
+      return;
+    }
+    // Search text is ignored on purpose: the package selection is the
+    // month + division filter + unticked (excluded) programmes.
+    const activities = getFilteredActivities(false, true);
+    if (!activities.length) {
+      alertSi("තෝරාගත් මාසයට වැඩසටහන් නැහැ — Video දත්ත package එක හදන්න බැහැ.");
+      return;
+    }
+
+    const groups = buildNewsScriptItems(activities);
+    const aui = getAudioUI();
+    const rowsByCode = collectVideoDivisionRows(getActivities(), monthYm, (gn) => resolveDivision4u(gn).key);
+    const progressStats = computeProgressStats(getActivities(), activities, state.selectedMonths, state.mode);
+    if (!progressStats || progressStats.monthYm !== monthYm) {
+      alertSi("මේ මාසයේ progress stats හදන්න බැරි වුණා — Video දත්ත package එක නැවැත්තුවා. PPTX එකට මේකෙන් බලපෑමක් නැහැ.");
+      return;
+    }
+
+    const preparedGroups = [];
+    const audioBytesByCode = {};
+    const missingAudio = [];
+    const excludedAudio = [];
+    for (const grp of groups) {
+      const code = grp.info.key;
+      const rawAudio = aui ? aui.getDivisionAudio(grp) : null;
+      const isExcluded = Boolean(rawAudio && state.excludedAudioKeys.has(grp.groupKey));
+      const audio = rawAudio && !isExcluded ? rawAudio : null;
+      if (audio && aui) aui.ensureSlideDurationsMatchCount(audio, grp);
+      if (!audio) {
+        const entry = { code, nameSi: grp.gn };
+        if (isExcluded) excludedAudio.push(entry); else missingAudio.push(entry);
+      } else {
+        audioBytesByCode[code] = audio.bytes;
+      }
+      const rows = rowsByCode[code] || { month: [], cum: [] };
+      preparedGroups.push({
+        code,
+        codeSi: String(grp.gn || "").split(/\s+/)[0] || "",
+        nameSi: grp.gn,
+        sortKey: grp.info.sort || "",
+        scriptSi: grp.voiceover || "",
+        audio: audio ? {
+          ext: audio.ext,
+          mimeType: audio.mimeType,
+          durationSec: audio.durationSec,
+          originalName: audio.name || "",
+          source: audio.source || "",
+          slideDurations: audio.slideDurations
+        } : null,
+        audioMissingReason: audio ? "" : (isExcluded ? "excluded-from-pptx" : "missing"),
+        monthSectors: rows.month,
+        cumSectors: rows.cum,
+        programmes: grp.items.map((act, pIdx) => {
+          const defaults = cleanProgramTitleAndNews(act);
+          const edit = state.edits[act.id] || defaults;
+          const dStr = String(act.date || act.activityDate || "").trim();
+          return {
+            id: act.id || "",
+            date: dStr,
+            dateSi: formatDateSiShort(dStr),
+            dateSpokenSi: formatDateSiSpoken(dStr, false),
+            sectorSi: String(act.sector || act.sectorSi || "").trim(),
+            categorySi: String(act.categoryNameSi || "").trim(),
+            titleSi: String(act.titleSi || act.title || "").trim(),
+            subheadingSi: edit.subheading || "",
+            descriptionSi: extractCoreDescription(act) || String(act.descriptionSi || "").trim(),
+            newsLineSi: edit.newsline || "",
+            voiceoverSentenceSi: (grp.sentences && grp.sentences[pIdx]) || "",
+            venueSi: String(act.venueSi || act.locationSi || "").trim(),
+            participantCount: (act.participantCount !== undefined && act.participantCount !== null)
+              ? act.participantCount : null,
+            photoCount: Array.isArray(act.photos) ? act.photos.length : 0
+          };
+        })
+      });
+    }
+
+    // Safer behaviour for missing audio: never export silently. List every
+    // division without audio and let the user choose; only after an
+    // explicit OK does the package go out with audio:null for them.
+    const noAudio = missingAudio.concat(excludedAudio);
+    if (noAudio.length) {
+      const lines = noAudio.map((d) =>
+        `• ${d.nameSi}${excludedAudio.some((x) => x.code === d.code) ? " (PPTX එකෙන් අයින් කරලා තියෙන audio එක)" : ""}`);
+      const ok = confirm(
+        `මේ වසම් ${noAudio.length}ට voice audio නැහැ:\n${lines.join("\n")}\n\n` +
+        "එහෙම වුණත් Video දත්ත package එක හදන්නද?\n" +
+        "හරි ඔබුවොත් ඒ වසම්වලට audio නැතුව (audio: null) package එක හැදෙනවා. " +
+        "නැත්නම් අවලංගු කරලා කලින් audio ටික හදලා/දාගෙන එන්න.");
+      if (!ok) return;
+    }
+
+    const data = buildVideoPackageData({
+      monthYm,
+      generatedAt: new Date().toISOString(),
+      sectorNames: PROGRESS_SECTORS,
+      progressStats,
+      selection: {
+        mode: state.mode,
+        selectedMonths: months,
+        selectedDivision: state.selectedDivision,
+        excludedProgrammeCount: state.excludedIds.size,
+        programmeCount: activities.length,
+        divisionCount: groups.length,
+        photoQuality: "max (උපරිම original, forced for video package)"
+      },
+      // All activities up to month end for the included divisions only,
+      // so the app can compute progress/ticker for any wasam subset the
+      // user selects there (combined MP4). Unticked programmes count.
+      history: buildVideoHistory(getActivities(), monthYm,
+        preparedGroups.map((g) => g.code),
+        (gn) => resolveDivision4u(gn).key),
+      groups: preparedGroups
+    });
+
+    state.isGenerating = true;
+    state.cancelRequested = false;
+    // Force උපරිම original photos for the package whatever the PPTX
+    // quality selector says; restored in finally. No crop/compress here:
+    // the fetched original blob goes into the zip as-is.
+    _activePhotoQuality = "max";
+    _photoStats = freshPhotoStats();
+    injectProgressModal();
+    Object.assign(_pptxProgress, { minimized: false, filename: "", status: "running", visible: true, kind: "Video දත්ත" });
+    const videoBtn = document.getElementById("cdcVideoDataBtn");
+    const genBtn = document.getElementById("cdcGeneratePptxBtn");
+    if (videoBtn) videoBtn.disabled = true;
+    if (genBtn) genBtn.disabled = true;
+    setProgress(2, "Video දත්ත package එක සකසමින්...", `${formatMonthSi(monthYm)} • වසම් ${groups.length} • වැඩසටහන් ${activities.length}`);
+
+    try {
+      const JSZip = await loadJSZip();
+      const zip = new JSZip();
+      const manifestFiles = [];
+
+      data.divisions.forEach((div) => {
+        if (div.audio && audioBytesByCode[div.code]) {
+          zip.file(div.audio.file, audioBytesByCode[div.code], { compression: "STORE" });
+          manifestFiles.push(div.audio.file);
+        }
+      });
+
+      const photoJobs = [];
+      groups.forEach((grp, gIdx) => {
+        grp.items.forEach((act, pIdx) => {
+          (Array.isArray(act.photos) ? act.photos : []).forEach((photo, nIdx) => {
+            photoJobs.push({ code: grp.info.key, nameSi: grp.gn, programmeIndex: pIdx + 1, photoIndex: nIdx + 1, photo });
+          });
+        });
+      });
+
+      const results = [];
+      const photoWarnings = [];
+      let donePhotos = 0;
+      for (const job of photoJobs) {
+        if (state.cancelRequested) throw new Error("__CANCELLED__");
+        const fetched = await fetchPhotoBlob(job.photo);
+        donePhotos++;
+        setProgress(5 + (photoJobs.length ? (donePhotos / photoJobs.length) * 85 : 85),
+          `Original ඡායාරූප බාගත කරමින් (${donePhotos}/${photoJobs.length}) — ${job.nameSi}`,
+          "උපරිම quality (original =s0) • crop/compress කරන්නේ නැහැ");
+        if (!fetched || !fetched.blob) {
+          results.push({ code: job.code, programmeIndex: job.programmeIndex, photoIndex: job.photoIndex, ok: false, failure: "download-failed" });
+          continue;
+        }
+        const ext = videoExtFromMime(fetched.blob.type);
+        const path = `images/${job.code}/${job.programmeIndex}/${job.photoIndex}.${ext}`;
+        zip.file(path, await fetched.blob.arrayBuffer(), { compression: "STORE" });
+        manifestFiles.push(path);
+        results.push({ code: job.code, programmeIndex: job.programmeIndex, photoIndex: job.photoIndex, ok: true, path });
+        if (fetched.fallbackUsed) {
+          photoWarnings.push({
+            divisionCode: job.code, divisionNameSi: job.nameSi,
+            programmeIndex: job.programmeIndex, photoIndex: job.photoIndex,
+            path, source: fetched.source, longEdgePx: fetched.longEdge || null,
+            reason: "original =s0 ලැබුණේ නැහැ — ඊළඟ හොඳම size එක දැම්මා"
+          });
+        }
+      }
+
+      const applied = applyVideoPhotoResults(data, results);
+      const failures = applied.failures;
+      data.exportReport = {
+        photoTotal: photoJobs.length,
+        photoExported: photoJobs.length - failures.length,
+        photoFailed: failures.length,
+        photoFailures: failures,
+        photoWarnings,
+        audioMissing: missingAudio,
+        audioExcludedFromPptx: excludedAudio,
+        audioExported: data.divisions.filter((d) => d.audio).length,
+        divisionCount: data.divisions.length,
+        programmeCount: activities.length,
+        historyActivityCount: data.history.activities.length
+      };
+      zip.file("data.json", JSON.stringify(data, null, 2));
+      zip.file("manifest.json", JSON.stringify({
+        packageType: "cdc-video-data",
+        schemaVersion: VIDEO_PACKAGE_SCHEMA_VERSION,
+        monthYm,
+        generatedAt: data.generatedAt,
+        historyActivityCount: data.history.activities.length,
+        files: ["data.json", "manifest.json"].concat(manifestFiles),
+        exportReport: data.exportReport
+      }, null, 2));
+
+      if (state.cancelRequested) throw new Error("__CANCELLED__");
+      setProgress(93, "Video දත්ත ZIP එක අසුරමින්...", `ඡායාරූප ${data.exportReport.photoExported}/${photoJobs.length} • Audio ${data.exportReport.audioExported}/${data.divisions.length}`);
+      const blob = await zip.generateAsync(
+        { type: "blob", mimeType: "application/zip", compression: "DEFLATE", compressionOptions: { level: 6 } },
+        (meta) => setProgress(93 + (meta.percent || 0) * 0.06, "Video දත්ත ZIP එක අසුරමින්...", `${Math.round(meta.percent || 0)}%`)
+      );
+
+      const fname = `CDC-Video-Data-${monthYm}.zip`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      _pptxProgress.filename = fname;
+      const sizeMb = blob.size / (1024 * 1024);
+      const failText = failures.length
+        ? ` ⚠️ ඡායාරූප ${failures.length}ක් download වුණේ නැහැ (manifest.json එකේ ලැයිස්තුව තියෙනවා).`
+        : "";
+      const warnText = photoWarnings.length
+        ? ` ⚠️ ඡායාරූප ${photoWarnings.length}කට original size එක ලැබුණේ නැහැ, ඊළඟ හොඳම එක දැම්මා.`
+        : "";
+      const audioText = noAudio.length
+        ? ` ⚠️ වසම් ${noAudio.length}කට audio නැහැ (audio: null).`
+        : "";
+      setProgress(100, "ඉවරයි ✓ Done — Video දත්ත package එක බාගත වුණා",
+        `${fname} • ${sizeMb.toFixed(1)}MB • වසම් ${data.divisions.length} • වැඩසටහන් ${activities.length} • ` +
+        `ඡායාරූප ${data.exportReport.photoExported}/${photoJobs.length} (උපරිම original) • Audio ${data.exportReport.audioExported}/${data.divisions.length}.${failText}${warnText}${audioText}`,
+        "done");
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 2000);
+    } catch (err) {
+      if (err && err.message === "__CANCELLED__") {
+        _pptxProgress.visible = false;
+        renderPptxProgress();
+      } else {
+        console.error("[CDC Video Data Export] Error:", err);
+        setProgress(0, "දෝෂයක් ඇතිවිය ✗: " + (err ? err.message : "Unknown error"), "නැවත උත්සාහ කරන්න. PPTX එකට මේකෙන් බලපෑමක් නැහැ.", "error");
+      }
+    } finally {
+      _activePhotoQuality = null;
+      state.isGenerating = false;
+      refreshTabUI();
+    }
+  }
+  // === CDC video data export (end) ===
 
 
   function init() {
