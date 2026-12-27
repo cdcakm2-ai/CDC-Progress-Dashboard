@@ -1729,6 +1729,168 @@
 
 
 
+  // ---- Sentence-exact voiceover generation (2026-12-27) ----
+  // Each programme sentence is synthesised on its own (same voice, model
+  // and style prompt, so pace/pronunciation stay uniform) and the clips
+  // are joined with a short natural pause. The connector word
+  // (එදිනම / ඊට අමතරව / ඒ වගේම / ඒ හා සමගාමීව) stays at the START
+  // of its own sentence clip, so the pause falls BEFORE the connector
+  // and the programme switch lands together with the connector. Because
+  // we assemble the audio ourselves, every sentence start time is known
+  // exactly: slideDurations are measured, not estimated, and the entry
+  // is flagged timingsExact so the video app can use them verbatim.
+  // Older audios (no flag) keep the pause-alignment estimate path.
+  const EXACT_PAUSE_SEC = 0.45;
+  const EXACT_SR = 24000;
+
+  function splitScriptSentences(text) {
+    return String(text || "")
+      .split(/(?<=[.!?])\s+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  // Sentence texts for exact generation. The edited voiceover wins: if it
+  // still matches the generated sentences, use those; if the user edited
+  // it, split the edited text and use it only when the sentence count
+  // still lines up 1:1 with the programmes. Otherwise return null and
+  // the caller falls back to one-shot generation (no exact timings).
+  function deriveSentenceTexts(voiceover, sentences, itemCount) {
+    const n = Number(itemCount) || 0;
+    if (!n) return null;
+    const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
+    const base = Array.isArray(sentences) ? sentences.map(norm).filter(Boolean) : [];
+    if (base.length === n && norm(voiceover) === norm(base.join(" "))) return base;
+    const edited = splitScriptSentences(voiceover).map(norm).filter(Boolean);
+    if (edited.length === n) return edited;
+    if (base.length === n && !norm(voiceover)) return base;
+    return null;
+  }
+
+  function _monoResampled(audioBuffer, targetSr) {
+    const inSr = audioBuffer.sampleRate;
+    const nCh = audioBuffer.numberOfChannels;
+    const inLen = audioBuffer.length;
+    const mono = new Float32Array(inLen);
+    for (let ch = 0; ch < nCh; ch++) {
+      const d = audioBuffer.getChannelData(ch);
+      for (let i = 0; i < inLen; i++) mono[i] += d[i] / nCh;
+    }
+    if (inSr === targetSr) return mono;
+    const ratio = inSr / targetSr;
+    const outLen = Math.max(1, Math.round(inLen / ratio));
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * ratio;
+      const idx = Math.floor(pos);
+      const frac = pos - idx;
+      const s0 = mono[idx] || 0;
+      const s1 = mono[Math.min(inLen - 1, idx + 1)] || s0;
+      out[i] = s0 + (s1 - s0) * frac;
+    }
+    return out;
+  }
+
+  // Trim leading/trailing silence from one sentence clip, keeping a small
+  // pad so soft onsets are never clipped. This makes the clip start the
+  // real speech start (the connector word), not TTS lead-in silence.
+  function trimClipSilence(samples, sampleRate) {
+    const sr = sampleRate || EXACT_SR;
+    const win = Math.max(1, Math.floor(sr * 0.01)); // 10ms RMS windows
+    const thresh = 0.008;
+    const nWin = Math.floor(samples.length / win);
+    let first = -1, last = -1;
+    for (let w = 0; w < nWin; w++) {
+      let sum = 0;
+      for (let i = w * win; i < (w + 1) * win; i++) sum += samples[i] * samples[i];
+      if (Math.sqrt(sum / win) > thresh) { if (first < 0) first = w; last = w; }
+    }
+    if (first < 0) return samples;
+    const headPad = Math.floor(sr * 0.04);
+    const tailPad = Math.floor(sr * 0.06);
+    const start = Math.max(0, first * win - headPad);
+    const end = Math.min(samples.length, (last + 1) * win + tailPad);
+    return samples.slice(start, end);
+  }
+
+  // Join trimmed sentence clips with a fixed natural pause. Pure: takes
+  // Float32Array clips, returns joined samples + exact timings.
+  // slideDurations[i] includes the pause AFTER sentence i (except last),
+  // so a slide advances exactly when the next sentence (connector first)
+  // starts speaking.
+  function joinSentenceClips(clips, sampleRate, pauseSec) {
+    const sr = sampleRate || EXACT_SR;
+    const pause = Math.round(sr * (pauseSec === undefined ? EXACT_PAUSE_SEC : pauseSec));
+    const fade = Math.min(Math.floor(sr * 0.005), 240);
+    let total = 0;
+    clips.forEach((c, i) => { total += c.length + (i < clips.length - 1 ? pause : 0); });
+    const out = new Float32Array(total);
+    const starts = [];
+    const durations = [];
+    let pos = 0;
+    clips.forEach((clip, i) => {
+      starts.push(pos / sr);
+      const seg = new Float32Array(clip);
+      for (let f = 0; f < fade && f < seg.length; f++) {
+        const g = f / fade;
+        seg[f] *= g;
+        seg[seg.length - 1 - f] *= g;
+      }
+      out.set(seg, pos);
+      pos += seg.length;
+      const segDur = (seg.length + (i < clips.length - 1 ? pause : 0)) / sr;
+      durations.push(Math.round(segDur * 1000) / 1000);
+      if (i < clips.length - 1) pos += pause;
+    });
+    return {
+      samples: out,
+      sampleRate: sr,
+      durationSec: Math.round((total / sr) * 1000) / 1000,
+      sentenceStarts: starts.map((s) => Math.round(s * 1000) / 1000),
+      slideDurations: durations
+    };
+  }
+
+  function floatToWavBytes(samples, sampleRate) {
+    const int16 = new Int16Array(samples.length);
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      int16[i] = s < 0 ? Math.round(s * 32768) : Math.round(s * 32767);
+    }
+    return encodePcm16ToWav(int16, sampleRate || EXACT_SR);
+  }
+
+  /**
+   * Generate a division voiceover sentence by sentence and join the clips
+   * with a natural pause before each connector. Returns exact timings.
+   * opts: same as generateGeminiTtsWav, plus sentences[] and pauseSec.
+   */
+  async function generateSentenceExactTtsWav(opts) {
+    const sentences = (opts.sentences || []).map((s) => String(s || "").trim()).filter(Boolean);
+    if (!sentences.length) throw new Error("Exact audio: වාක්‍ය නැත.");
+    const onStatus = opts.onStatus || (() => {});
+    const isCancelled = opts.isCancelled || (() => false);
+    const ctx = getAudioContext();
+    const clips = [];
+    for (let i = 0; i < sentences.length; i++) {
+      if (isCancelled()) throw new Error("__CANCELLED__");
+      onStatus(`වාක්‍යය ${i + 1}/${sentences.length} සාදමින්...`);
+      const wavBytes = await generateGeminiTtsWav({ ...opts, text: sentences[i] });
+      const buf = wavBytes.buffer.slice(wavBytes.byteOffset, wavBytes.byteOffset + wavBytes.byteLength);
+      const audioBuf = await ctx.decodeAudioData(buf);
+      const mono = _monoResampled(audioBuf, EXACT_SR);
+      clips.push(trimClipSilence(mono, EXACT_SR));
+    }
+    const joined = joinSentenceClips(clips, EXACT_SR, opts.pauseSec);
+    return {
+      bytes: floatToWavBytes(joined.samples, EXACT_SR),
+      slideDurations: joined.slideDurations,
+      sentenceStarts: joined.sentenceStarts,
+      durationSec: joined.durationSec,
+      timingsExact: true
+    };
+  }
+
   /**
    * Applies a short raised-cosine fade-in to 16-bit PCM WAV bytes so the
    * narration does not start at full amplitude on the slide change
@@ -1787,6 +1949,16 @@
     parseApiKeys,
 
     generateGeminiTtsWav,
+
+    generateSentenceExactTtsWav,
+
+    deriveSentenceTexts,
+
+    splitScriptSentences,
+
+    joinSentenceClips,
+
+    trimClipSilence,
 
     buildIntroBlackSlideXml,
 

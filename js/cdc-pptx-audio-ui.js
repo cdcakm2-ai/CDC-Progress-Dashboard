@@ -222,6 +222,8 @@
       return {
         generatedAt: _audioTime(entry) || Date.now(),
         slideDurations: entry.slideDurations || null,
+        timingsExact: entry.timingsExact === true,
+        sentenceStarts: entry.sentenceStarts || null,
         name: entry.name || "voiceover.wav",
         ids: _grpIds(grp), months: _grpMonths(grp),
         source: entry._fromServer ? "server" : (entry._fromDrive ? "drive" : "local")
@@ -333,6 +335,11 @@
           analyzed.matchReason = best.match.exact
             ? (rec.matchReason || "Save කළ Audio")
             : `${rec.matchReason || "Save කළ Audio"} • වැඩසටහන් ලැයිස්තුව වෙනස් වුණත් තියාගත් Audio — අවශ්‍ය නම් නැවත සාදන්න`;
+          if (rec.timingsExact && Array.isArray(rec.slideDurations) && rec.slideDurations.length === grp.items.length) {
+            analyzed.slideDurations = rec.slideDurations;
+            analyzed.timingsExact = true;
+            analyzed.sentenceStarts = rec.sentenceStarts || null;
+          }
           if (rec.generatedAt) analyzed.generatedAt = rec.generatedAt;
           analyzed._savedAt = rec.generatedAt || rec.savedAt || 0;
           analyzed._fromDrive = !!rec.fromDrive;
@@ -430,6 +437,9 @@
           name: entry.name || "voiceover.wav", matchReason: entry.matchReason || "",
           bytes: b instanceof ArrayBuffer ? b : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
           savedAt: entry._savedAt, generatedAt: entry.generatedAt || 0,
+          slideDurations: entry.slideDurations || null,
+          timingsExact: entry.timingsExact === true,
+          sentenceStarts: entry.sentenceStarts || null,
           fromDrive: !!entry._fromDrive, fromServer: !!entry._fromServer
         });
         // Explicit generate/upload replaces older matching records; restore
@@ -468,6 +478,8 @@
       );
 
       entry.customEdited = false;
+
+      entry.timingsExact = false;
 
     }
 
@@ -985,7 +997,37 @@
       const _fresh = getActiveGroups().find((g) => (grp.scriptKey && g.scriptKey === grp.scriptKey) || g.groupKey === grp.groupKey);
       if (_fresh) grp = _fresh;
 
-      const wavBytes = await AudioEngine.generateGeminiTtsWav({
+      // Sentence-exact generation: each programme sentence (connector
+      // word first) is synthesised separately in the same voice and the
+      // clips are joined with a short pause BEFORE each connector, so
+      // programme boundaries are known exactly, never estimated. Falls
+      // back to one-shot generation when the edited script's sentence
+      // count no longer lines up with the programmes.
+      const exactSentences = AudioEngine.deriveSentenceTexts
+        ? AudioEngine.deriveSentenceTexts(grp.voiceover, grp.sentences, grp.items.length)
+        : null;
+      let exactResult = null;
+      const wavBytes = exactSentences
+        ? (exactResult = await AudioEngine.generateSentenceExactTtsWav({
+
+        sentences: exactSentences,
+
+        apiKeysText: state.ttsApiKeys,
+
+        model: state.ttsModel,
+
+        voiceName: state.ttsVoice,
+
+        stylePrompt: state.ttsStylePrompt || AudioEngine.DEFAULT_TTS_STYLE_PROMPT,
+
+        keyState,
+
+        isCancelled: () => state.ttsCancelRequested,
+
+        onStatus: (msg) => setTtsProgress(true, undefined, `${grp.num}. ${grp.gn} — ${msg}`)
+
+      })).bytes
+        : await AudioEngine.generateGeminiTtsWav({
 
         text: grp.voiceover,
 
@@ -1025,6 +1067,20 @@
       analyzed.matchReason = usingPersonal
         ? `Gemini TTS (${state.ttsVoice})`
         : `Cloud AI Proxy (${state.ttsVoice} • Key අවශ්‍ය නැත)`;
+
+      if (!exactResult && grp.items.length > 1) {
+        // Edited script merged programmes into fewer sentences (or split
+        // into more): exact per-programme boundaries cannot be known.
+        // Fall back to the old estimate path, but say so plainly instead
+        // of silently shipping wrong timings.
+        analyzed.matchReason += " • ⚠ වාක්‍ය ගාණ වැඩසටහන් ගාණට ගැලපෙන්නේ නැහැ, exact timing නැහැ (එක වැඩසටහනකට එක වාක්‍යයක් වෙන විදිහට script එක හදන්න)";
+        setTtsProgress(true, undefined, `${grp.num}. ${grp.gn} — ⚠ වාක්‍ය ගාණ වැඩසටහන් ගාණට ගැලපෙන්නේ නැති නිසා exact timing නැතුව හැදුවා`);
+      }
+      if (exactResult && exactResult.timingsExact) {
+        analyzed.slideDurations = exactResult.slideDurations;
+        analyzed.sentenceStarts = exactResult.sentenceStarts;
+        analyzed.timingsExact = true;
+      }
 
       analyzed.generatedAt = Date.now();
 
@@ -1465,6 +1521,10 @@
           analyzed._savedAt = driveTime || 1;
           if (got.meta && Array.isArray(got.meta.slideDurations) && got.meta.slideDurations.length === grp.items.length) {
             analyzed.slideDurations = got.meta.slideDurations;
+            if (got.meta.timingsExact) {
+              analyzed.timingsExact = true;
+              analyzed.sentenceStarts = got.meta.sentenceStarts || null;
+            }
           }
           analyzed._fromDrive = true;
           analyzed._fromServer = !!(got.meta && got.meta.source === "server");
@@ -1898,6 +1958,8 @@
           audio.slideDurations[sIdx] = Number(val.toFixed(2));
 
           audio.customEdited = true;
+
+          audio.timingsExact = false;
 
           renderAudioMappingTable(groups);
 

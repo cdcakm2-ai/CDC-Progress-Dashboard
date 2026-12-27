@@ -6160,7 +6160,8 @@
         durationSec: videoRound3(grp.audio.durationSec),
         originalName: grp.audio.originalName || "",
         source: grp.audio.source || "",
-        programmeTimings: videoTimingsFromSlideDurations(grp.audio.slideDurations, programmes.length)
+        programmeTimings: videoTimingsFromSlideDurations(grp.audio.slideDurations, programmes.length),
+        timingsExact: grp.audio.timingsExact === true
       } : null;
       return {
         code: grp.code,
@@ -6320,7 +6321,8 @@
           durationSec: audio.durationSec,
           originalName: audio.name || "",
           source: audio.source || "",
-          slideDurations: audio.slideDurations
+          slideDurations: audio.slideDurations,
+          timingsExact: audio.timingsExact === true
         } : null,
         audioMissingReason: audio ? "" : (isExcluded ? "excluded-from-pptx" : "missing"),
         monthSectors: rows.month,
