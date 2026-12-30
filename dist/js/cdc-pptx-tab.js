@@ -3685,6 +3685,8 @@
 
         <div id="cdcDriveInProgress" style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;margin-bottom:0.55rem;font-size:0.78rem;color:#475569;"></div>
 
+        <div id="cdcDriveSaveStatus" role="status" style="display:none;margin-bottom:0.55rem;padding:0.55rem 0.75rem;border-radius:10px;font-size:0.85rem;font-weight:700;"></div>
+
         <div id="cdcTtsProgressWrap" style="display:none;margin:0 0 0.55rem;background:rgba(15,23,42,0.9);border:1px solid rgba(56,189,248,0.4);border-radius:12px;padding:0.6rem 0.75rem;">
 
           <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:#12233f;">

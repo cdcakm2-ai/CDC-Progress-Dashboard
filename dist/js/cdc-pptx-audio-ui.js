@@ -1459,7 +1459,7 @@
 
 
 
-    async function restoreFromDrive(groups) {
+    async function restoreFromDrive(groups, onProgress) {
       if (!window.CdcDriveWork || !CdcDriveWork.isConnected() || !groups || !groups.length) return 0;
       let loaded = 0;
       const driveState = new Map(); // grp -> { exists, time, duplicates }
@@ -1473,7 +1473,10 @@
           }
         }
       } catch (_) {}
+      let checkedCount = 0;
       for (const grp of groups) {
+        checkedCount++;
+        if (onProgress) onProgress({ phase: "check", done: checkedCount, total: groups.length });
         const grpMonths = new Set((grp.items || []).map((i) => String(i.date || i.activityDate || "").slice(0, 7)).filter(Boolean));
         if (grpMonths.size !== 1 || !grpMonths.has(_grpYm(grp))) continue;
         try {
@@ -1546,9 +1549,13 @@
       // newest Drive audio with an older one from the other PC. Server
       // audios fill gaps locally and are not uploaded to Drive.
       let pushed = 0; let upToDate = 0; let duplicatesIgnored = 0; const pushErrors = [];
+      const pushTotal = groups.filter((g) => { const a = getDivisionAudio(g); return a && a.bytes && _isDriveSaveOn(_grpYm(g)); }).length;
+      let pushDone = 0;
       for (const grp of groups) {
         const a = getDivisionAudio(grp);
         if (!a || !a.bytes || !_isDriveSaveOn(_grpYm(grp))) continue;
+        pushDone++;
+        if (onProgress) onProgress({ phase: "push", done: pushDone, total: pushTotal, pushed });
         const ds = driveState.get(grp);
         if (ds) duplicatesIgnored += ds.duplicates || 0;
         if (a._fromServer) { upToDate++; continue; }
@@ -1618,6 +1625,30 @@
 
 
 
+    let _driveSaveBusy = false;
+    let _driveSaveStatus = null; // { kind: "progress"|"success"|"error", text }
+    function setDriveSaveStatus(kind, text) {
+      _driveSaveStatus = text ? { kind, text } : null;
+      const el = document.getElementById("cdcDriveSaveStatus");
+      if (!el) return;
+      if (!text) { el.style.display = "none"; el.textContent = ""; return; }
+      const styles = {
+        progress: ["#e0f2fe", "#075985", "1px solid #38bdf8"],
+        success: ["#dcfce7", "#166534", "1px solid #22c55e"],
+        error: ["#fee2e2", "#991b1b", "1px solid #ef4444"]
+      };
+      const s = styles[kind] || styles.progress;
+      el.style.display = "block";
+      el.style.background = s[0];
+      el.style.color = s[1];
+      el.style.border = s[2];
+      el.textContent = text;
+    }
+    function _driveClock() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+
     function renderDriveConnectState() {
       const btn = document.getElementById("cdcDriveConnectBtn");
       if (!btn) return;
@@ -1636,7 +1667,7 @@
 
     function renderDriveSaveState() {
       const btn = document.getElementById("cdcDriveSaveBtn");
-      if (!btn) return;
+      if (!btn || _driveSaveBusy) return;
       let yms = [];
       try { yms = Array.from(new Set(getActiveGroups().map((g) => _grpYm(g)).filter(Boolean))); } catch (_) {}
       const on = yms.length > 0 && yms.every((ym) => _isDriveSaveOn(ym)) && window.CdcDriveWork && CdcDriveWork.isConnected();
@@ -1695,6 +1726,8 @@
       renderDriveConnectState();
 
       renderDriveSaveState();
+
+      if (_driveSaveStatus) setDriveSaveStatus(_driveSaveStatus.kind, _driveSaveStatus.text);
 
       renderDriveInProgress();
 
@@ -2618,13 +2651,17 @@
         driveConnectBtn.addEventListener("click", async () => {
           if (!window.CdcDriveWork) return;
           driveConnectBtn.disabled = true;
+          setDriveSaveStatus("progress", "⏳ Drive එකට connect වෙනවා…");
           try {
             await CdcDriveWork.connect();
             await CdcDriveWork.listFiles(true);
-            await restoreFromDrive(getActiveGroups());
+            const loaded = await restoreFromDrive(getActiveGroups(), (p) => {
+              if (p.phase === "check") setDriveSaveStatus("progress", "⏳ Drive එකෙන් audio load වෙනවා… " + p.done + "/" + p.total);
+            });
+            setDriveSaveStatus("success", "✓ Drive connect වුණා — audio " + loaded + "ක් Drive එකෙන් load වුණා, " + _driveClock() + "ට");
             refreshTabUI();
           } catch (err) {
-            alert("Drive connect වුණේ නැහැ: " + (err && err.message ? err.message : err));
+            setDriveSaveStatus("error", "✗ Drive connect වුණේ නැහැ: " + (err && err.message ? err.message : err));
           } finally { driveConnectBtn.disabled = false; }
         });
       }
@@ -2632,23 +2669,45 @@
       const driveSaveBtn = sec.querySelector("#cdcDriveSaveBtn");
       if (driveSaveBtn) {
         driveSaveBtn.addEventListener("click", async () => {
-          if (!window.CdcDriveWork) return;
+          if (!window.CdcDriveWork || _driveSaveBusy) return;
+          _driveSaveBusy = true;
           driveSaveBtn.disabled = true;
+          const oldBtnHtml = driveSaveBtn.innerHTML;
           try {
+            setDriveSaveStatus("progress", "⏳ Drive එකට save වෙනවා… පටන් ගන්නවා");
+            driveSaveBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Save වෙනවා…`;
             if (!CdcDriveWork.isConnected()) await CdcDriveWork.connect();
             const groups = getActiveGroups();
             const yms = Array.from(new Set(groups.map((g) => _grpYm(g)).filter(Boolean)));
             yms.forEach((ym) => _setDriveSave(ym, true));
-            await restoreFromDrive(groups);
+            await restoreFromDrive(groups, (p) => {
+              if (p.phase === "check") {
+                setDriveSaveStatus("progress", "⏳ Drive එකට save වෙනවා… බලනවා " + p.done + "/" + p.total);
+                driveSaveBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Save වෙනවා… ` + p.done + "/" + p.total;
+              } else if (p.phase === "push") {
+                setDriveSaveStatus("progress", "⏳ Drive එකට save වෙනවා… " + p.done + "/" + p.total);
+                driveSaveBtn.innerHTML = `<i class="bi bi-hourglass-split"></i> Save වෙනවා… ` + p.done + "/" + p.total;
+              }
+            });
             for (const ym of yms) await CdcDriveWork.syncScriptsMonthNow(ym, _monthScriptOverrides(ym, groups));
             const res = restoreFromDrive._lastPush || { pushed: 0, upToDate: 0, errors: [] };
-            if (res.errors.length) throw new Error("Audio " + res.pushed + "ක් save වුණා, " + res.errors.length + "ක් fail: " + res.errors.join("; "));
-            renderDriveSaveState();
-            alert("Drive එකට Audio " + res.pushed + "ක් save වුණා ✓" + (res.upToDate ? " (තව " + res.upToDate + "ක් දැනටමත් Drive එකේ අලුත්ම එක තියෙනවා)" : ""));
+            const totalSaved = res.pushed + res.upToDate;
+            if (res.errors.length) {
+              setDriveSaveStatus("error", "✗ Audio " + res.pushed + "ක් save වුණා, " + res.errors.length + "ක් fail වුණා: " + res.errors.join("; "));
+            } else if (res.pushed > 0) {
+              setDriveSaveStatus("success", "✓ Drive එකට save වුණා — audio " + totalSaved + "යි (අලුතින් " + res.pushed + "යි" + (res.upToDate ? ", දැනටමත් තිබුණා " + res.upToDate + "යි" : "") + "), " + _driveClock() + "ට");
+            } else {
+              setDriveSaveStatus("success", "✓ Drive එකේ ඔක්කොම save වෙලා තියෙනවා — audio " + totalSaved + "යි, අලුතින් save කරන්න දෙයක් නැහැ, " + _driveClock() + "ට");
+            }
             refreshTabUI();
           } catch (err) {
-            alert("Drive save වුණේ නැහැ: " + (err && err.message ? err.message : err));
-          } finally { driveSaveBtn.disabled = false; }
+            setDriveSaveStatus("error", "✗ Drive එකට save වුණේ නැහැ: " + (err && err.message ? err.message : err));
+          } finally {
+            _driveSaveBusy = false;
+            driveSaveBtn.disabled = false;
+            driveSaveBtn.innerHTML = oldBtnHtml;
+            renderDriveSaveState();
+          }
         });
       }
 
